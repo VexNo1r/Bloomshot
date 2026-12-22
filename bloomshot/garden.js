@@ -18,6 +18,11 @@
   var GOAL_SEEDS = 4, GOAL_BONUS = 6;
   // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds.
   var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24;
+  // Each level badge (depths.js) pays once, ever: its id is kept in badgePaid ('3-chain'), absent until the first.
+  var BADGE_SEEDS = 5, BADGE_KINDS = ['guardian', 'chain', 'climb'];
+  function badgeKey(levelId, badge) {
+    return Number.isInteger(levelId) && levelId >= 1 && levelId <= DEPTH_LEVELS && BADGE_KINDS.indexOf(badge) >= 0 ? levelId + '-' + badge : '';
+  }
   var DAY = 86400000;
   var STAGES = Object.freeze([
     Object.freeze({ stage: 1, name: 'First shoots', cost: COSTS[0] }),
@@ -147,7 +152,12 @@
     // them has none.
     var savedGrown = own(source, 'grown') && Array.isArray(source.grown) ? source.grown : [];
     var grown = seedStyles.filter(function (s) { return savedGrown.indexOf(s.id) >= 0; }).map(function (s) { return s.id; });
-    return { version: 1,
+    var badgePaid = [];
+    if (own(source, 'badgePaid') && Array.isArray(source.badgePaid)) source.badgePaid.forEach(function (key) {
+      var m = typeof key === 'string' && /^(\d+)-([a-z]+)$/.exec(key);
+      if (m && badgeKey(Number(m[1]), m[2]) === key && badgePaid.indexOf(key) < 0) badgePaid.push(key);
+    });
+    var out = { version: 1,
       seeds: isNew ? 4 : (own(source, 'seeds') ? integer(source.seeds, MAX_SEEDS) : 0),
       selectedId: own(source, 'selectedId') && validPlot(source.selectedId) ? source.selectedId : 'sunbell',
       levels: levels, receipts: receipts, campaignBest: campaignBest, moonBest: moonBest, koiBest: koiBest, depthBest: depthBest,
@@ -155,6 +165,9 @@
       starterSeeds: isNew ? 4 : (own(source, 'starterSeeds') ? integer(source.starterSeeds, 4) : 0),
       totalSeedsEarned: own(source, 'totalSeedsEarned') ? integer(source.totalSeedsEarned, MAX_TOTAL) : 0,
       totalSeedsSpent: own(source, 'totalSeedsSpent') ? integer(source.totalSeedsSpent, MAX_TOTAL) : 0 };
+    // Additive: a garden that never earned a badge keeps the exact shape it had.
+    if (badgePaid.length) out.badgePaid = badgePaid.sort();
+    return out;
   }
   function grant(state, reward) {
     var next = normalize(state);
@@ -213,6 +226,13 @@
     } else if (reward.mode === 'goal') {
       if (dailyDay('daily-' + reward.day) === null || [0, 1, 2, 'bonus'].indexOf(reward.slot) < 0) return result(0, 'invalid-reward');
       earned = reward.slot === 'bonus' ? GOAL_BONUS : GOAL_SEEDS;
+    } else if (reward.mode === 'badge') {
+      var key = badgeKey(reward.levelId, reward.badge);
+      if (!key) return result(0, 'invalid-reward');
+      var paid = next.badgePaid || [];
+      if (paid.indexOf(key) >= 0) return result(0, 'duplicate', true);
+      next.badgePaid = paid.concat(key).sort();
+      earned = BADGE_SEEDS;
     } else return result(0, 'invalid-mode');
     // Record even valid zero-seed results: the same completion cannot later be edited and claimed.
     next.receipts.push(runId);
@@ -313,5 +333,6 @@
   }
   return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, select: select, summary: summary, week: week,
     daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS }),
-    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }) });
+    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }),
+    badge: Object.freeze({ seeds: BADGE_SEEDS, kinds: BADGE_KINDS.slice() }) });
 });
