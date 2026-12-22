@@ -1167,13 +1167,15 @@ test('Clearing a level saves its stars, pays run and first-clear seeds once, ope
   let game = depthGame(app); game.started = true; game.wave = 10; game.totalBlooms = 200; game.lives = 2; game.score = 5400; game._clearLevel(); settleLevel(app);
   let saved = app.saved();
   assert.deepEqual(saved.depths, { 1: { stars: 2, best: 5400, wave: 10 } }); assert.equal(saved.garden.depthBest[1], 2);
-  assert.equal(saved.garden.seeds, 4 + 24 + 10); assert.equal(app.$('reward-seeds').textContent, '+34 seeds');
+  // Run, first clear, and two badges (no life lost on the guardian's wave, cleared from wave 1) at 5 seeds each.
+  assert.equal(saved.garden.seeds, 4 + 24 + 10 + 10); assert.equal(app.$('reward-seeds').textContent, '+44 seeds');
+  assert.deepEqual(saved.badges, { 1: ['guardian', 'climb'] });
   assert.equal(app.$('result-dialog').open, true); assert.equal(app.$('result-eyebrow').textContent, 'Level 1 clear!');
   assert.equal(app.$('result-stars').hidden, false); assert.match(app.$('result-message').textContent, /Level 2, Root Tunnels, is open!/);
   assert.equal(app.$('next-btn').hidden, false); assert.equal(app.$('next-btn').textContent, 'Level 2'); assert.equal(app.$('result-garden-btn').textContent, 'All levels');
   app.click('retry-btn'); game = depthGame(app); assert.equal(game.plan.id, 1);
   game.started = true; game.wave = 10; game.totalBlooms = 200; game.lives = 2; game._clearLevel(); settleLevel(app);
-  assert.equal(app.saved().garden.seeds, saved.garden.seeds + 24, 'the same stars pay only the run');
+  assert.equal(app.saved().garden.seeds, saved.garden.seeds + 24, 'the same stars and badges pay only the run');
   game = depthGame(app); app.click('next-btn'); game = depthGame(app);
   assert.equal(game.plan.id, 2); assert.equal(app.context.bloomshotState.theme, 'depth-roots');
   const reloaded = boot(app.saved()); assert.match(reloaded.$('depth-map').innerHTML, /class="depth-card next" type="button" data-depth="2"/);

@@ -119,6 +119,9 @@
       // Guardian Hall ribbons (save.hall), absent until a rematch is won, so an older save round-trips unchanged.
       const hall = Depths.hall.normalize(raw.hall);
       if (Object.keys(hall).length) valid.hall = hall;
+      // Level badges (save.badges), absent until the first is won, so an older save round-trips unchanged.
+      const badges = Depths.badges.normalize(raw.badges);
+      if (Object.keys(badges).length) valid.badges = badges;
       for (const world of Object.keys(chapters)) for (const level of chapters[world].levels) {
         const record = raw[world]?.[level.id];
         if (record && Number.isFinite(record.best) && Number.isInteger(record.stars) && record.stars >= 0 && record.stars <= 3) valid[world][level.id] = { best: Math.max(0, record.best), stars: record.stars, attempts: Math.max(0, Number(record.attempts) || 0) };
@@ -192,7 +195,7 @@
   const meadowCanvas = $('meadow-canvas'), meadowCtx = meadowCanvas.getContext('2d');
   let meadowDirty = true, meadowFrame = 0, growth = null, bubbleTimer = 0;
   const friendPokes = {};
-  let runId = '', runAward = 0, runBouquet = null, runGoals = null, depthNews = null, hallNews = null;
+  let runId = '', runAward = 0, runBouquet = null, runGoals = null, depthNews = null, hallNews = null, badgeNews = [], lossNews = null;
   // How many flowers each shot of a garden bloomed, for the shared daily result.
   let shotTrail = [], trailTotal = 0;
   // A level just opened by a first clear: its card greets the player on the map until they play it.
@@ -354,6 +357,7 @@
   // earns a ribbon (save.hall) and nothing else: no stars, best, seeds, goals, boss-loss count or kept run.
   const isHall = () => isDepth() && Boolean(game.plan.hall);
   const hallSave = () => save.hall || {};
+  const badgeSave = () => save.badges || {};
   const hallBeaten = id => Depths.hall.beaten(save.depths, hallSave(), id);
   const hallOpen = id => Depths.hall.open(save.depths, hallSave(), id, depthsOwned());
   const hallShown = () => !reviewBosses && Depths.levels.some(level => hallBeaten(level.id));
@@ -519,7 +523,7 @@
     game.bestBar = isRush() && !isTutorial() && !preview && !isTaste() ? record()?.best || 0 : 0;
     // A run picked up after the phone closed the app has already had its "New best!" if its kept points are past the best.
     game.bestState = game.resumed && game.bestBar && game.score > game.bestBar ? 2 : 0;
-    displayScore = game.score || 0; hudKey = ''; countLeft = 0; countShown = ''; newFlower = null; newKeepsake = null; accumulator = 0; rushRecordBroken = false; depthNews = null; hallNews = null; game.shieldSeen = false; game.shellSeen = false; game.geodeSeen = false; game.foesSeen = new Set();
+    displayScore = game.score || 0; hudKey = ''; countLeft = 0; countShown = ''; newFlower = null; newKeepsake = null; accumulator = 0; rushRecordBroken = false; depthNews = null; hallNews = null; badgeNews = []; lossNews = null; game.shieldSeen = false; game.shellSeen = false; game.geodeSeen = false; game.foesSeen = new Set();
     runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; shotTrail = []; trailTotal = 0;
     if (!preview && typeof level.id === 'number') { save.lastLevel = level.id; persist(); }
     $('level-name').textContent = level.name;
@@ -808,9 +812,9 @@
       // run says Resume, since a tap there picks that run up instead of playing the taste.
       const resumes = (open || taste) && level.id === going;
       const state = taste ? `First ${TASTE.waves} waves free` : !paid ? level.id === TASTE.level ? `Clear level ${level.id - 1} to try it free` : `Part of levels ${Depths.free + 1} to ${Depths.total}` : !open ? `Clear level ${level.id - 1} to open` : done ? `${done} of 3 stars` : data?.wave ? `Best: wave ${data.wave} of ${Depths.waveCount}` : 'Ready to play';
-      const art = sceneSlice(level);
-      return `<li class="depth-stop"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}">`
-        + `<span class="depth-window" aria-hidden="true">${art ? `<img class="depth-scene" src="${art}" alt="">` : ''}<span class="depth-badge">${level.id}</span>${fresh ? '<span class="depth-new">New!</span>' : ''}${open || taste ? '' : '<span class="depth-lock"><i class="level-lock"></i></span>'}</span>`
+      const art = sceneSlice(level), slots = open ? badgeSlots(level.id) : null;
+      return `<li class="depth-stop"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
+        + `<span class="depth-window" aria-hidden="true">${art ? `<img class="depth-scene" src="${art}" alt="">` : ''}<span class="depth-badge">${level.id}</span>${fresh ? '<span class="depth-new">New!</span>' : ''}${slots ? slots.html : ''}${open || taste ? '' : '<span class="depth-lock"><i class="level-lock"></i></span>'}</span>`
         + `<span class="depth-foot" aria-hidden="true"><span class="depth-copy"><strong>${escape(level.name)}</strong><span>${escape(taste ? state : open || !paid ? data?.wave && !done ? state : level.twist : state)}</span></span>`
         + (resumes ? '<span class="depth-go">Resume</span>' : taste ? '<span class="depth-go">Try it</span>' : next ? '<span class="depth-go">Play</span>' : open ? `<span class="depth-stars">${starHTML(done)}</span>` : '') + '</span></button></li>'
         + (level.id === TASTE.level && !owned ? depthUnlockCard() : '');
@@ -826,7 +830,58 @@
       $('hall-entry-sub').textContent = counts.ribbons ? `${counts.ribbons} ${counts.ribbons === 1 ? 'ribbon' : 'ribbons'} won · rematch for more` : `Rematch ${counts.beaten === 1 ? 'your guardian' : `${counts.beaten} guardians`} for ribbons`;
       $('hall-btn').setAttribute('aria-label', `Guardian Hall. ${counts.beaten} of ${Depths.total} guardians beaten, ${counts.ribbons} ${counts.ribbons === 1 ? 'ribbon' : 'ribbons'}. Rematch them for ribbons.`);
     }
-    renderPowerShelf(); renderGoals();
+    renderMaster(); renderPowerShelf(); renderGoals();
+  }
+  // ---------- Level badges and Bloom Master ----------
+  // A badge is a round medallion with its own glyph: a shield (Untouched guardian), two links (Chain 25) and a stair
+  // (Clean climb). Won, it is coloured and inked; not yet, a pale dashed ring with a faint glyph. Code-drawn, sized by CSS.
+  const BADGE_INK = { guardian: ['#ff9cb6', '#a3284f'], chain: ['#8fd3f2', '#1f5e7d'], climb: ['#a8dc8a', '#2f6a22'] };
+  const BADGE_GLYPH = {
+    guardian: '<path d="M12 5.6 17 7.4v3.8c0 3.2-2.2 5.5-5 6.5-2.8-1-5-3.3-5-6.5V7.4Z" fill="currentColor"/><path d="M12 14.6c-1.8-1.2-2.8-2.1-2.8-3.3 0-.9.7-1.5 1.5-1.5.6 0 1 .3 1.3.7.3-.4.7-.7 1.3-.7.8 0 1.5.6 1.5 1.5 0 1.2-1 2.1-2.8 3.3Z" fill="#fff"/>',
+    chain: '<rect x="4.6" y="9.3" width="8.4" height="5.4" rx="2.7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11" y="9.3" width="8.4" height="5.4" rx="2.7" fill="none" stroke="currentColor" stroke-width="2"/>',
+    climb: '<path d="M5.5 17.5h3.4v-3.2h3.2v-3.2h3.2V7.9h3.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.6 5.2h3v2.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  function badgeSVG(id, on) {
+    const [fill, ink] = BADGE_INK[id] || BADGE_INK.chain;
+    return on ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${ink}"><circle cx="12" cy="12" r="10.6" fill="${fill}" stroke="${ink}" stroke-width="1.8"/>${BADGE_GLYPH[id]}</svg>`
+      : `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:#bdb096"><circle cx="12" cy="12" r="10.2" fill="#f3ead6" stroke="#a89c85" stroke-width="1.6" stroke-dasharray="3 2.2"/>${BADGE_GLYPH[id].replace(/#fff/g, '#f3ead6')}</svg>`;
+  }
+  const badgeName = id => Depths.badges.list.find(b => b.id === id)?.name || '';
+  // The three slots on a level card: which are won, for the card's picture and its label.
+  function badgeSlots(id) {
+    const have = badgeSave()[id] || [];
+    return { html: `<span class="lvl-badges">${Depths.badges.ids.map(b => `<i class="lvl-badge${have.includes(b) ? ' on' : ''}" data-badge="${b}">${badgeSVG(b, have.includes(b))}</i>`).join('')}</span>`,
+      label: have.length ? `Badges: ${have.length} of 3, ${have.map(badgeName).join(', ')}.` : 'Badges: 0 of 3.' };
+  }
+  const masterInfo = () => Depths.master(save.depths, badgeSave(), hallSave());
+  // The Bloom Master card at the foot of the Levels map: shown once level 10 is cleared, or as a teaser from level 4.
+  // With every star, badge and gold ribbon, a gold crown sits on the map's title.
+  function renderMaster() {
+    const m = masterInfo(), card = $('master-card');
+    card.hidden = !(m.open || m.teaser);
+    $('master-crown').hidden = !(m.open && m.complete);
+    $('levels-view').classList.toggle('crowned', m.open && m.complete);
+    if (card.hidden) return;
+    card.classList.toggle('teaser', !m.open); card.classList.toggle('complete', m.open && m.complete);
+    $('master-icon').innerHTML = $('master-crown').innerHTML;
+    $('master-sub').textContent = !m.open ? 'Clear Level 10 to begin.' : m.complete ? 'You are a Bloom Master!' : 'Every star, every badge and every gold ribbon.';
+    const rows = [['Stars', m.stars, m.starsMax, 'star'], ['Badges', m.badges, m.badgesMax, 'badge'], ['Gold ribbons', m.gold, m.goldMax, 'gold']];
+    $('master-rows').innerHTML = rows.map(([name, n, max, kind]) => `<li class="master-row ${kind}${m.open && n >= max ? ' full' : ''}" aria-label="${name}: ${m.open ? `${n} of ${max}` : `all ${max}`}"><span class="master-name" aria-hidden="true">${name}</span><span class="master-bar" aria-hidden="true"><i style="width:${m.open ? Math.round(n / max * 100) : 0}%"></i></span><span class="master-count" aria-hidden="true">${m.open ? `${n}/${max}` : max}</span></li>`).join('');
+  }
+  // The near-miss track on a lost level's card (Depths.lossTrack): ten nodes, the guardian's last, with the run's
+  // wave marked and a pin on the furthest wave ever reached on this level.
+  function lossTrackHTML(t) {
+    const nodes = t.nodes.map(n => `<li class="track-node ${n.state}${n.boss ? ' boss' : ''}${n.wave === t.best ? ' best' : ''}" style="--n:${n.wave - 1}">${n.boss ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 15.5 2.5 6l4.3 3.4L10 3.5l3.2 5.9L17.5 6l-1 9.5Z" fill="currentColor" stroke="#4a2e12" stroke-width="1.4" stroke-linejoin="round"/></svg>' : ''}${n.wave === t.best ? `<span class="track-pin">${t.newBest ? 'New best' : 'Best'}</span>` : ''}</li>`).join('');
+    const note = t.bossLeft !== null ? `The guardian had just ${t.bossLeft}% left!` : t.newBest ? 'Your furthest yet!' : t.best > t.wave ? `Your best is wave ${t.best}.` : '';
+    return `<ol class="track-nodes" aria-hidden="true">${nodes}</ol>${note ? `<p class="track-note">${note}</p>` : ''}`;
+  }
+  const lossTrackLabel = t => `Reached wave ${t.wave} of ${Depths.waveCount}.${t.bossLeft !== null ? ` The guardian had ${t.bossLeft}% of its health left.` : ''}${t.newBest ? ' Your furthest yet.' : t.best > t.wave ? ` Your best is wave ${t.best}.` : ''}`;
+  // New badges on the result card: each line pops in (styles.css) with a chime; Animations off shows them at rest.
+  function renderResultBadges(fresh) {
+    const list = $('result-badges');
+    list.hidden = !fresh.length;
+    list.innerHTML = fresh.map((b, i) => `<li class="badge-earned" style="--i:${i}">${badgeSVG(b, true)}<span class="badge-line"><strong>Badge earned!</strong> ${escape(badgeName(b))}</span><span class="badge-seeds"><span class="purse-leaf" aria-hidden="true"></span>+${BloomGarden.badge.seeds}<span class="sr-only"> seeds</span></span></li>`).join('');
+    if (fresh.length) BloomSound.play('badge', { n: fresh.length });
   }
   // ---------- Guardian Hall ----------
   // Ten cards in level order. A beaten guardian shows its portrait (the board drawing Who's who uses, a little larger),
@@ -3150,7 +3205,8 @@
           if (!event.finale) { burst({ x: 110, y: 210, type: 'coral' }, 70); burst({ x: 310, y: 210, type: 'gold' }, 70); burst({ x: 210, y: 150, type: 'lilac' }, 60); jolt(.45, .14, .6); }
           $('game-hint').textContent = isTaste() ? 'Nice run!' : isHall() ? 'Rematch won!' : isDepth() ? 'Level clear!' : 'Cleared!';
         }
-        resultAt = event.finale && save.settings.motion && feel ? Infinity : game.time + (save.settings.motion ? 1.45 : .4); resultShown = false;
+        // A lost run's card comes sooner (0.8 s), so trying again is one quick tap away; a win keeps its moment.
+        resultAt = event.finale && save.settings.motion && feel ? Infinity : game.time + (save.settings.motion ? event.type === 'lost' && isRush() ? .8 : 1.45 : .4); resultShown = false;
         if (isHall()) {
           // A Guardian Hall rematch records its ribbon and best time, and nothing else: no seeds, goals, stars or best.
           const id = game.plan.id, won = event.type === 'won', before = hallSave()[id] || null;
@@ -3175,7 +3231,10 @@
           continue;
         }
         if (isDepth()) {
-          const id = game.plan.id, won = event.type === 'won', previousStars = save.depths[id]?.stars || 0, previousBest = save.depths[id]?.best || 0;
+          const id = game.plan.id, won = event.type === 'won', previousStars = save.depths[id]?.stars || 0, previousBest = save.depths[id]?.best || 0, previousWave = save.depths[id]?.wave || 0;
+          // The lost card's track: how far the run got, the furthest before it, and the guardian's health if it was reached.
+          const guardian = game.bossReached && game.bossState?.boss;
+          lossNews = won ? null : Depths.lossTrack({ wave: game.wave, bestWave: previousWave, bossHp: guardian ? guardian.hp : 0, bossMax: guardian ? guardian.maxHp : 0 });
           if (!won && game.bossReached && !game.bossLossRecorded) {
             save.bossLosses[id] = Math.min(Number.MAX_SAFE_INTEGER, (save.bossLosses[id] || 0) + 1);
             game.bossLossRecorded = true;
@@ -3190,6 +3249,17 @@
           if (depthNews.opened) { freshDepth = depthNews.opened; freshShown = false; }
           else if (recorded.firstClear && id + 1 === TASTE.level && tasteOpen()) { freshDepth = TASTE.level; freshShown = false; }
           awardSeeds({ mode: 'depths', levelId: id, stars: won ? game.stars : 0, previousStars, blooms: game.bloomedCount, wave: game.wave - (game.startWave || 1) + 1 });
+          // Badges: a new one is kept for good and pays its seeds once, ever (the garden keeps its own receipt).
+          const badges = Depths.badges.record(badgeSave(), id, { won, startWave: game.startWave || 1, bossBreaches: game.waveBreaches || 0, chain: game.bestCombo || 0 });
+          if (badges.fresh.length) {
+            save.badges = badges.badges;
+            for (const badge of badges.fresh) {
+              const grant = BloomGarden.grant(save.garden, { mode: 'badge', levelId: id, badge, completed: true, runId: `badge-${id}-${badge}` });
+              save.garden = grant.state; runAward += grant.awarded;
+            }
+            showSeeds();
+          }
+          badgeNews = badges.fresh;
           runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo }); runAward += runGoals.paid;
           dropRun(false); persist(); hudKey = '';
           $('game-hint').textContent = won ? 'Level clear!' : 'Out of lives. Try a new angle.';
@@ -3361,6 +3431,7 @@
     $('grow-garden-btn').innerHTML = `${toStyles ? 'Collection' : 'Garden'} <span aria-hidden="true">›</span>`;
     const news = !preview && runGoals && (runGoals.finished.length || runGoals.bonus);
     $('result-goals').hidden = !news;
+    $('result-track').hidden = true; $('result-badges').hidden = true; $('result-badges').innerHTML = '';
     if (news) $('result-goals').innerHTML = `<span class="goal-check" aria-hidden="true"></span><span>${starry(goalNews(runGoals))}</span>${runGoals.done < 3 ? `<span class="goal-today">${runGoals.done}/3 today</span>` : ''}`;
     $('result-stars').hidden = isRush() && !(isDepth() && won);
     $('result-dialog').classList.toggle('lost', isDepth() ? !won : isRush() ? !rushRecordBroken : !won);
@@ -3377,11 +3448,13 @@
       $('result-message').textContent = won && restarted
         ? `Cleared from wave ${game.startWave}!${depthNews?.opened ? ` Level ${id + 1} is open.` : ''} Start at wave 1 for three stars.`
         : won
-        ? depthNews?.opened ? `Level ${id + 1}, ${next.name}, is open!` : !next ? `${game.bloomedCount} blooms. You reached the Starseed Core!` : taste ? `Try the first ${TASTE.waves} waves of level ${next.id}, ${next.name}, free!` : !nextPaid ? `${next.name} and the levels below it come with a one-time unlock.` : game.stars < 3 ? `${game.bloomedCount} blooms. Keep all 3 lives for ★★★.` : `${game.bloomedCount} blooms${chainNote()}`
+        ? depthNews?.opened ? `Level ${id + 1}, ${next.name}, is open!` : !next ? `${game.bloomedCount} blooms. Now go for badges, and gold ribbons in the Guardian Hall!` : taste ? `Try the first ${TASTE.waves} waves of level ${next.id}, ${next.name}, free!` : !nextPaid ? `${next.name} and the levels below it come with a one-time unlock.` : game.stars < 3 ? `${game.bloomedCount} blooms. Keep all 3 lives for ★★★.` : `${game.bloomedCount} blooms${chainNote()}`
         : bossRetry ? `${game.bloomedCount} blooms. Try the boss with three fresh lives, free. A boss-only run can earn one star.`
         : checkpoint ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} A run from wave ${Depths.checkpoint} can earn up to two stars.`
         : `${game.bloomedCount} blooms. ${game.wave >= game.finalWave - 2 ? 'So close!' : 'Try a new angle.'}`;
       $('result-stars').innerHTML = resultStars(game.stars); $('result-stars').setAttribute('aria-label', `${game.stars} of 3 stars`);
+      if (!won && lossNews) { $('result-track').hidden = false; $('result-track').innerHTML = lossTrackHTML(lossNews); $('result-track').setAttribute('aria-label', lossTrackLabel(lossNews)); }
+      renderResultBadges(badgeNews);
       $('result-score').textContent = fmt(game.score);
       // On a replay the score is measured against the level's best: 'New best!' when it beats it, else the best to beat.
       if (depthNews?.best) { scoreLabel.textContent = 'New best!'; scoreLabel.classList.add('best'); }
