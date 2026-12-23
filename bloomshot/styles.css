@@ -1084,10 +1084,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast.visible{transform:none}
   /* The slim HUD's lane (phones too small for the pod's corner): the note covers the level's name and score for a moment,
      between back and pause, so it reads in two lines. */
-  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="lane"]{left:calc(env(safe-area-inset-left) + 62px);right:calc(env(safe-area-inset-right) + 62px);top:calc(env(safe-area-inset-top) + 8px);min-height:0;max-height:46px;padding:6px 12px;overflow:hidden;font-size:12px;line-height:1.2}
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="lane"]{left:calc(env(safe-area-inset-left) + 62px);right:var(--toast-right,calc(env(safe-area-inset-right) + 140px));top:calc(env(safe-area-inset-top) + 8px);min-height:0;max-height:72px;padding:5px 8px;overflow:hidden;font-size:11px;line-height:1.2}
   /* In the board: a speech bubble from the pod, in the corner under the danger line's tag, its tail toward the pod. */
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"]{left:var(--tip-left);top:var(--tip-top);right:auto;width:var(--tip-width);min-height:0;max-height:var(--tip-height);padding:6px 10px;border-radius:16px 16px 16px 6px;font:700 12.5px/1.25 var(--body);overflow:visible;transform-origin:100% 60%;transform:scale(.7);opacity:0}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"].visible{transform:none;opacity:1}
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"][data-size="small"]{padding:5px 8px;font-size:11px;line-height:1.2}
+  /* A trick stamp shares the pod's corner: while one shows, the bubble steps aside (app.js podYield). */
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"].visible.yield{opacity:0;transform:scale(.85)}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"]::after{content:"";position:absolute;right:-9px;top:50%;width:14px;height:14px;margin-top:-7px;background:#fffaf0;transform:rotate(45deg) skew(12deg,12deg);box-shadow:1.5px -1.5px 0 0 var(--edge);clip-path:polygon(0 0,100% 0,100% 100%)}
   /* The pod shows lives and refilling; Split carries its own charge. Give those duplicate rows to play. */
   body[data-view="game"][data-mode="rush"] .play-strip{display:none}

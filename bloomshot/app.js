@@ -283,16 +283,17 @@
   // grown. Measured when a note shows and when the score gains a digit, never every frame.
   // On the levels and in Rush a tip is an in-board speech bubble from the pod: it sits in the board's lower-left corner,
   // under the danger line's tag and left of the pod (board x 24 to 168, y 474 to 556), where nothing is ever in play.
-  // A board too small for that corner (under 140 css px wide there) shows the tip in the HUD lane between back and pause
-  // instead, over the level's name and score for a moment. Measured when a tip shows and on resize, never every frame.
-  const TIP_ZONE = { x0: 24, x1: 168, y0: 474, y1: 556 };
+  // Under 140 css px wide (360 px phones and smaller) the bubble keeps the corner in a smaller type. A board too small even
+  // for that (under 112 css px there) shows the tip in the HUD lane between back and the score, over the level's name for
+  // a moment, never over the score. Measured when a tip shows and on resize, never every frame.
+  const TIP_ZONE = { x0: 24, x1: 168, y0: 474, y1: 556 }, TIP_MIN = 112, TIP_ROOMY = 140;
   function toastRoom() {
     try {
       const el = $('toast'), box = $('score-display').getBoundingClientRect();
       if (box.width > 0) putVar(el, '--toast-right', `${Math.max(96, Math.round(window.innerWidth - box.left + 8))}px`);
       const board = canvas.getBoundingClientRect(), u = board.width / 420, wide = (TIP_ZONE.x1 - TIP_ZONE.x0) * u;
-      const pod = route === 'game' && isRush() && board.width > 40 && wide >= 140;
-      putData(el, 'place', pod ? 'pod' : 'lane');
+      const pod = route === 'game' && isRush() && board.width > 40 && wide >= TIP_MIN;
+      putData(el, 'place', pod ? 'pod' : 'lane'); putData(el, 'size', pod && wide < TIP_ROOMY ? 'small' : '');
       if (pod) {
         putVar(el, '--tip-left', `${Math.round(board.left + TIP_ZONE.x0 * u)}px`); putVar(el, '--tip-top', `${Math.round(board.top + TIP_ZONE.y0 * u)}px`);
         putVar(el, '--tip-width', `${Math.round(wide)}px`); putVar(el, '--tip-height', `${Math.round((TIP_ZONE.y1 - TIP_ZONE.y0) * u)}px`);
@@ -305,7 +306,7 @@
       game.tipsSeen && game.tipsSeen.delete(tipShown.tip.key); tipQueue.unshift(tipShown.tip);
     }
     tipShown = tip ? { tip, at: performance.now() } : null;
-    toastAt = performance.now();
+    toastAt = performance.now(); tipYield = null; putClass($('toast'), 'yield', false);
     $('toast').textContent = text; $('toast').classList.add('visible');
     toastRoom();
     clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), TOAST_LIFE);
@@ -314,7 +315,26 @@
   }
   // A pop-up left from the screen before (the map's tutorial tip, a locked card) is put away as a level opens, so it
   // never sits over the level's name and score.
-  function clearToast() { clearTimeout(toastTimer); $('toast').classList.remove('visible'); toastAt = -Infinity; tipShown = null; }
+  function clearToast() { clearTimeout(toastTimer); $('toast').classList.remove('visible'); toastAt = -Infinity; tipShown = null; tipYield = null; putClass($('toast'), 'yield', false); }
+  // A trick stamp lands in the same corner as the pod's speech bubble (trickStamp, board 104,503). While a stamp shows
+  // there the bubble steps out of sight and its reading time waits; it comes back for the rest of that time once the
+  // stamp is gone (at least 1.2 s). Checked once a frame with a plain loop; the DOM is touched only when this changes.
+  let tipYield = null;
+  function podYield() {
+    const el = $('toast');
+    let stamp = false;
+    if (game && game.floaters) for (const item of game.floaters) if (item.lane && item.life > 0) { stamp = true; break; }
+    const hide = stamp && el.dataset.place === 'pod' && el.classList.contains('visible');
+    if (hide === Boolean(tipYield)) return;
+    if (hide) {
+      clearTimeout(toastTimer); tipYield = { left: Math.max(1200, TOAST_LIFE - (performance.now() - toastAt)) };
+    } else {
+      const left = tipYield.left; tipYield = null;
+      toastAt = performance.now() - (TOAST_LIFE - left);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), left);
+    }
+    putClass(el, 'yield', hide);
+  }
   // A tip that teaches something (a turned-away seed, a guardian's new rule). In a level or Rush the hint bar is hidden
   // (styles.css keeps the bottom edge for the pod), so there it is a toast. Each `key` waits `again` seconds of play
   // before it shows again (Infinity: once a run), counted from when it showed. A tip that comes while another toast is
@@ -672,6 +692,7 @@
     }
     // A rematch is timed, not scored: its headline is the running clock, over the best time.
     put($('score-value'), 'textContent', isHall() ? clock(hallSeconds(), false) : fmt(displayScore));
+    podYield();
     if ($('score-value').textContent.length !== scoreDigits) { scoreDigits = $('score-value').textContent.length; if ($('toast').classList.contains('visible')) toastRoom(); }
     putClass($('score-value'), 'record', game.bestState > 0);
     put($('pause-btn'), 'hidden', !(rush && !isTutorial() && !preview && !game.over));
