@@ -1753,7 +1753,7 @@
     try { leave(playing, 0.1); } catch (_) { try { playing.gain.disconnect(); } catch (__) {} }
   }
   function stopMusic(seconds = 0.4) {
-    queue.length = 0;
+    queue.length = 0; stopAmbience(seconds);
     if (band) { leave(band, seconds); band = null; }
   }
   // Super Bloom lifts the whole band a whole tone (and with it, a touch faster) on the next beat, and lets it back
@@ -1773,6 +1773,76 @@
   // How far the music sits above C right now: LIFT while Super Bloom's lift is sounding, otherwise 1.
   function musicShift() {
     return band && band.rate !== 1 && context && context.currentTime >= band.rateAt && musicOn && enabled ? band.rate : 1;
+  }
+  // Ambience: a quiet bed of each level's own air under its groove, made in code (seeded, so it is the same every
+  // time): breeze and birds in the meadow, a low earthy rumble with drips in the roots, drips and a breathy shimmer in
+  // the grotto, crystal tinkles in the caves, lapping water at the lake, dry sifting wind on the fossil beds, crackle
+  // in the ember hollows, a deep hum and clinks in the geode mine, rustling leaves and crickets in the briars, and a
+  // low starry chord at the core. Six seconds, mono, 22 kHz, crossfaded into itself so the loop never clicks; only the
+  // current level's bed is kept. It rides the music's own chain (pause muffles it, menus drop it, the Music switch
+  // stops it) at a level well under the groove.
+  const AMBIENCE_RATE = 22050, AMBIENCE_SECONDS = 6, AMBIENCE_FADE = 0.4, AMBIENCE_LEVEL = 0.55;
+  const AMBIENCES = ['meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'];
+  let ambience = null;
+  function ambienceData(name) {
+    const rate = AMBIENCE_RATE, length = Math.floor(rate * AMBIENCE_SECONDS), fade = Math.floor(rate * AMBIENCE_FADE), raw = new Float32Array(length + fade);
+    let seed = 0x9e3779b9 ^ (AMBIENCES.indexOf(name) + 1) * 0x85ebca6b;
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const T = i => i / rate, TAU2 = Math.PI * 2;
+    // One-pole filtered noise: lp follows the noise at `k` (0..1); bp is the difference of two lowpasses.
+    let lp1 = 0, lp2 = 0;
+    const tone = (at, f, dur, amp, glide = 1) => { // a soft sine ping added in place
+      const start = Math.floor(at * rate), n = Math.floor(dur * rate);
+      for (let j = 0; j < n && start + j < raw.length; j++) { const t = j / rate, e = Math.min(1, t / 0.006) * Math.exp(-t / (dur * 0.3)); raw[start + j] += Math.sin(TAU2 * f * t * (1 + (glide - 1) * Math.min(1, t / dur))) * amp * e; }
+    };
+    const events = (count, fn) => { for (let k = 0; k < count; k++) fn(rand() * (AMBIENCE_SECONDS - 0.4), k); };
+    const P = {
+      meadow: { k1: 0.02, k2: 0.004, noise: 0.5, swell: 0.18 }, roots: { k1: 0.006, k2: 0.001, noise: 0.9, swell: 0.08 },
+      grotto: { k1: 0.05, k2: 0.02, noise: 0.25, swell: 0.3 }, crystal: { k1: 0.08, k2: 0.04, noise: 0.12, swell: 0.4 },
+      lake: { k1: 0.03, k2: 0.008, noise: 0.6, swell: 0.5 }, fossil: { k1: 0.09, k2: 0.03, noise: 0.35, swell: 0.22 },
+      ember: { k1: 0.01, k2: 0.002, noise: 0.7, swell: 0.12 }, geode: { k1: 0.005, k2: 0.001, noise: 0.5, swell: 0.1 },
+      briar: { k1: 0.12, k2: 0.05, noise: 0.3, swell: 0.6 }, core: { k1: 0.015, k2: 0.004, noise: 0.25, swell: 0.15 }
+    }[name];
+    for (let i = 0; i < raw.length; i++) {
+      const w = rand() * 2 - 1; lp1 += (w - lp1) * P.k1; lp2 += (w - lp2) * P.k2;
+      const t = T(i), swell = 1 - P.swell + P.swell * (0.5 + 0.5 * Math.sin(TAU2 * t / AMBIENCE_SECONDS * 2 + 1.3 * Math.sin(TAU2 * t / AMBIENCE_SECONDS)));
+      raw[i] = (lp1 - lp2) * P.noise * swell * 3;
+    }
+    const C = f => 261.6255653 * Math.pow(2, f / 12);
+    if (name === 'meadow') events(5, at => { const f = C(24 + [0, 4, 7, 9][Math.floor(rand() * 4)]); tone(at, f, 0.07, 0.05, 1.12); tone(at + 0.09, f * 1.12, 0.08, 0.04, 0.95); });
+    if (name === 'roots' || name === 'grotto' || name === 'lake') events(name === 'roots' ? 3 : 6, () => tone(rand() * 5.4, C(19 + Math.floor(rand() * 8)), 0.12, 0.05, 1.5));
+    if (name === 'crystal') events(9, () => tone(rand() * 5.5, C(28 + [0, 2, 4, 7, 9, 11][Math.floor(rand() * 6)]), 0.5, 0.025));
+    if (name === 'ember') for (let k = 0; k < 90; k++) { const at = Math.floor(rand() * (raw.length - 40)), amp = 0.06 + rand() * 0.12; for (let j = 0; j < 30; j++) raw[at + j] += (rand() * 2 - 1) * amp * Math.exp(-j / 6); }
+    if (name === 'fossil') for (let i = 0; i < raw.length; i++) raw[i] *= 0.7 + 0.3 * Math.sin(TAU2 * T(i) * 0.5);
+    if (name === 'geode') { for (let i = 0; i < raw.length; i++) raw[i] += Math.sin(TAU2 * 65.41 * T(i)) * 0.03 + Math.sin(TAU2 * 98.0 * T(i)) * 0.018; events(3, () => tone(rand() * 5.4, C(24 + Math.floor(rand() * 3) * 7), 0.3, 0.03)); }
+    if (name === 'briar') for (let i = 0; i < raw.length; i++) { const t = T(i), chirp = Math.max(0, Math.sin(TAU2 * t * 3.3)) ** 8 * (Math.floor(t * 3.3) % 3 !== 2 ? 1 : 0); raw[i] += Math.sin(TAU2 * 4100 / 1.2 * t) * 0.012 * chirp; }
+    if (name === 'core') { for (let i = 0; i < raw.length; i++) { const t = T(i); raw[i] += (Math.sin(TAU2 * C(-14) * t) + Math.sin(TAU2 * C(-10) * t) * 0.7 + Math.sin(TAU2 * C(-7) * t) * 0.6) * 0.016; } events(6, () => tone(rand() * 5.5, C(26 + [0, 4, 7][Math.floor(rand() * 3)]), 0.35, 0.02)); }
+    // Crossfade the tail over the head so the loop is seamless, and keep it well under full scale.
+    const out = new Float32Array(length);
+    for (let i = 0; i < length; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[length + i] * (1 - i / fade) : raw[i];
+    let top = 0; for (let i = 0; i < length; i++) top = Math.max(top, Math.abs(out[i]));
+    const scale = top > 0 ? 0.35 / top : 0; for (let i = 0; i < length; i++) out[i] *= scale;
+    return out;
+  }
+  function stopAmbience(seconds = 0.6) {
+    if (!ambience || !context) { ambience = null; return; }
+    const now = context.currentTime, a = ambience; ambience = null;
+    try { hold(a.gain.gain, now); a.gain.gain.linearRampToValueAtTime(0, now + seconds); a.source.stop(now + seconds + 0.05); } catch (_) {}
+  }
+  function ambienceFrame(name, on) {
+    if (!on || !AMBIENCES.includes(name)) { if (ambience) stopAmbience(); return; }
+    if (ambience && ambience.name === name) return;
+    if (ambience) stopAmbience();
+    if (typeof context.createBuffer !== 'function' || typeof context.createBufferSource !== 'function' || !mixer) return;
+    const data = ambienceData(name), buffer = context.createBuffer(1, data.length, AMBIENCE_RATE);
+    if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(data, 0); else buffer.getChannelData(0).set(data);
+    const source = context.createBufferSource(), gain = context.createGain(), now = context.currentTime;
+    source.buffer = buffer; source.loop = true; source.ambience = true;
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(AMBIENCE_LEVEL, now + 1.2);
+    source.connect(gain); gain.connect(mixer.input);
+    source.onended = () => { try { source.disconnect(); gain.disconnect(); } catch (_) {} };
+    source.start(now);
+    ambience = { name, source, gain };
   }
   function layersFor(menus, heat, threat, superBloom, boss) {
     const on = { bed: true };
@@ -1880,6 +1950,7 @@
       for (const layer of LAYERS) setLayer(band, layer, band.targets[layer]);
       for (const layer of Object.keys(band.layers)) touch(keyOf(name, layer));
     }
+    ambienceFrame(name, !menus && !ended);
     setLevel(menus ? MENU_LEVEL : state.paused ? PAUSE_LEVEL : 1);
     const base = !menus && state.paused ? PAUSE_CUTOFF : OPEN_CUTOFF;
     if (mixer.base !== base) { mixer.base = base; planFilter(0.12); }

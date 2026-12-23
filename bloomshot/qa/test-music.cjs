@@ -122,7 +122,8 @@ function fixture(options = {}) {
     get context() { return contexts[contexts.length - 1]; },
     tick(seconds) { for (const context of contexts) context.advance(seconds); },
     frame(state) { return sandbox.BloomSound.music.frame(state); },
-    sources() { return this.context.nodes.filter(n => n.kind === 'source' && n.loop); },
+    sources() { return this.context.nodes.filter(n => n.kind === 'source' && n.loop && !n.ambience); }, // the groove's loops (the ambience bed has its own test)
+    ambience() { return this.context.nodes.filter(n => n.kind === 'source' && n.ambience && n.started && !n.disconnected && !(n.stopAt <= this.context.currentTime)); },
     playing() { return this.sources().filter(n => n.started && !n.ended && !n.disconnected); },
     // The music's own chain: level gain -> lowpass (Q .6) -> bus gain.
     mixer() {
@@ -616,6 +617,28 @@ async function main() {
     for (const loop of loops) assert(loop.connections[0].gain.events.length < 400);
   });
 
+  await test('Each level has its own quiet ambience bed: ten different loops, seamless, under the groove, gone on menus and with Music off', async () => {
+    const levels = ['meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'], prints = new Set();
+    for (const groove of levels) {
+      const h = fixture(); h.sound.wake(); h.tick(1);
+      h.frame({ route: 'game', groove }); h.tick(0.1); h.frame({ route: 'game', groove });
+      const beds = h.ambience(); assert.equal(beds.length, 1, `${groove} has one bed`);
+      const data = beds[0].buffer.getChannelData(0), n = data.length;
+      assert(n >= 22050 * 5, 'several seconds long'); assert(data.every(v => Math.abs(v) <= 0.36), 'well under full scale');
+      assert(Math.abs(data[0] - data[n - 1]) < 0.05, `${groove} loops without a click`);
+      prints.add(Array.from(data.slice(4000, 4040)).map(v => v.toFixed(3)).join());
+      // Same level, same frame after frame: no new bed.
+      const count = h.context.nodes.length; h.tick(0.1); h.frame({ route: 'game', groove }); assert.equal(h.context.nodes.length, count);
+      if (groove === 'meadow') {
+        h.frame({ route: 'game', groove: 'roots' }); h.tick(0.01); assert.equal(h.ambience().filter(b => b.stopAt === undefined).length, 1, 'a new level swaps the bed');
+        h.frame({ route: 'levels' }); assert(h.ambience().every(b => b.stopAt !== undefined), 'menus let it go');
+        h.frame({ route: 'game', groove }); assert.equal(h.ambience().filter(b => b.stopAt === undefined).length, 1);
+        h.sound.setMusic(false); assert(h.ambience().every(b => b.stopAt !== undefined), 'the Music switch stops it');
+        h.sound.setMusic(true); h.frame({ route: 'game', groove }); h.frame({ route: 'game', groove, result: true }); assert(h.ambience().every(b => b.stopAt !== undefined), 'the result card stops it');
+      }
+    }
+    assert.equal(prints.size, 10, 'ten distinct beds');
+  });
   await test('Super Bloom lifts the band a whole tone on a beat, every loop together, and the seed ladder follows', async () => {
     const lift = Math.pow(2, 2 / 12);
     const { h } = await playing('meadow', { heat: 1 }, { loopRates: true });
