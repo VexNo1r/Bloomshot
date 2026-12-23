@@ -265,7 +265,9 @@
   // A guardian's entrance is its own: while its name card is up, plain pop-ups (a gift bubble, a foe's first hint) and
   // headlines other than the card wait, and show once it has gone. Chain praise is dropped instead, since a late
   // "Lovely!" reads wrong. A guardian's own tip (a 'guard:' level tip) still shows.
-  const bossCardUp = () => Boolean(route === 'game' && game && game.stage && game.stage.vine && game.stage.vine.cardUntil > game.time && !game.stage.vine.bud?.bloomed);
+  // A guardian still dropping in counts too (stage.land), so a pop-up never lands on its entrance.
+  const landing = () => { try { return Boolean(stage.land && stage.game === game); } catch (_) { return false; } }; // (stage is set up further down)
+  const bossCardUp = () => Boolean(route === 'game' && game && (landing() || (game.stage && game.stage.vine && game.stage.vine.cardUntil > game.time && !game.stage.vine.bud?.bloomed)));
   let heldPopups = [];
   function holdPopup(entry) { heldPopups = heldPopups.filter(held => held.run === game).concat({ ...entry, run: game }).slice(-4); }
   function releasePopups() {

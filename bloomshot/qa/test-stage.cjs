@@ -645,6 +645,14 @@ test('Past the best, the caption under the score reads "Best · beaten!" to the 
   assert(fresh.run(6, () => !titles(rush).length)); rush.started = true; rush.score = 9999; fresh.run(.2);
   assert.equal(fresh.$('best-value').textContent, '—', 'a first run has no best to beat');
 });
+test('A gift bubble\'s pop-up waits while a guardian is still dropping in, and shows once it has landed and named itself', () => {
+  const app = level(player(), 3, {}, '', { timers: true }); app.run(1.3);
+  const game = app.game(), boss = bossWave(app, 'Mother Morel'), log = toastLog(app);
+  assert(boss && app.cues('bossLand').length === 0, 'the guardian is still in the air');
+  game.events.push({ type: 'giftAppear', power: 'lullaby', x: 210, y: 60 }); app.frame();
+  assert(!log.some(text => text.startsWith('Gift bubble')), `no pop-up over its entrance (${log.join(' | ')})`);
+  assert(app.run(6, () => log.some(text => text.startsWith('Gift bubble'))), 'it shows after the entrance');
+});
 test('"New best!" also waits while a guardian is still dropping in, then shows once its name card has gone', () => {
   const app = level(player(), 3); app.run(1.3);
   const game = app.game(), boss = bossWave(app, 'Mother Morel');
