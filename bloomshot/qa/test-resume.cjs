@@ -380,7 +380,9 @@ test('Booting again shows "Resume level N" with its wave; tapping it starts that
 
 test('Stars follow where the run first began: resumed, a wave-1 run can still earn three, a wave-6 run two at most, a guardian-only run one', () => {
   for (const [from, stars] of [[1, 3], [6, 2], [10, 1]]) {
-    const app = boot(player({ run: kept({ level: 3, wave: 10, lives: 3, score: 5000, from, blooms: 120, chain: 12 }) }, 2));
+    // Today's bloom wreath flower is already in, so the seeds counted here are the run's own.
+    const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const app = boot(player({ run: kept({ level: 3, wave: 10, lives: 3, score: 5000, from, blooms: 120, chain: 12 }), wreath: { flowers: 1, last: today, wreaths: 0, seen: today } }, 2));
     const had = seeds(app.saved());
     app.click('resume-btn'); app.frame(); countDone(app);
     const game = app.game(), boss = game.buds.find(b => b.boss);

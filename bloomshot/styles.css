@@ -338,6 +338,28 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .result-goals{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:14px;background:var(--green-soft);font:600 14px/1.25 var(--display);color:var(--green-deep);text-align:left}
 .result-goals .goal-check{flex:0 0 20px;height:20px}
 .goal-today{margin-left:auto;flex:0 0 auto;font:600 12px/1 var(--display);color:var(--ink-soft)}
+/* The bloom wreath: a slim line under the Today strip, and a line on the result card when a run adds a flower. */
+.wreath-strip{display:flex;align-items:center;gap:8px;margin:-6px 0 12px;padding:2px 6px 2px 6px;min-height:36px;border-radius:16px;background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
+.wreath-art{flex:0 0 auto;width:34px;height:34px;overflow:visible}
+.wreath-strip .wreath-copy{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+.wreath-strip .wreath-copy strong{font:600 14px/1.1 var(--display);color:var(--ink)}
+.wreath-count{font:600 13px/1.1 var(--display);color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis}
+.wreath-next{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 5px;border-radius:999px;background:var(--cream-2);box-shadow:inset 0 0 0 2px var(--edge);font:600 13px/1 var(--display);color:var(--ink)}
+.wreath-next .purse-leaf{width:7px;height:11px}
+.wreath-next .today-tick{width:13px;height:13px}
+.wreath-next.done{background:var(--green-soft);box-shadow:none;color:var(--green-deep)}
+.result-wreath{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px 12px 6px 8px;border-radius:14px;background:var(--gold-soft);font:600 14px/1.25 var(--display);color:var(--gold-ink);text-align:left}
+.result-wreath .wreath-art{width:40px;height:40px}
+.result-wreath .wreath-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.result-wreath .wreath-copy span{font:500 12px/1.2 var(--body);color:var(--gold-ink)}
+.wreath-gift{flex:0 0 auto;font:600 14px/1 var(--display);white-space:nowrap}
+.result-wreath .wreath-flower.fresh{animation:wreath-pop .6s .35s cubic-bezier(.3,1.6,.5,1) both}
+.result-wreath.complete .wreath-flower{animation:wreath-pop .45s calc(.25s + var(--i) * .09s) cubic-bezier(.3,1.6,.5,1) both}
+.result-wreath.complete .wreath-art{animation:wreath-spin 1.1s .9s ease-in-out both}
+.result-wreath.complete{animation:wreath-glow 1.4s 1s ease-out both}
+@keyframes wreath-pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes wreath-spin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.18)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes wreath-glow{0%{box-shadow:0 0 0 0 #ffc83aaa}40%{box-shadow:0 0 0 8px #ffc83a55}100%{box-shadow:0 0 0 0 #ffc83a00}}
 .daily-card{display:flex;align-items:center;gap:13px;margin-bottom:14px}
 .daily-board{flex:0 0 70px;width:70px;height:94px;border-radius:12px;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--edge)}
 .daily-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}

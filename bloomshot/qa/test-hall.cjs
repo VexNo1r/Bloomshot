@@ -24,7 +24,11 @@ function test(name, fn) { tests.push({ name, fn }); }
 const MAIN = 'bloomshot.save.v1', QA = 'bloomshot.qa.v1';
 const cleared = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, { stars: 3, best: 3000, wave: 10 }]));
 // A player who has cleared the first `n` levels (by default the four free ones).
-const player = (extra = {}, n = 4) => ({ version: 1, tutorial: true, powersMet: true, depths: cleared(n), settings: { sound: true, haptics: true, motion: true }, ...extra });
+// Today's goals are pinned to ones a rematch cannot move, so "nothing else" holds whatever the date; the one goal a
+// rematch can move (a Hall ribbon) has its own test.
+const d0 = new Date(), TODAY = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+const pinned = (ids = ['rush-wave', 'puzzles', 'moon']) => ({ day: TODAY, ids, progress: [0, 0, 0], done: [false, false, false], bonus: false });
+const player = (extra = {}, n = 4) => ({ version: 1, tutorial: true, powersMet: true, depths: cleared(n), goals: pinned(), settings: { sound: true, haptics: true, motion: true }, ...extra });
 const kept = (extra = {}) => ({ level: 3, wave: 8, lives: 2, score: 4321, from: 1, blooms: 77, chain: 9, gift: false, ...extra });
 // The store, as far as the levels need it: whether the levels unlock is owned, and whether the store has answered yet.
 function fakeStore({ owned = false, ready = true } = {}) {
@@ -249,6 +253,19 @@ test('A clean, quick win earns gold and nothing else: no seeds, stars, best, goa
   assert.match(app.$('reward-flower').innerHTML, /Ribbon earned.*Silver ribbon.*You hold the gold ribbon/);
   app.click('next-btn'); assert.equal(app.$('hall-view').hidden, false, 'Hall returns to the Hall');
   assert.match(app.$('hall-list').innerHTML, /Gold ribbon · best 0:32\.0/);
+});
+
+test('A ribbon finishes today\'s "Earn a Hall ribbon" goal, and that goal alone; a loss does not', () => {
+  const app = boot(player({ goals: pinned(['hall-ribbon', 'puzzles', 'moon']) }, 3)), before = economy(app.saved());
+  rematch(app, 1); lose(app);
+  assert.deepEqual(economy(app.saved()), before, 'a lost rematch moves no goal');
+  app.click('retry-btn'); app.frame(); shoot(app); win(app, 50, 2);
+  const after = app.saved();
+  assert.deepEqual(after.goals.progress, [1, 0, 0]); assert.deepEqual(after.goals.done, [true, false, false]);
+  assert.equal(Garden.summary(after.garden).seeds - Garden.summary(before.garden).seeds, Garden.daily.goalSeeds, 'the goal pays its seeds');
+  assert.deepEqual({ ...economy(after), garden: null, goals: null }, { ...before, garden: null, goals: null }, 'nothing else changes');
+  assert.equal(app.$('result-goals').hidden, false); assert.match(app.$('result-goals').innerHTML, /Earn a Hall ribbon/);
+  assert.equal(after.wreath, undefined, 'a rematch adds no wreath flower');
 });
 
 test('Ribbons follow lives and par; a lost rematch writes nothing and counts no guardian loss', () => {

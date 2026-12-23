@@ -141,7 +141,9 @@ async function main() {
     // The Levels map opens with the slim Today strip, and the first level still sits whole above the bottom bar.
     const map = await page.evaluate(() => {
       const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
-      return { route: document.body.dataset.view, today: box(document.getElementById('today-strip')), goals: [...document.querySelectorAll('.today-goal')].map(box),
+      const wreath = document.getElementById('wreath'), wreathCopy = wreath.querySelector('.wreath-copy');
+      return { route: document.body.dataset.view, wreath: { ...box(wreath), label: wreath.getAttribute('aria-label'), role: wreath.getAttribute('role'),
+        cut: wreathCopy ? wreathCopy.scrollWidth > wreathCopy.clientWidth + .5 : true, next: box(wreath.querySelector('.wreath-next')) }, today: box(document.getElementById('today-strip')), goals: [...document.querySelectorAll('.today-goal')].map(box),
         clipped: [...document.querySelectorAll('.today-name')].filter(el => el.scrollWidth > el.clientWidth + .5).map(el => el.textContent),
         first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')), scrollWidth: document.documentElement.scrollWidth,
         shell: box(document.querySelector('.app-shell')), cards: [...document.querySelectorAll('.depth-card')].map(box), coarse: matchMedia('(pointer:coarse)').matches,
@@ -153,6 +155,11 @@ async function main() {
     assert.equal(map.goals.length, 3, `${key}: three goals on the Today strip`);
     for (const r of map.goals) assert(r.height >= 44 && r.width >= 44, `${key}: 44px Today goal target ${JSON.stringify(r)}`);
     assert.deepEqual(map.clipped, [], `${key}: Today goal names fit`);
+    // The bloom wreath sits slim under the Today strip, named for screen readers, its words whole, inside the screen.
+    assert(map.wreath.height > 0 && map.wreath.height <= 44 && map.wreath.y >= map.today.y + map.today.height, `${key}: slim bloom wreath under Today ${JSON.stringify(map.wreath)}`);
+    assert.equal(map.wreath.role, 'img'); assert.match(map.wreath.label, /^Bloom wreath: [0-7] of 7 days\./, `${key}: wreath label`);
+    assert.equal(map.wreath.cut, false, `${key}: the wreath's words fit`);
+    assert(map.wreath.next.x + map.wreath.next.width <= map.wreath.x + map.wreath.width + .5, `${key}: the wreath's gift pill stays inside it`);
     // Every goal's short label (the longest is "★★★ puzzle") fits whole in any slot, at this size and on the common
     // phone widths the matrix skips (320, 375, 393, 412).
     for (const width of size.width < 700 ? [size.width, 320, 375, 393, 412] : [size.width]) {
@@ -172,6 +179,18 @@ async function main() {
         return out;
       });
       assert.deepEqual(cut, [], `${width}x${size.height}: every Today goal label fits whole`);
+    }
+    // On the smallest phone (320 x 568) the wreath line still leaves the first level whole above the bottom bar.
+    if (key === '360x640') {
+      await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(200);
+      const small = await page.evaluate(() => {
+        const box = el => { const r = el.getBoundingClientRect(); return { y: r.y, bottom: r.bottom, right: r.right }; }, copy = document.querySelector('#wreath .wreath-copy');
+        return { first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')), wreath: box(document.getElementById('wreath')),
+          cut: copy.scrollWidth > copy.clientWidth + .5, width: document.documentElement.scrollWidth };
+      });
+      assert(small.first.bottom <= small.nav.y + .6, `320x568: first level sits above the bottom bar ${JSON.stringify(small)}`);
+      assert(!small.cut && small.wreath.right <= 320 && small.width === 320, `320x568: the wreath line fits ${JSON.stringify(small)}`);
+      await page.screenshot({ path: path.join(output, '320x568-levels-wreath.png') });
     }
     if (size.width < 700) { await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(200); }
     assert(map.first.y + map.first.height <= map.nav.y + .6, `${key}: first level sits above the bottom bar ${JSON.stringify(map)}`);

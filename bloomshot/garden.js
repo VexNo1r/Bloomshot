@@ -16,6 +16,9 @@
   var DAILY_LIMIT = 21, BOUQUET_GOAL = 4, BOUQUET_SEEDS = 12, BOUQUET_LIMIT = 8;
   // Each of the day's three goals (goals.js) pays once, and finishing all three pays a bonus.
   var GOAL_SEEDS = 4, GOAL_BONUS = 6;
+  // The bloom wreath (goals.js): the first six flowers of each seven-day wreath bring these seeds; the seventh brings a
+  // powerup instead (powers.js), so it pays no seeds here.
+  var WREATH_SEEDS = Object.freeze([4, 5, 6, 7, 8, 10]);
   // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds.
   var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24;
   var DAY = 86400000;
@@ -213,6 +216,9 @@
     } else if (reward.mode === 'goal') {
       if (dailyDay('daily-' + reward.day) === null || [0, 1, 2, 'bonus'].indexOf(reward.slot) < 0) return result(0, 'invalid-reward');
       earned = reward.slot === 'bonus' ? GOAL_BONUS : GOAL_SEEDS;
+    } else if (reward.mode === 'wreath') {
+      if (dailyDay('daily-' + reward.day) === null || !Number.isInteger(reward.flower) || reward.flower < 1 || reward.flower > WREATH_SEEDS.length) return result(0, 'invalid-reward');
+      earned = WREATH_SEEDS[reward.flower - 1];
     } else return result(0, 'invalid-mode');
     // Record even valid zero-seed results: the same completion cannot later be edited and claimed.
     next.receipts.push(runId);
@@ -312,6 +318,6 @@
       plots: beds };
   }
   return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, select: select, summary: summary, week: week,
-    daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS }),
+    daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS, wreathSeeds: WREATH_SEEDS }),
     depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }) });
 });
