@@ -283,8 +283,8 @@
   // grown. Measured when a note shows and when the score gains a digit, never every frame.
   // On the levels and in Rush a tip is an in-board speech bubble from the pod: it sits in the board's lower-left corner,
   // under the danger line's tag and left of the pod (board x 24 to 168, y 474 to 556), where nothing is ever in play.
-  // A board too small for that corner (under 140 css px wide there) shows the tip in the HUD lane over the level's name
-  // instead, ending where the score box starts. Measured when a tip shows and on resize, never every frame.
+  // A board too small for that corner (under 140 css px wide there) shows the tip in the HUD lane between back and pause
+  // instead, over the level's name and score for a moment. Measured when a tip shows and on resize, never every frame.
   const TIP_ZONE = { x0: 24, x1: 168, y0: 474, y1: 556 };
   function toastRoom() {
     try {
@@ -891,6 +891,36 @@
     if (help && name) help.textContent = name;
     if (helpLine) helpLine.hidden = !name;
   }
+  // The world path: a painted trail winds down the Levels map through each level's round window, a cream footpath with
+  // stepping stones that shift from one level's colour to the next. Drawn as one SVG behind the cards, laid out from the
+  // cards' real places when the map renders and when the screen changes size.
+  const TRAIL_COLORS = { meadow: '#3ddc84', roots: '#e86a33', grotto: '#d63af9', crystal: '#2f5bff', lake: '#00b8a4', fossil: '#f4a259', ember: '#e63946', geode: '#8e44ff', briar: '#ff3d7f', core: '#5a2fd6' };
+  let trailKey = '';
+  function layoutTrail() {
+    try {
+      const map = $('depth-map'), holder = map.querySelector('.depth-trail-holder');
+      if (!holder || !map.getBoundingClientRect) return;
+      const box = map.getBoundingClientRect(); if (!(box.width > 0)) return;
+      const nodes = [...map.querySelectorAll('.depth-node')].map(li => {
+        const w = li.querySelector('.depth-window').getBoundingClientRect();
+        return { x: w.left + w.width / 2 - box.left, y: w.top + w.height / 2 - box.top, color: TRAIL_COLORS[li.dataset.key] || '#3ddc84' };
+      });
+      if (nodes.length < 2) return;
+      const key = `${Math.round(box.width)}|${Math.round(box.height)}|${nodes.map(n => `${Math.round(n.x)},${Math.round(n.y)}`).join(' ')}`;
+      if (key === trailKey && holder.firstChild) return; trailKey = key;
+      let d = `M${nodes[0].x.toFixed(1)} ${nodes[0].y.toFixed(1)}`;
+      for (let i = 1; i < nodes.length; i++) {
+        const a = nodes[i - 1], b = nodes[i], dy = (b.y - a.y) * .55;
+        d += ` C${a.x.toFixed(1)} ${(a.y + dy).toFixed(1)} ${b.x.toFixed(1)} ${(b.y - dy).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+      }
+      const top = nodes[0].y, span = Math.max(1, nodes.at(-1).y - top);
+      const stops = nodes.map(n => `<stop offset="${((n.y - top) / span).toFixed(3)}" stop-color="${n.color}"/>`).join('');
+      holder.innerHTML = `<svg class="depth-trail" width="${box.width}" height="${box.height}" viewBox="0 0 ${box.width.toFixed(1)} ${box.height.toFixed(1)}" focusable="false">`
+        + `<defs><linearGradient id="trail-tint" gradientUnits="userSpaceOnUse" x1="0" y1="${top.toFixed(1)}" x2="0" y2="${(top + span).toFixed(1)}">${stops}</linearGradient></defs>`
+        + `<path d="${d}" class="trail-shade"/><path d="${d}" class="trail-path"/><path d="${d}" class="trail-edge" stroke="url(#trail-tint)"/><path d="${d}" class="trail-stones" stroke="url(#trail-tint)"/></svg>`;
+    } catch (_) { /* no layout (tests): the cards stand alone */ }
+  }
+  if (typeof ResizeObserver === 'function') try { new ResizeObserver(() => { if (route === 'levels') layoutTrail(); }).observe($('depth-map')); } catch (_) { /* older browsers: laid out on each render */ }
   function renderLevels() {
     const list = Depths.levels, suggested = nextDepth();
     const cleared = list.filter(level => save.depths[level.id]?.stars).length, stars = list.reduce((n, level) => n + (save.depths[level.id]?.stars || 0), 0);
@@ -918,12 +948,13 @@
       const resumes = (open || taste) && level.id === going;
       const state = taste ? `First ${TASTE.waves} waves free` : !paid ? level.id === TASTE.level ? `Clear level ${level.id - 1} to try it free` : `Part of levels ${Depths.free + 1} to ${Depths.total}` : !open ? `Clear level ${level.id - 1} to open` : done ? `${done} of 3 stars` : data?.wave ? `Best: wave ${data.wave} of ${Depths.waveCount}` : 'Ready to play';
       const art = sceneSlice(level), slots = open ? badgeSlots(level.id) : null;
-      return `<li class="depth-stop"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
+      return `<li class="depth-stop depth-node" data-key="${level.key}" data-side="${level.id % 2 ? 'left' : 'right'}"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
         + `<span class="depth-window" aria-hidden="true">${art ? `<img class="depth-scene" src="${art}" alt="">` : ''}<span class="depth-badge">${level.id}</span>${fresh ? '<span class="depth-new">New!</span>' : ''}${slots ? slots.html : ''}${open || taste ? '' : '<span class="depth-lock"><i class="level-lock"></i></span>'}</span>`
         + `<span class="depth-foot" aria-hidden="true"><span class="depth-copy"><strong>${escape(level.name)}</strong><span>${escape(taste ? state : open || !paid ? data?.wave && !done ? state : level.twist : state)}</span></span>`
         + (resumes ? '<span class="depth-go">Resume</span>' : taste ? '<span class="depth-go">Try it</span>' : next ? '<span class="depth-go">Play</span>' : open ? `<span class="depth-stars">${starHTML(done)}</span>` : '') + '</span></button></li>'
         + (level.id === TASTE.level && !owned ? depthUnlockCard() : '');
-    }).join('');
+    }).join('') + '<li class="depth-trail-holder" aria-hidden="true"></li>';
+    layoutTrail();
     // The first time the map shows a newly opened level, it brings that card into view.
     const freshCard = freshDepth && !freshShown && route === 'levels' ? $('depth-map').querySelector?.('.depth-card.fresh') : null;
     if (freshCard) { freshShown = true; freshCard.scrollIntoView({ behavior: 'auto', block: 'center' }); }
@@ -3602,10 +3633,21 @@
       petalLayer.width = Math.round(width * dpr); petalLayer.height = Math.round(height * dpr);
       petalLayer.showPopover();
       party.shower = Petals.create(width, height, { x: banner.left + banner.width / 2, y: banner.top + banner.height / 2 }); party.dpr = dpr; party.vw = width; party.vh = height;
+      petalHole();
     } catch (_) { party.shower = null; }
   }
+  // The petals frame the card and never fall over its words: the layer leaves a hole where the card sits (kept in step
+  // while the card settles in).
+  let holeKey = '';
+  function petalHole() {
+    const card = $('result-dialog').getBoundingClientRect(), m = 6;
+    if (!(card.width > 0)) return;
+    const key = [card.left, card.top, card.right, card.bottom].map(Math.round).join(' ');
+    if (key === holeKey) return; holeKey = key;
+    petalLayer.style.clipPath = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z M${Math.round(card.left - m)} ${Math.round(card.top - m)}H${Math.round(card.right + m)}V${Math.round(card.bottom + m)}H${Math.round(card.left - m)}Z")`;
+  }
   function endParty() {
-    if (party?.shower) { try { petalLayer.hidePopover(); } catch (_) {} }
+    if (party?.shower) { try { petalLayer.hidePopover(); petalLayer.style.clipPath = ''; holeKey = ''; } catch (_) {} }
     party = null;
   }
   // The soundtrack follows the screen about ten times a second, and at once when the screen changes: the groove (a
@@ -3679,7 +3721,7 @@
       const dt = Math.min(.05, (timestamp - party.last) / 1000), alive = Petals.step(party.shower, dt), layer = petalLayer.getContext('2d');
       party.last = timestamp;
       layer.setTransform(party.dpr, 0, 0, party.dpr, 0, 0); layer.clearRect(0, 0, party.shower.width, party.shower.height);
-      Petals.draw(layer, party.shower);
+      Petals.draw(layer, party.shower); petalHole();
       if (!alive) { try { petalLayer.hidePopover(); } catch (_) {} party.shower = null; }
     }
     if (k >= 1 && !party.shower && party.chimed >= party.stars) party = null;

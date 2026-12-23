@@ -279,10 +279,10 @@ test('An older save loads unchanged: no badges field is added; a damaged one is 
   app = boot(player({ badges: { 1: ['chain', 'shiny', 'guardian'], 2: 'climb', 12: ['chain'] } }));
   app.frame();
   const map = app.$('depth-map').innerHTML;
-  const card1 = map.split('<li class="depth-stop">')[1], card5 = map.split('<li class="depth-stop">')[5];
+  const card1 = map.split(/<li class="depth-stop depth-node"[^>]*>/)[1], card5 = map.split(/<li class="depth-stop depth-node"[^>]*>/)[5];
   assert.equal((card1.match(/class="lvl-badge on"/g) || []).length, 2); assert.equal((card1.match(/class="lvl-badge"/g) || []).length, 1);
   assert.match(card1, /Badges: 2 of 3, Untouched guardian, Chain 25\./);
-  assert.match(map.split('<li class="depth-stop">')[2], /Badges: 0 of 3\./);
+  assert.match(map.split(/<li class="depth-stop depth-node"[^>]*>/)[2], /Badges: 0 of 3\./);
   assert(!card5.includes('lvl-badges'), 'a locked level shows no slots');
   assert(!map.includes('shiny'));
 });

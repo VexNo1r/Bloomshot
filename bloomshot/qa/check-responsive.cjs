@@ -212,8 +212,10 @@ async function main() {
     }
     if (size.width < 700) { await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(200); }
     assert(map.first.y + map.first.height <= map.nav.y + .6, `${key}: first level sits above the bottom bar ${JSON.stringify(map)}`);
-    // One ladder going down, each level under the last; a touch screen fills the screen, a desktop mouse keeps the 440 px shell.
-    assert(map.cards.length >= 10 && map.cards.every((r, i) => Math.abs(r.x - map.cards[0].x) < .6 && (!i || r.y > map.cards[i - 1].y + map.cards[i - 1].height)), `${key}: single descending ladder`);
+    // One world path going down: each level under the last, the cards taking turns left and right, every card on screen
+    // and at least 44 px tall; a touch screen fills the screen, a desktop mouse keeps the 440 px shell.
+    assert(map.cards.length >= 10 && map.cards.every((r, i) => (!i || r.y > map.cards[i - 1].y + map.cards[i - 1].height) && r.x >= -.6 && r.x + r.width <= map.shell.x + map.shell.width + .6 && r.height >= 44), `${key}: single descending world path`);
+    assert(map.cards.every((r, i) => !i || Math.sign(r.x - map.cards[i - 1].x) === (i % 2 ? 1 : -1)), `${key}: the path winds, cards taking turns left and right ${JSON.stringify(map.cards.map(r => Math.round(r.x)))}`);
     assert.equal(map.coarse, !size.desktop, `${key}: pointer matches the device`);
     if (size.desktop) { assert.equal(map.shell.width, 440, `${key}: desktop keeps the phone-sized shell`); assert.deepEqual(map.notes, [true, true], `${key}: desktop notes beside it`); }
     else { assert.equal(map.shell.width, size.width, `${key}: the menus fill the screen`); assert.deepEqual(map.notes, [false, false], `${key}: no desktop notes on a touch screen`); }

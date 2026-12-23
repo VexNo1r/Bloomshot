@@ -493,6 +493,65 @@ button.resume-card:active{box-shadow:inset 0 0 0 2px var(--gold-edge),0 1px 0 va
 .depth-card.locked .depth-copy strong{color:var(--ink-soft)}
 /* Levels past the free ones keep more of their color while locked: they show what the unlock contains. */
 .depth-card.paid .depth-scene{filter:saturate(.75) brightness(.9)}
+/* ---------- World path (overhaul stage 3) ----------
+   The Levels map is a winding painted path: each level is a compact card whose round window shows its scene, the cards
+   alternate sides, and a cream footpath with stepping stones in each level's own colour winds through the windows. */
+.depth-map{position:relative;isolation:isolate;gap:34px;padding:4px 0 8px}
+.depth-stop+.depth-stop::before{content:none}
+.depth-trail-holder{position:absolute;inset:0;z-index:-1;pointer-events:none;list-style:none}
+.depth-trail{position:absolute;left:0;top:0;overflow:visible}
+.depth-trail path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.trail-shade{stroke:#00000014;stroke-width:26px;transform:translateY(4px)}
+.trail-path{stroke:#fff6de;stroke-width:20px}
+.trail-edge{stroke-width:24px;opacity:.35}
+.trail-stones{stroke-width:7px;stroke-dasharray:.1px 15px}
+.trail-path{paint-order:stroke}
+.depth-trail .trail-edge{mix-blend-mode:multiply}
+.depth-node{display:flex;justify-content:flex-start}
+.depth-node[data-side="right"]{justify-content:flex-end}
+.depth-node .depth-card{--lvl:#3ddc84;--lvl-deep:#16733c;--lvl-pop:#ffd23f;display:grid;grid-template-columns:84px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:10px;
+  width:min(82%,400px);padding:8px 12px 8px 8px;border-radius:52px 26px 26px 52px;box-shadow:inset 0 0 0 3px var(--lvl),0 5px 0 var(--lvl-deep),0 10px 18px #2a3b3322}
+.depth-node[data-side="right"] .depth-card{grid-template-columns:minmax(0,1fr) 84px;padding:8px 8px 8px 14px;border-radius:26px 52px 52px 26px}
+.depth-node .depth-card:active{box-shadow:inset 0 0 0 3px var(--lvl),0 2px 0 var(--lvl-deep)}
+.depth-node .depth-window{grid-row:1/3;width:84px;height:84px;aspect-ratio:auto;border-radius:50%;overflow:visible;background:var(--lvl)}
+.depth-node[data-side="right"] .depth-window{grid-column:2}
+.depth-node .depth-window::after{border-radius:50%;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--lvl)}
+.depth-node .depth-scene{border-radius:50%}
+.depth-node .depth-badge{left:-6px;top:-6px;z-index:1;width:30px;height:30px;font-size:17px;color:var(--lvl-deep);box-shadow:inset 0 0 0 2.5px var(--lvl),0 3px 0 var(--lvl-deep)}
+.depth-node .depth-new{left:50%;right:auto;top:-12px;transform:translateX(-50%);padding:4px 10px 5px;font-size:13px}
+.depth-node .lvl-badges{left:50%;right:auto;top:auto;bottom:-6px;transform:translateX(-50%);gap:2px;padding:3px 5px;box-shadow:inset 0 0 0 2px var(--lvl),0 2px 0 var(--lvl-deep)}
+.depth-node .lvl-badge,.depth-node .lvl-badge svg{width:19px;height:19px}
+.depth-node .depth-foot{display:contents}
+.depth-node .depth-copy{grid-row:1;padding-top:2px}
+.depth-node[data-side="right"] .depth-copy,.depth-node[data-side="right"] .depth-copy+*{grid-column:1}
+.depth-node .depth-copy strong{font-size:18px}
+.depth-node .depth-copy span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.depth-node .depth-copy+*{grid-row:2;justify-self:start;margin-top:4px}
+.depth-node .depth-go{padding:7px 18px 8px;font-size:16px}
+.depth-node .depth-stars{font-size:17px}
+.depth-node .depth-card.next{box-shadow:inset 0 0 0 3px var(--gold),0 5px 0 var(--gold-edge),0 0 0 5px #ffe07a66,0 10px 18px #2a3b3322}
+.depth-node .depth-card.locked{box-shadow:inset 0 0 0 3px #cdbf9f,0 5px 0 #b7ac97}
+.depth-node .depth-card.locked .depth-window{background:#cdbf9f}
+.depth-node .depth-card.locked .depth-window::after{box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #cdbf9f}
+.depth-node .depth-card.locked .depth-badge{color:#8f8574;box-shadow:inset 0 0 0 2.5px #b7ac97,0 3px 0 #8f8574}
+.depth-node .depth-lock{width:40px;height:40px;margin:-20px 0 0 -20px}
+.depth-node[data-key="meadow"]{--lvl:#3ddc84;--lvl-deep:#16733c}
+.depth-node[data-key="roots"] .depth-card{--lvl:#e86a33;--lvl-deep:#8f3612}
+.depth-node[data-key="grotto"] .depth-card{--lvl:#d63af9;--lvl-deep:#7a0f96}
+.depth-node[data-key="crystal"] .depth-card{--lvl:#2f5bff;--lvl-deep:#1a32a8}
+.depth-node[data-key="lake"] .depth-card{--lvl:#00b8a4;--lvl-deep:#005a51}
+.depth-node[data-key="fossil"] .depth-card{--lvl:#f4a259;--lvl-deep:#87430c}
+.depth-node[data-key="ember"] .depth-card{--lvl:#e63946;--lvl-deep:#961624}
+.depth-node[data-key="geode"] .depth-card{--lvl:#8e44ff;--lvl-deep:#5418b3}
+.depth-node[data-key="briar"] .depth-card{--lvl:#ff3d7f;--lvl-deep:#a8104a}
+.depth-node[data-key="core"] .depth-card{--lvl:#5a2fd6;--lvl-deep:#2c0880}
+.depth-map>.depth-more{position:relative}
+@media(max-width:359px){
+  .depth-node .depth-card{grid-template-columns:72px minmax(0,1fr);width:92%}
+  .depth-node[data-side="right"] .depth-card{grid-template-columns:minmax(0,1fr) 72px}
+  .depth-node .depth-window{width:72px;height:72px}
+  .depth-node .depth-copy strong{font-size:16.5px}
+}
 .depth-more{display:flex;align-items:center;gap:12px;padding:10px;border-radius:22px;background:#3a2b3d;box-shadow:0 5px 0 #231a26;color:#f3e6ff}
 .depth-more-art{flex:0 0 120px;height:76px;border-radius:14px;overflow:hidden}
 .depth-more-art svg{display:block;width:100%;height:100%}
@@ -639,6 +698,14 @@ dialog[open]{animation:dialog-in .34s var(--press)}
 /* The petal shower: a see-through layer over everything, shown as a popover so it can sit above the result card. */
 .petal-layer{position:fixed;inset:0;width:100vw;height:100vh;margin:0;padding:0;border:0;background:transparent;pointer-events:none;overflow:hidden}
 .result-dialog .dialog-copy{margin:4px 6px 0}
+/* A cleaner, brighter result card (stage 3): one header. The level line is a small tag in the level's deep accent, the
+   title is big in that accent with a pop-colour underlay, and a soft wash of the level's pop colour lights the top. */
+.result-dialog:not(.lost){background:radial-gradient(130% 55% at 50% 0%,color-mix(in srgb,var(--pop) 42%,transparent),transparent 72%),var(--cream)}
+.result-dialog .result-banner{padding:4px 14px 5px;border-radius:999px;color:#fff;font:700 14px/1.2 var(--display);background:var(--accent-deep);text-shadow:none;box-shadow:0 2px 0 #00000038}
+.result-dialog .result-banner::before,.result-dialog .result-banner::after{content:none}
+.result-dialog.lost .result-banner{background:#b8325a;text-shadow:none;box-shadow:0 2px 0 #00000038}
+.result-dialog:not(.lost) h2{margin:10px 0 2px;font-size:42px;color:var(--accent-deep);text-shadow:0 3px 0 var(--pop),0 5px 0 #00000014}
+.result-dialog:not(.lost) .result-score-box{box-shadow:inset 0 0 0 2.5px var(--accent),0 3px 0 var(--accent-edge)}
 .share-btn{display:flex;align-items:center;gap:6px;min-height:38px;margin:8px auto 0;padding:0 18px;border-radius:999px;font:600 15px/1 var(--display);color:var(--green-deep);background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);transition:transform .15s var(--press)}
 .share-btn:active{transform:translateY(2px)}
 .share-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -998,8 +1065,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
      meter) in view, and never cover the board, the pod or the powerups. */
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast{left:calc(env(safe-area-inset-left) + 12px);right:var(--toast-right,calc(env(safe-area-inset-right) + 96px));bottom:auto;top:calc(env(safe-area-inset-top) + 60px);display:grid;place-items:center;min-height:48px;width:auto;max-width:none;padding:5px 12px;border-radius:15px;background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge),0 3px 0 var(--edge-dark);font-size:13px;line-height:1.25;transform:translateY(-8px)}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast.visible{transform:none}
-  /* The slim HUD's lane: the note covers the level's name for a moment, beside the score, back and pause. */
-  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="lane"]{left:calc(env(safe-area-inset-left) + 62px);top:calc(env(safe-area-inset-top) + 8px);min-height:46px;max-height:46px;overflow:hidden;font-size:12px;line-height:1.2}
+  /* The slim HUD's lane (phones too small for the pod's corner): the note covers the level's name and score for a moment,
+     between back and pause, so it reads in two lines. */
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="lane"]{left:calc(env(safe-area-inset-left) + 62px);right:calc(env(safe-area-inset-right) + 62px);top:calc(env(safe-area-inset-top) + 8px);min-height:0;max-height:46px;padding:6px 12px;overflow:hidden;font-size:12px;line-height:1.2}
   /* In the board: a speech bubble from the pod, in the corner under the danger line's tag, its tail toward the pod. */
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"]{left:var(--tip-left);top:var(--tip-top);right:auto;width:var(--tip-width);min-height:0;max-height:var(--tip-height);padding:6px 10px;border-radius:16px 16px 16px 6px;font:700 12.5px/1.25 var(--body);overflow:visible;transform-origin:100% 60%;transform:scale(.7);opacity:0}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"].visible{transform:none;opacity:1}
