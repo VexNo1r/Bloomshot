@@ -68,7 +68,8 @@
   // The master fade is tracked here, so every new fade starts exactly where the last one is now.
   // (A ramp with no anchor before it would start from the context's time zero and jump: a click.)
   let fade = { from: 0, to: 0, start: 0, end: 0 };
-  const voices = new Set(), recent = Object.create(null);
+  const voices = new Set(), recent = Object.create(null), starts = [];
+  const DENSITY_WINDOW = 0.12, DENSITY_MAX = 10, DENSITY_DECOR = 6;
   let waiting = [], cueName = '', crunchNoise = null, crunchCursor = 0, transients = 0, roll = null;
 
   // Tiny per-note variation keeps repeats from sounding mechanical. It only ever softens a note,
@@ -232,6 +233,14 @@
     let budget = MAX_OSCILLATORS;
     for (const voice of voices) budget -= voice.oscillators.length;
     if (budget < 1) return null;
+    // Density limiter: in any 120 ms at most ten ordinary notes start (six of them decoration), so a cascade of blooms,
+    // bounces and cracks reads as a flurry rather than a wall. Result cues (priority 2) are never held back.
+    const at0 = context.currentTime + delay;
+    while (starts.length && starts[0] < context.currentTime - DENSITY_WINDOW) starts.shift();
+    if (priority < 2) {
+      let near = 0; for (const t of starts) if (Math.abs(t - at0) < DENSITY_WINDOW) near++;
+      if (near >= (priority <= 0 ? DENSITY_DECOR : DENSITY_MAX)) return null;
+    }
     // Decoration (priority 0) never takes the last dozen oscillators, so a warning or a payoff always has room.
     if (priority <= 0 && budget <= 12) return null;
     if (priority === 1 && budget <= 4) return null; // and ordinary cues leave the last few for the result cues
@@ -299,6 +308,9 @@
     const send = sends && sends[options.space || timbre.space];
     if (send) gain.connect(send);
     voices.add(voice);
+    if (priority < 2) { let i = starts.length; while (i > 0 && starts[i - 1] > at0) i--; starts.splice(i, 0, at0); }
+    // As the pool fills, the cue bus eases down a little (to about -3 dB at a full pool), so a busy moment is never harsh.
+    if (cueBus && cueBus.gain && typeof cueBus.gain.setTargetAtTime === 'function') { try { cueBus.gain.setTargetAtTime(1 / (1 + Math.max(0, voices.size - 6) * 0.04), context.currentTime, 0.05); } catch (_) {} }
     oscillator.onended = () => {
       voice.released = false;
       release(voice, true);

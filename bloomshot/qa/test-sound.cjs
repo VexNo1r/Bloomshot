@@ -766,6 +766,15 @@ async function main() {
     const plain = fixture(); plain.sound.wake(); plain.tick(1); plain.sound.play('bloom'); plain.sound.play('crack', { bud: { x: 1 } });
     assert.equal(plain.voices().length, 2); assert.equal(plain.context.nodes.filter(n => n.kind === 'source').length, 0);
   });
+  await test('A density limiter: a cascade starts at most ten ordinary notes in 120 ms, and result cues still play', () => {
+    const h = fixture(); h.sound.wake(); h.tick(1);
+    const count = () => h.context.nodes.filter(n => n.kind === 'oscillator' && n.onended).length;
+    for (let i = 0; i < 30; i++) { h.sound.play('bounce', { kind: ['wall', 'rock', 'bumper'][i % 3], x: i * 10 }); h.sound.play('crack', { bud: { x: i * 10 } }); h.sound.play('bloom', { combo: 6 + i, bud: { x: 200 } }); h.tick(0.004); }
+    const ordinary = count();
+    assert(ordinary <= 12, `${ordinary} notes started in 120 ms`);
+    h.sound.play('won', { stars: 3 }); assert(count() > ordinary, 'a result cue is never held back');
+    h.tick(3); assert.equal(h.voices().length, 0);
+  });
   await test('New voices: a bright pluck, an FM bell wired into its carrier, a sub thump and a three-strike clap', () => {
     const h = fixture({ buffers: true }); h.sound.wake(); h.tick(1);
     const before = h.context.nodes.length; h.sound.play('launch');
