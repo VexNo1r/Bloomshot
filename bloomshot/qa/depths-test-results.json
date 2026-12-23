@@ -23,7 +23,7 @@
       366,
       378,
       420,
-      383,
+      388,
       444
     ],
     "fallSpeed": [
@@ -48,61 +48,61 @@
         26.9
       ],
       [
-        18.1,
-        23.2
+        15.8,
+        20.3
       ],
       [
-        22.1,
-        27.3
+        21.5,
+        26.7
       ],
       [
-        21,
-        27
-      ],
-      [
-        27.8,
-        35.8
-      ],
-      [
-        24.2,
+        23.1,
         29.7
+      ],
+      [
+        28.4,
+        36.5
+      ],
+      [
+        25.3,
+        31.1
       ]
     ],
     "averagePlayerLivesLost": [
       0,
       0,
       2,
-      10,
-      3,
+      9,
       0,
-      8,
+      4,
+      2,
       10,
-      7,
-      6
+      9,
+      5
     ],
     "averagePlayerSuperBlooms": [
       6,
       6.7,
       8,
-      8,
       7.7,
-      6.7,
-      6.7,
-      7,
       7.3,
-      9
+      6.3,
+      7.3,
+      8,
+      6.7,
+      11
     ],
     "averagePlayerTricks": [
       14.3,
       13.3,
       18,
-      17,
-      18,
-      17.3,
-      26.7,
-      19.3,
-      22.3,
-      21.7
+      15.7,
+      18.7,
+      18.7,
+      31.7,
+      22,
+      23.3,
+      25.7
     ],
     "difficultySampleScope": "Three average seeds per level are a smoke observation, not a reliable individual-level ranking. Validate the final curve with the frozen 128-average/32-heldout/48-boss/16-good corpus from qa/measure-depths.cjs and document it in qa/MEASUREMENTS.md.",
     "wildMasher": [
@@ -111,23 +111,23 @@
       "L3 lost at wave 8",
       "L4 lost at wave 3",
       "L5 lost at wave 3",
-      "L6 lost at wave 3",
-      "L7 lost at wave 4",
-      "L8 lost at wave 2",
-      "L9 lost at wave 4",
-      "L10 lost at wave 3"
+      "L6 lost at wave 5",
+      "L7 lost at wave 2",
+      "L8 lost at wave 3",
+      "L9 lost at wave 1",
+      "L10 lost at wave 2"
     ],
     "lazyMasher": [
       "L1 won with 2",
       "L2 lost at wave 1",
       "L3 lost at wave 9",
-      "L4 lost at wave 8",
-      "L5 lost at wave 10",
-      "L6 lost at wave 3",
-      "L7 lost at wave 9",
-      "L8 lost at wave 4",
-      "L9 lost at wave 5",
-      "L10 lost at wave 3"
+      "L4 lost at wave 7",
+      "L5 won with 2",
+      "L6 lost at wave 4",
+      "L7 lost at wave 6",
+      "L8 lost at wave 7",
+      "L9 lost at wave 4",
+      "L10 lost at wave 2"
     ],
     "masherShotsPerSecond": [
       0.76,
@@ -135,21 +135,21 @@
       1.1,
       1.36,
       0.71,
-      0.74,
-      1.27,
-      1.17,
       1.15,
-      1.36,
+      1.14,
+      1.68,
+      0.92,
+      1.32,
       1.11,
       0.62,
       1.21,
-      1.19,
-      1.36,
-      1.35,
-      1.38,
-      1.35,
+      1.37,
       1.24,
-      1.2
+      0.88,
+      1.2,
+      1.59,
+      1.24,
+      1.1
     ],
     "goodPlayerShotsPerSecond": [
       1.47,
@@ -158,22 +158,22 @@
       1.29,
       1.22,
       1.31,
-      1.37,
+      1.29,
+      1.31,
+      1.45,
+      1.28,
+      1.31,
+      1.48,
       1.21,
-      1.45,
-      1.38,
+      1.25,
       1.43,
-      1.45,
-      1.33,
-      1.24,
-      1.37,
-      1.44,
-      1.41,
-      1.57,
-      1.49,
-      1.47
+      1.36,
+      1.51,
+      1.47,
+      1.56,
+      1.42
     ],
-    "runtimeSeconds": 50.7
+    "runtimeSeconds": 38.9
   },
   "results": [
     {
