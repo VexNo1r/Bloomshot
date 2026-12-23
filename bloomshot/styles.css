@@ -399,6 +399,7 @@ button.rush-card:active{box-shadow:inset 0 0 0 2px var(--green-edge),0 1px 0 var
 .rush-card-icon svg{width:28px;height:28px;margin-left:3px}
 .rush-card-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .rush-card-copy strong{font:700 21px/1.15 var(--display);text-shadow:0 2px 0 var(--green-edge)}
+.rush-day{font-size:13px;font-weight:700;opacity:.95}
 #rush-best{font-size:13px;line-height:1.3;color:#f2fff6}
 .puzzle-section{padding:0}
 .puzzle-section>summary{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;cursor:pointer;list-style:none;font:600 19px/1.2 var(--display)}

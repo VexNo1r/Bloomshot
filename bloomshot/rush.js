@@ -1,8 +1,8 @@
 (function (root, factory) {
   'use strict';
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./bosses.js'), require('./foes.js'));
-  else root.BloomRush = factory(root.BloomEngine, root.BloomBosses, root.BloomFoes);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, Bosses, Foes) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./bosses.js'), require('./foes.js'), () => require('./depths.js'));
+  else root.BloomRush = factory(root.BloomEngine, root.BloomBosses, root.BloomFoes, () => root.BloomDepths);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, Bosses, Foes, depthsKit) {
   'use strict';
   if (!Engine || !Engine.Game) throw new Error('Load engine.js before rush.js.');
   const { Game, RADIUS, BOUNDS } = Engine;
@@ -102,20 +102,111 @@
     return buds;
   }
 
+  // Meadow Rush's daily board and visitors. Endless Rush only: a level run (a plan) and a run made without `endless`
+  // (the tests, the bots, the tutorial) never read any of this and deal waveBuds as before.
+  //  - The board: each local day (YYYY-MM-DD) picks every wave's layout, cluster shape, colors, mirroring and the leaf's
+  //    lean from the level kit's layouts (depths.js formations), the same for everyone that day. Wave sizes follow the
+  //    old board (4 clusters on wave 1, 6 on waves 2-3, then 5 and 6 with two or three more arriving from the top),
+  //    and the same share of ringed buds and seed speed. The board falls BOARD_PACE faster than the old one, which keeps the
+  //    average practice bot reaching about the same wave (qa/rush-visit-measure.cjs board), so a day changes the shape, not the difficulty.
+  //  - Visitors: from wave 5, every tenth wave counting from 5 (5, 15, 25...) brings the falling pieces of a cleared
+  //    level (deepest cleared first, then the next one down the list), on that level's own layout for them, falling a
+  //    little slower. Every tenth wave (10, 20, 30...) a cleared level's guardian visits in a lighter form: VISIT_HP of
+  //    its health, its own escorts, no reinforcements, its own slower wave pace. Level 1 has no foes; its guardian visits.
+  const SMALL = ['square', 'diamond', 'cross', 'corners'], MID = ['wall', 'vee', 'arch', 'zigzag', 'stacks5'], BIG = ['grid', 'ring', 'columns'];
+  const VISIT_EVERY = 10, FOE_PACE = .85, BOARD_PACE = 1.06;
+  // Guardian health in a visit, as a share of its level fight, measured with the average practice bot (qa/rush-visit-measure.cjs).
+  const VISIT_HP = { 1: .6, 2: .55, 3: .5, 4: .35, 5: .4, 6: .3, 7: .25, 8: .25, 9: .3, 10: .2 };
+  const ADJECTIVES = ['Breezy', 'Sunny', 'Dewy', 'Misty', 'Golden', 'Clover', 'Honey', 'Rosy', 'Windy', 'Quiet', 'Bright', 'Mossy', 'Velvet', 'Buttercup', 'Lazy', 'Twinkly'];
+  const PLACES = ['Meadow', 'Hollow', 'Glade', 'Hill', 'Field', 'Patch', 'Bank', 'Green', 'Dell', 'Lane'];
+  function dayHash(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 13; h = Math.imul(h, 2246822507); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  const validDay = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day);
+  // The local calendar day, YYYY-MM-DD.
+  function dayKey(date = new Date()) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+  function dayName(day) {
+    if (!validDay(day)) return '';
+    return ADJECTIVES[Math.floor(dayHash(day + ':a') * ADJECTIVES.length)] + ' ' + PLACES[Math.floor(dayHash(day + ':p') * PLACES.length)];
+  }
+  // The old board's share of ringed (two-hit) buds, in sixths.
+  const layered = wave => wave < 3 ? 0 : wave === 3 ? 1 : wave < 6 ? 2 : wave < 9 ? 3 : 4;
+  // What visits wave n, given cleared level ids sorted deepest first: null, { kind: 'foes', level } or { kind: 'guardian', level }.
+  function visitFor(wave, cleared) {
+    if (wave % VISIT_EVERY === 0) {
+      if (!cleared.length) return null;
+      return { kind: 'guardian', level: cleared[(wave / VISIT_EVERY - 1) % cleared.length] };
+    }
+    if (wave >= 5 && wave % VISIT_EVERY === 5) {
+      const Depths = depthsKit();
+      const withFoes = cleared.filter(id => Depths.foeWaves(id).length);
+      if (!withFoes.length) return null;
+      return { kind: 'foes', level: withFoes[Math.floor(wave / VISIT_EVERY) % withFoes.length] };
+    }
+    return null;
+  }
+  // { day, cleared: [level ids] } -> the endless run's wave source, or null when the level kit is missing or the day is not a day.
+  function endlessRush(options) {
+    const Depths = depthsKit && depthsKit();
+    if (!Depths || !Depths.build || !options || !validDay(options.day)) return null;
+    const day = options.day;
+    const cleared = [...new Set((Array.isArray(options.cleared) ? options.cleared : []).filter(id => Number.isInteger(id) && Depths.level(id)))].sort((a, b) => b - a);
+    const roll = (key, n) => dayHash(`${day}:${key}:${n}`);
+    const pick = (list, key, n) => list[Math.floor(roll(key, n) * list.length)];
+    function board(wave) {
+      const pool = wave === 1 ? SMALL : wave < 4 ? BIG : wave < 6 ? MID : BIG, name = pick(pool, 'f', wave);
+      const mirror = roll('m', wave) < .5, shift = Math.floor(roll('c', wave) * PALETTES.length);
+      const anchors = Depths.formations[name].map(([x, y]) => [mirror ? 420 - x : x, y]);
+      const shape = name === 'stacks5' && wave >= 4 ? 'stack' : roll('s', wave) < .3 && name !== 'columns' && name !== 'ring' ? 'line' : 'tri';
+      const buds = Depths.build({ f: anchors, s: shape, hp: layered(wave) }, 'rush-' + wave, shift, wave);
+      const drops = wave >= 4 ? [{ at: 3, buds: Depths.build({ f: wave >= 6 ? Depths.formations.top3 : [[70, 66], [350, 66]], s: 'tri', hp: layered(wave) }, 'rush-' + wave + '-drop1', shift, wave + 1) }] : [];
+      return { buds, drops, layout: name };
+    }
+    function wave(n) {
+      const visit = visitFor(n, cleared), petal = { id: 'petal', x: 210, y: 350, length: 64, angle: (roll('leaf', 0) < .5 ? 45 : 135) * Math.PI / 180, oneWay: true };
+      const base = { bumpers: [petal], currents: [], gates: [], vents: [], regrow: 4, fireDelay: fireDelayFor(n), speed: Math.min(650, 460 + (n - 1) * 18), boss: false, hint: '', visit: null };
+      if (visit && visit.kind === 'guardian') {
+        const spec = Depths.wave(visit.level, Depths.waveCount), boss = spec.buds.find(bud => bud.boss);
+        boss.hp = boss.maxHp = Math.max(4, Math.round(boss.maxHp * (VISIT_HP[visit.level] || .4)));
+        return { ...base, buds: spec.buds.map(bud => ({ ...bud, id: 'rush-' + n + '-' + bud.id, group: 'rush-' + n + '-' + bud.group })), drops: [], bumpers: [petal, ...spec.bumpers.filter(item => item.id !== 'petal')],
+          currents: spec.currents, gates: spec.gates, descent: spec.descent, boss: true, hint: spec.hint, colorAhead: visit.level >= 4,
+          visit: { kind: 'guardian', level: visit.level, levelName: Depths.level(visit.level).name, name: boss.name } };
+      }
+      if (visit && visit.kind === 'foes') {
+        const options = Depths.foeWaves(visit.level), source = options[Math.floor(roll('v', n) * options.length)];
+        const buds = Depths.build({ f: source.f, s: source.s, hp: layered(n), foes: source.foes }, 'rush-' + n, visit.level, n);
+        return { ...base, buds, drops: [], descent: descentFor(n) * FOE_PACE, colorAhead: visit.level >= 4,
+          visit: { kind: 'foes', level: visit.level, levelName: Depths.level(visit.level).name } };
+      }
+      const { buds, drops } = board(n);
+      return { ...base, buds, drops, descent: descentFor(n) * BOARD_PACE };
+    }
+    return { day, name: dayName(day), cleared, wave, visit: n => { const v = visitFor(n, cleared); return v ? { ...v, levelName: Depths.level(v.level).name } : null; },
+      layout: n => visitFor(n, cleared) ? null : board(n).layout };
+  }
+
   class RushGame extends Game {
     // With a plan ({ id, name, waves, wave(n) }) the run is one campaign level: authored waves, a last
     // wave to clear, and stars for the lives kept. Without one it is endless Meadow Rush.
     constructor(options) {
       const plan = options && options.plan && typeof options.plan.wave === 'function' ? options.plan : null;
       // A checkpoint run starts a level part way down, with fresh lives and no score; it can earn at most two stars.
-      const startWave = plan ? Math.max(1, Math.min(plan.waves, Math.floor(Number(options.startWave) || 1))) : 1;
-      const first = plan ? plan.wave(startWave) : null;
+      // Endless Rush's daily board (endlessRush): its waves come from the day's source instead of waveBuds.
+      const endless = !plan && options && options.endless && typeof options.endless.wave === 'function' ? options.endless : null;
+      const startWave = plan ? Math.max(1, Math.min(plan.waves, Math.floor(Number(options.startWave) || 1))) : endless ? Math.max(1, Math.floor(Number(options.startWave) || 1)) : 1;
+      const first = plan ? plan.wave(startWave) : endless ? endless.wave(startWave) : null;
       super({ id: 'rush', name: plan ? plan.name : 'Meadow Rush', subtitle: 'Keep the glasshouse growing.',
         description: 'Tap to launch. Keep flowers above the line. Hit six buds to charge a manual split.',
         flowerId: null, par: 0, buds: first ? first.buds : waveBuds(1),
         bumpers: first ? first.bumpers : [{ id: 'petal', x: 210, y: 350, length: 64, angle: Math.PI / 4, oneWay: true }],
         launcher: { x: 210, y: 498 } });
-      this.plan = plan; this.finalWave = plan ? plan.waves : Infinity; this.waveStart = 0;
+      this.plan = plan; this.endless = endless; this.finalWave = plan ? plan.waves : Infinity; this.waveStart = 0;
       this.mode = 'rush'; this.wave = startWave; this.startWave = startWave; this.lives = 3; this.dangerY = DANGER_Y;
       this.started = false; this.elapsed = 0; this.fireCooldown = 0; this.rotateCooldown = 0;
       this.splitCharge = 0; this.directHits = 0; this.totalBlooms = 0;
@@ -138,7 +229,7 @@
       this.waveBlooms = 0; this.waveBestChain = 0; this.waveTricks = 0; this.waveKinds = new Set();
       // The foes' own clock (it stops during a Lullaby), Moon Jelly vents, and a guardian's nap on the aim guide.
       this.foeClock = 0; this.foeWave = false; this.vents = []; this.aimNapUntil = 0; this.colorAhead = false;
-      if (first) this._applyWave(first);
+      if (first) { this._applyWave(first); if (endless) this._endlessPace(first); }
       if (plan && options.resume && typeof options.resume === 'object') this._resume(options.resume);
       this._rollGift();
       this.waveFrom = { score: this.score, blooms: this.totalBlooms, chain: this.bestCombo };
@@ -169,7 +260,8 @@
       this.bossNextAt = this.time + 4.5;
       this.dangerY = DANGER_Y; this.aimNapUntil = 0;
       // From Level 4 the seed tray marks each seed's color, for the crystals that open only to their own color.
-      this.colorAhead = Boolean(this.plan && this.plan.id >= 4);
+      this.colorAhead = Boolean(this.plan && this.plan.id >= 4) || Boolean(this.endless && spec.colorAhead);
+      this.visit = this.endless ? spec.visit || null : null;
       if (Bosses) Bosses.init(this);
       // Most waves have no foes; the per-tick foe work only runs on a wave that has (or later gets) one.
       this.foeWave = Foes ? Foes.init(this, spec) : false;
@@ -641,6 +733,11 @@
         // The leaf keeps the turn the player gave it; only its spot changes with the wave.
         this.bumpers = spec.bumpers.map(item => item.id === 'petal' && petal ? { ...item, angle: petal.angle } : { ...item });
         this._applyWave(spec);
+      } else if (this.endless) {
+        const spec = this.endless.wave(this.wave), petal = this.bumpers.find(item => item.id === 'petal');
+        this.buds = spec.buds.map(bud => ({ ...bud, hitAt: -100, bloomed: false, bloomAt: -100 }));
+        this.bumpers = spec.bumpers.map(item => item.id === 'petal' && petal ? { ...item, angle: petal.angle } : { ...item });
+        this._applyWave(spec); this._endlessPace(spec);
       } else {
         this.buds = waveBuds(this.wave);
         this.speed = Math.min(650, 460 + (this.wave - 1) * 18);
@@ -655,6 +752,12 @@
       this.event('wave', { wave: this.wave, speed: this.speed, descentSpeed: this.descentSpeed, buds: this.buds.length, tempo: this.tempo, hint: this.waveHint, boss: Boolean(this.bossWave), bossName: boss && boss.name || null });
       // A sun that filled while the last wave was clearing opens this one in Super Bloom.
       if (this.superQueued) this._startSuper();
+    }
+    // Endless waves keep the old seed speed; the day's board falls at the old pace (visitors a little slower) and a
+    // visiting guardian's wave at its own level pace.
+    _endlessPace(spec) {
+      this.speed = Math.min(650, 460 + (this.wave - 1) * 18);
+      this.descentSpeed = Number.isFinite(spec.descent) ? spec.descent : descentFor(this.wave);
     }
     _lose() {
       if (this.over) return;
@@ -733,7 +836,7 @@
       if (foeWave) Foes.step(this, dt);
       this._bossStep(dt);
       for (const rock of this.bumpers) if (rock.slide) rock.x = rock.baseX + Math.sin(waveTime * rock.slideW) * rock.slide;
-      if (this.plan) this._dropIn(waveTime);
+      if (this.plan || this.endless) this._dropIn(waveTime);
 
       // In a scripted run flowers stop just above the line instead of costing a life.
       if (this.scripted) for (const bud of this.buds) if (!bud.bloomed) bud.y = Math.min(bud.y, this.dangerY - bud.r - 4);
@@ -877,7 +980,7 @@
         rocks: this.bumpers.filter(item => item.kind === 'rock').map(({ id, x, y, length, angle }) => ({ id, x, y, length, angle })) };
     }
   }
-  return { RushGame, tempoFor, fireDelayFor, descentFor, SUN_REACH, LULLABY, GIFT_EVERY, SHOT_POWERS,
+  return { RushGame, endlessRush, dayKey, dayName, visitFor, VISIT_EVERY, VISIT_HP, tempoFor, fireDelayFor, descentFor, SUN_REACH, LULLABY, GIFT_EVERY, SHOT_POWERS,
     COMBO_WINDOW, SUN_FULL, FIRST_FILL, SUPER_TIME, SUPER_DELAY, PIERCE, CLOSE_BAND, TRICKS, POD, POD_GAP, POD_REGROW, REFUND, GLANCE, KEEP, HELD, AIM_KEEP, bossMotion,
     SHELL_GAP, shellGap, shellOpen };
 });

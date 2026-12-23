@@ -453,7 +453,20 @@
     return { nodes: nodes, wave: at, best: Math.max(before, at), previousBest: before, newBest: at > before && before > 0, bossLeft: bossLeft };
   }
 
-  return Object.freeze({ levels: LEVELS.map(function (level) { return { id: level.id, key: level.key, name: level.name, twist: level.twist, waves: WAVES }; }),
+  // Meadow Rush (rush.js endlessRush) borrows the level kit for its daily board and its visitors: the cluster builder, the
+  // layouts, and the foes each level's waves bring. Nothing here changes a level run.
+  function foeWaves(levelId) {
+    var level = byId(levelId);
+    if (!level) return [];
+    return level.waves.filter(function (spec) { return !spec.boss && spec.foes && spec.foes.length; }).map(function (spec) {
+      return { f: typeof spec.f === 'string' ? spec.f : spec.f.map(function (a) { return a.slice(); }), s: Array.isArray(spec.s) ? spec.s.slice() : spec.s,
+        foes: spec.foes.map(function (spot) { return spot.map(function (v) { return v && typeof v === 'object' ? Object.assign({}, v) : v; }); }) };
+    });
+  }
+  var formations = {};
+  Object.keys(FORMATIONS).forEach(function (key) { formations[key] = FORMATIONS[key].map(function (a) { return a.slice(); }); });
+
+  return Object.freeze({ build: group, formations: formations, foeWaves: foeWaves, levels: LEVELS.map(function (level) { return { id: level.id, key: level.key, name: level.name, twist: level.twist, waves: WAVES }; }),
     total: TOTAL, waveCount: WAVES, free: FREE, checkpoint: CHECKPOINT, puffReach: PUFF_REACH, shells: SHELLS, shellFor: shellFor, product: PRODUCT, entitlement: ENTITLEMENT,
     bosses: BOSSES.map(function (boss) { return Object.assign({}, boss); }),
     level: byId, wave: wave, starsFor: starsFor, normalize: normalize, unlocked: unlocked, record: record,

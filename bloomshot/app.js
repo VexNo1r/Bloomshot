@@ -501,6 +501,25 @@
   const currentKeepsake = () => Keepsakes.resolve(save.keepsake, keepsakeContext());
   const collectionOwned = () => Boolean(store && store.owns(Keepsakes.entitlement));
   function record() { return isTutorial() || isHall() ? null : isDepth() ? save.depths[game.plan.id] : isRush() ? save.rush : isChapter() ? save[game.level.worldId][game.level.id] : typeof game.level.id === 'number' ? save.progress[game.level.id] : save.daily[game.level.id]; }
+  // Endless Meadow Rush's board for today (rush.js endlessRush): the same layout for everyone on this local day, with
+  // visitors from the levels this player has cleared. Null where rush.js has no daily board (it then deals the old one).
+  function rushToday() {
+    if (!BloomRush.endlessRush) return null;
+    return BloomRush.endlessRush({ day: localDate(), cleared: Depths.levels.filter(level => save.depths[level.id]?.stars > 0).map(level => level.id) });
+  }
+  const rushDayName = () => BloomRush.dayName ? BloomRush.dayName(localDate()) : '';
+  // Rush milestones: the first time a run reaches wave 10, 20 or 30 a ribbon and a chime say so, and the garden pays
+  // its one-time gift (garden.js rush-milestone, saved in garden.rushMilestones so it never pays twice).
+  function rushMilestone() {
+    const gifts = BloomGarden.rushMilestones || {}, wave = game.wave;
+    if (!Object.hasOwn(gifts, wave) || (save.garden.rushMilestones || []).includes(wave)) return;
+    const result = BloomGarden.grant(save.garden, { mode: 'rush-milestone', wave, completed: true, runId: `rush-milestone-${wave}` });
+    if (result.duplicate || result.reason === 'invalid-reward') return;
+    save.garden = result.state; persist(); showSeeds();
+    BloomSound.play('ribbon', {}); haptic('surge');
+    headline({ kind: 'wave', rank: 3, milestone: true, x: 210, y: 372, life: 2.2, maxLife: 2.2, text: `Wave ${wave}!`, label: result.awarded ? `milestone · +${result.awarded} seeds` : 'milestone' });
+    say(`Milestone! You reached wave ${wave} for the first time.${result.awarded ? ` ${result.awarded} seeds.` : ''}`);
+  }
   function localDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   function setRoute(next) {
     route = next; cancelInteraction(); cardsUp = false;
@@ -521,7 +540,7 @@
   }
   function startLevel(level, options = {}) {
     closeDialogs(); if (!options.behind) clearToast();
-    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; $('resume-count').hidden = true;
+    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random, endless: rushToday() }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; $('resume-count').hidden = true;
     tutorial = level.tutorial ? Tutorial.create() : null; tutorialKey = ''; document.body.dataset.tutorial = tutorial ? 'on' : '';
     if (tutorial) tutorial.begin(game);
     preview = Boolean(options.preview); theme = options.theme || (isChapter() ? game.level.worldId : 'meadow');
@@ -811,6 +830,14 @@
     }
     return sceneSlices.get(level.key);
   }
+  // Today's meadow on the Rush card and in How to play: the day's board has a small name, the same for everyone today.
+  function renderRushDay() {
+    const name = rushDayName();
+    const card = $('levels-rush-day'), help = $('rush-help-day'), helpLine = help && help.closest ? help.closest('.rush-help-today') : null;
+    if (card) { card.hidden = !name; card.textContent = name ? `Today's meadow: ${name}` : ''; }
+    if (help && name) help.textContent = name;
+    if (helpLine) helpLine.hidden = !name;
+  }
   function renderLevels() {
     const list = Depths.levels, suggested = nextDepth();
     const cleared = list.filter(level => save.depths[level.id]?.stars).length, stars = list.reduce((n, level) => n + (save.depths[level.id]?.stars || 0), 0);
@@ -847,7 +874,8 @@
     // The first time the map shows a newly opened level, it brings that card into view.
     const freshCard = freshDepth && !freshShown && route === 'levels' ? $('depth-map').querySelector?.('.depth-card.fresh') : null;
     if (freshCard) { freshShown = true; freshCard.scrollIntoView({ behavior: 'auto', block: 'center' }); }
-    $('levels-rush-best').textContent = save.rush.runs || save.rush.best > 0 ? `Best ${fmt(save.rush.best)} · wave ${save.rush.bestWave}` : 'Endless waves. How far can you go?';
+    $('levels-rush-best').textContent = save.rush.runs || save.rush.best > 0 ? `Best wave ${save.rush.bestWave} · ${fmt(save.rush.best)} points` : 'Endless waves. How far can you go?';
+    renderRushDay();
     // The Guardian Hall's card shows once a guardian is beaten, never before.
     const hall = hallShown(), counts = hallCounts();
     $('hall-btn').hidden = !hall;
@@ -1762,7 +1790,7 @@
     // The first wave never fires a 'wave' event, so its tip follows the level's title ribbon from here (stageFrame).
     game.stage = { introAt: game.time, glow: 0, tipAt: depth && game.waveHint ? game.time + 1 : null };
     warmUp();
-    game.floaters.push({ kind: 'title', intro: true, x: 210, y: 210, life: 1.2, maxLife: 1.2, text: depth ? `Level ${depth.id}` : 'Rush', label: depth ? depth.name : 'how long can you last?' });
+    game.floaters.push({ kind: 'title', intro: true, x: 210, y: 210, life: 1.2, maxLife: 1.2, text: depth ? `Level ${depth.id}` : 'Rush', label: depth ? depth.name : game.endless ? `today: ${game.endless.name}` : 'how long can you last?' });
     BloomSound.play('intro', { level: stageLevel(), boss: false });
     tumble(STAGE.introDelay);
   }
@@ -3149,7 +3177,8 @@
         game.floaters = game.floaters.filter(item => !['wave', 'mood', 'combo', 'bonus', 'pop', 'trick'].includes(item.kind));
         // The next wave's number arrives on its own ribbon, so the clear only names what is special about it.
         const next = isDepth() ? Depths.wave(game.plan.id, event.wave + 1) : null, nextBoss = next && next.boss ? next.buds.find(bud => bud.boss) : null;
-        const label = next ? next.boss ? `${(nextBoss && nextBoss.name) || 'Big bloom'} next!` : '' : `next ×${event.next.toFixed(1)}`;
+        const visit = !isDepth() && game.endless ? game.endless.visit(event.wave + 1) : null;
+        const label = next ? next.boss ? `${(nextBoss && nextBoss.name) || 'Big bloom'} next!` : '' : visit ? visit.kind === 'guardian' ? `${Depths.bosses[visit.level - 1].name} visits next!` : `visitors from ${visit.levelName} next!` : `next ×${event.next.toFixed(1)}`;
         headline({ x: 210, y: event.finale ? 330 : 290, text: 'Wave clear!', label, life: event.finale ? 1.6 : 1, maxLife: event.finale ? 1.6 : 1, kind: 'wave' });
         haptic('surge');
         if (!event.finale && staged()) startHarvest();
@@ -3163,8 +3192,10 @@
           game.waveSpent = {}; keepRun();
         } else {
           meetBoard();
-          $('game-hint').textContent = `Wave ${game.wave}! Faster flowers, ×${game.tempo.toFixed(1)} points.`;
-          say(`Wave ${game.wave}. Tempo times ${game.tempo.toFixed(1)}. ${game.lives} lives left.`);
+          const visit = game.visit;
+          $('game-hint').textContent = visit ? visit.kind === 'guardian' ? `${visit.name} visits from ${visit.levelName}! ${event.hint || ''}`.trim() : `Visitors from ${visit.levelName}!` : `Wave ${game.wave}! Faster flowers, ×${game.tempo.toFixed(1)} points.`;
+          say(`Wave ${game.wave}. ${visit ? visit.kind === 'guardian' ? `${visit.name} visits from ${visit.levelName}! ` : `Visitors from ${visit.levelName}! ` : ''}Tempo times ${game.tempo.toFixed(1)}. ${game.lives} lives left.`);
+          if (staged()) rushMilestone();
         }
         // The new buds tumble in; a boss wave drops its big bloom with a name card, any other wave shows its number.
         if (staged()) {
@@ -3177,7 +3208,7 @@
           // tip (what is new on this wave) and stays long enough to read; Rush shows its tempo and fades quickly.
           else {
             const tip = isDepth() ? event.hint || '' : '';
-            game.floaters.push({ kind: 'title', size: 'small', x: 210, y: 32, life: tip ? 2.6 : .9, maxLife: tip ? 2.6 : .9, text: isDepth() ? `Wave ${game.wave} of ${game.finalWave}` : `Wave ${game.wave}`, label: isDepth() ? tip : `×${game.tempo.toFixed(1)}` });
+            game.floaters.push({ kind: 'title', size: 'small', x: 210, y: 32, life: tip ? 2.6 : .9, maxLife: tip ? 2.6 : .9, text: isDepth() ? `Wave ${game.wave} of ${game.finalWave}` : `Wave ${game.wave}`, label: isDepth() ? tip : game.visit ? `visitors from ${game.visit.levelName}` : `×${game.tempo.toFixed(1)}` });
           }
         }
       } else if (event.type === 'foe') {
