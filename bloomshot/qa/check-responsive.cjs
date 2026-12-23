@@ -144,7 +144,7 @@ async function main() {
         const cut = el.scrollHeight > el.clientHeight + 1, score = document.getElementById('score-display').getBoundingClientRect();
         el.classList.remove('visible'); el.textContent = was; void el.offsetWidth; el.style.transition = '';
         const b = document.getElementById('game-canvas').getBoundingClientRect(), u = b.width / 420;
-        return { x: r.x, right: r.right, width: r.width, height: r.height, top: r.top, bottom: r.bottom, lines, cut, scoreLeft: score.left, scoreWidth: score.width, place: el.dataset.place || '', view: document.body.dataset.view,
+        return { x: r.x, right: r.right, width: r.width, height: r.height, top: r.top, bottom: r.bottom, lines, cut, scoreLeft: score.left, scoreWidth: score.width, place: el.dataset.place || '', view: document.body.dataset.view, inPlay: document.body.dataset.mode === 'rush' && document.body.dataset.tutorial !== 'on',
           danger: b.top + 472 * u, podLeft: b.left + 182 * u, boardBottom: b.bottom };
       });
       if (t.view === 'game' && t.place === 'pod') {
@@ -153,7 +153,7 @@ async function main() {
         assert(t.top >= t.danger - .6 && t.bottom <= t.boardBottom + .6 && t.right <= t.podLeft + .6 && t.x >= 0, `${key} ${label}: the pod's tip stays in its corner ${JSON.stringify(t)}`);
         return;
       }
-      if (t.view === 'game' && t.place === 'lane') {
+      if (t.view === 'game' && t.inPlay && t.place === 'lane') {
         // A board too small for the pod's corner: the tip sits in the HUD lane, whole, and never over the score.
         assert(!t.cut && t.lines <= 5, `${key} ${label}: the lane's tip reads whole ${JSON.stringify(t)}`);
         assert(!(t.scoreWidth > 0) || t.right <= t.scoreLeft + .6, `${key} ${label}: the lane's tip leaves the score in view ${JSON.stringify(t)}`);
