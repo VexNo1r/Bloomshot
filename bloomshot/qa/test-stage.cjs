@@ -525,15 +525,15 @@ test('A guardian\'s mood change under its name card says the mood in the small c
   assert(app.run(3, () => !cardUp()), 'the card goes'); app.run(.3);
   assert(!game.floaters.some(f => f.kind === 'mood'), 'no stale ribbon shows after the card');
 });
-test('A charged Split that cannot go yet says "Split soon" with seeds in the air, and "Fire first" with none', () => {
+test('A charged Split that cannot go yet says a friendly "Split charged", with seeds in the air or none', () => {
   const app = level(player(), 1); app.run(1.3);
   const game = app.game(), split = app.$('split-btn'); game.started = true; game.status = 'flying';
   game.splitCharge = 1; app.$('pause-dialog').open = true; // the board holds, the buttons still update
   const seed = () => ({ x: 210, y: 300, vx: 0, vy: -200, r: 5, trail: [] });
   game.balls = [1, 2, 3, 4].map(seed); app.frame();
-  assert.equal(split.textContent, 'Split soon'); assert(split.disabled && split.classList.contains('waiting'), 'dimmed, not pressable');
+  assert.equal(split.textContent, 'Split charged'); assert(split.disabled && split.classList.contains('waiting'), 'dimmed, not pressable');
   game.balls = []; app.frame();
-  assert.equal(split.textContent, 'Fire first');
+  assert.equal(split.textContent, 'Split charged', 'never "Fire first"');
   game.balls = [seed()]; app.frame();
   assert.equal(split.textContent, 'Split! +2'); assert(!split.disabled);
 });

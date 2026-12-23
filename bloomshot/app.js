@@ -694,8 +694,9 @@
       put(split, 'disabled', !game.splitReady);
       // Once the run is over the bar empties, so a full gold Split no longer looks pressable behind the finale.
       putVar(split, '--split-charge', `${game.over ? 0 : game.splitCharge * 100}%`);
-      put(split, 'textContent', game.over ? 'Split' : game.splitReady ? 'Split! +2' : game.splitCharge >= 1 ? game.balls.length ? 'Split soon' : 'Fire first' : `Split ${Math.round(game.splitCharge * 6)}/6`);
-      // Charged but not usable this instant (no seed flying, or too many: "Split soon"): the gold dims, so it never looks ready.
+      put(split, 'textContent', game.over ? 'Split' : game.splitReady ? 'Split! +2' : game.splitCharge >= 1 ? 'Split charged' : `Split ${Math.round(game.splitCharge * 6)}/6`);
+      // Charged but not usable this instant (no seed flying, or too many in the air): the gold dims, so it never looks
+      // ready, and the words stay friendly ("Split charged") instead of telling the player off.
       putClass(split, 'waiting', !game.over && !game.splitReady && game.splitCharge >= 1);
       putData(canvas, 'sun', (game.sun || 0).toFixed(2)); putData(canvas, 'mult', game.mult || 1); putData(canvas, 'superBloom', (game.superBloom || 0).toFixed(1));
       // The chain's heat under the score: shown from 2 in a row, full and blazing at 40; sky blue to gold by 8, then the
