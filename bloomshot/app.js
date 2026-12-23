@@ -3743,7 +3743,8 @@
       const dt = Math.min(.05, (timestamp - party.last) / 1000), alive = Petals.step(party.shower, dt), layer = petalLayer.getContext('2d');
       party.last = timestamp;
       layer.setTransform(party.dpr, 0, 0, party.dpr, 0, 0); layer.clearRect(0, 0, party.shower.width, party.shower.height);
-      Petals.draw(layer, party.shower); petalHole();
+      // The hole follows the card as it settles, measured every 120 ms rather than forcing a layout every frame.
+      Petals.draw(layer, party.shower); if (!(timestamp - (party.holeAt || 0) < 120)) { party.holeAt = timestamp; petalHole(); }
       if (!alive) { try { petalLayer.hidePopover(); } catch (_) {} party.shower = null; }
     }
     if (k >= 1 && !party.shower && party.chimed >= party.stars) party = null;

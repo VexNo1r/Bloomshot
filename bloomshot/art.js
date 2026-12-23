@@ -4728,10 +4728,11 @@
   }
 
   // The guardian's name plate under its vine: a cream ribbon with notched tails in the guardian's own dark colour.
+  const PLATE_SIDES = Object.freeze([-1, 1]);
   function namePlate(ctx, name, cx, cy, ink) {
     const w = (Number(ctx.measureText(name).width) || name.length * 7) + 26, h = 21, x = cx - w / 2, y = cy - h / 2;
     ctx.save();
-    for (const side of [-1, 1]) {
+    for (const side of PLATE_SIDES) {
       const ex = cx + side * (w / 2 + 9), ix = cx + side * (w / 2 - 6);
       ctx.beginPath(); ctx.moveTo(ix, y + 4); ctx.lineTo(ex, y + 4); ctx.lineTo(ex - side * 5, cy + 2.5); ctx.lineTo(ex, y + h + 1); ctx.lineTo(ix, y + h + 1); ctx.closePath();
       ctx.fillStyle = ink; ctx.fill();
