@@ -109,11 +109,16 @@ async function main() {
       assert.equal(state.scrollWidth, size.width, `${key} ${label}: no horizontal overflow`);
       for (const [id, r] of Object.entries(state.rects)) {
         if (!r || !r.width || !r.height) continue;
+        // A narrow phone crops the board's strip outside its walls (x 22 to 398 of 420): the walls themselves stay on screen.
+        if (id === 'game-canvas' && state.mode === 'rush') { const u = r.width / 420; assert(r.x + 22 * u >= -.6 && r.x + 398 * u <= size.width + .6 && r.y >= -.6 && r.y + r.height <= size.height + .6, `${key} ${label}: the board's walls stay on screen ${JSON.stringify(r)}`); continue; }
         assert(r.x >= -.6 && r.y >= -.6 && r.x + r.width <= size.width + .6 && r.y + r.height <= size.height + .6, `${key} ${label}: ${id} stays on screen ${JSON.stringify(r)}`);
       }
       const board = state.rects['game-canvas'], scene = state.rects['scene-canvas'];
       assert(board && Math.abs(board.width / board.height - .75) < .001, `${key} ${label}: uniform playfield scale`);
       assert(scene && scene.width === size.width && scene.height === size.height && scene.x === 0 && scene.y === 0, `${key} ${label}: scene fills viewport`);
+      // The slim HUD gives the levels' board at least 65% of a 390 x 844 phone's height (it was about 55 to 62%).
+      if (state.mode === 'rush' && state.tutorial !== 'on' && key === '390x844') assert(board.height / size.height >= .65, `${key} ${label}: board fills ${(board.height / size.height * 100).toFixed(1)}% of the height`);
+      if (state.mode === 'rush' && state.tutorial !== 'on') for (const id of ['sound-btn', 'help-btn', 'settings-btn']) assert(!state.rects[id], `${key} ${label}: ${id} lives on the Paused card, not the slim HUD`);
       if (state.tutorial !== 'on') {
         assert(state.rects['back-btn'], `${key} ${label}: visible exit control`);
         assert.deepEqual(await page.evaluate(hitRings, '.app-header .icon-button'), [], `${key} ${label}: 44px header tap targets`);

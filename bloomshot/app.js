@@ -4083,6 +4083,9 @@
   $('pause-restart').addEventListener('click', () => { BloomSound.wake(); closeDialog('pause-dialog'); restartNow(); });
   $('pause-levels').addEventListener('click', () => { BloomSound.wake(); closeDialog('pause-dialog'); leaveBoard(); });
   $('pause-settings').addEventListener('click', () => { updateSettings(); showDialog('settings-dialog'); });
+  // Sound and How to play moved off the slim game HUD onto the Paused card; How to play stacks over it like Settings.
+  $('pause-sound').addEventListener('click', () => { save.settings.sound = !save.settings.sound; BloomSound.wake(); updateSettings(); persist(); if (save.settings.sound) BloomSound.play('tap'); say(save.settings.sound ? 'Sound on' : 'Sound off'); });
+  $('pause-help').addEventListener('click', () => { BloomSound.wake(); BloomSound.play('tap'); $('help-btn').click(); });
   // Who's who from the Paused card: How to play opens on just the guide (the other sections are hidden and the
   // title says Who's who), at this level's group. It stacks over the Paused card, so closing it (the x, which stays
   // at the top while the guide scrolls, Escape or a tap outside) leaves the run paused on the card.
@@ -4381,6 +4384,7 @@
     $('toggle-frame-rate').checked = save.settings.frameRate;
     $('sound-btn').setAttribute('aria-pressed', String(save.settings.sound)); $('sound-btn').setAttribute('aria-label', save.settings.sound ? 'Mute sound' : 'Enable sound');
     $('sound-btn').classList.toggle('muted', !save.settings.sound);
+    $('pause-sound').setAttribute('aria-pressed', String(save.settings.sound)); $('pause-sound-label').textContent = save.settings.sound ? 'Sound on' : 'Sound off';
     document.body.classList.toggle('reduce-motion', !save.settings.motion);
     putData(document.body, 'graphics', save.settings.graphics);
     meadowDirty = true;

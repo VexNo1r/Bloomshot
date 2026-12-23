@@ -62,22 +62,29 @@ async function main() {
       check('resuming after the turn counts in', await page.locator('#resume-count').isVisible());
       await advance(2400); check('play moves again after the count', (await state()).elapsed > sideways.elapsed);
     }
-    await click('#settings-btn'); const stopped = await state(); await advance(2500);
+    // The slim game HUD keeps back, pause and the score: Settings, sound and How to play open from the Paused card.
+    check('the slim HUD has no sound, help or settings button in play', !await page.locator('#settings-btn').isVisible() && !await page.locator('#help-btn').isVisible() && !await page.locator('#sound-btn').isVisible());
+    await click('#pause-btn'); await click('#pause-settings'); const stopped = await state(); await advance(2500);
     check('settings pauses falling flowers', (await state()).elapsed === stopped.elapsed && JSON.stringify((await state()).buds) === JSON.stringify(stopped.buds));
     await click('#privacy-btn');
     check('privacy opens inside app', await page.locator('#privacy-dialog').evaluate(el => el.open));
     const policy = await page.frameLocator('#privacy-dialog iframe').locator('body').innerText();
     check('policy has owner-confirmed email and date', policy.includes('hello@harborlineleadrecovery.com') && policy.includes('October 14, 2026'));
     await click('#close-privacy'); await click('#toggle-motion'); await click('#close-settings'); await advance(500);
+    check('closing settings goes back to the Paused card', await page.locator('#pause-dialog').evaluate(el => el.open) && (await state()).elapsed === stopped.elapsed);
+    await click('#pause-sound'); check('the Paused card turns sound on and off', await page.evaluate(() => JSON.parse(localStorage.getItem('bloomshot.qa.v1')).settings.sound === true) && (await page.locator('#pause-sound-label').textContent()) === 'Sound on');
+    await click('#pause-sound'); check('the Paused card turns sound off again', await page.evaluate(() => JSON.parse(localStorage.getItem('bloomshot.qa.v1')).settings.sound === false));
+    await click('#pause-resume');
     check('animation preference persists', await page.evaluate(() => JSON.parse(localStorage.getItem('bloomshot.qa.v1')).settings.motion === false));
     const pixels = await page.locator('#life-canvas').evaluate(canvas => { const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; for (let i = 3; i < data.length; i += 4) if (data[i]) return true; return false; });
     check('animation-off removes scene visitors', !pixels);
     check('closing settings counts back in before play moves', await page.locator('#resume-count').isVisible() && (await state()).elapsed === stopped.elapsed);
     await advance(1200); check('closing settings resumes play after the count', (await state()).elapsed > stopped.elapsed);
-    await click('#help-btn'); check('help opens during play', await page.locator('#help-dialog').evaluate(el => el.open));
+    await click('#pause-btn'); await click('#pause-help'); check('help opens during play from the Paused card', await page.locator('#help-dialog').evaluate(el => el.open));
     await page.keyboard.press('Escape'); await advance(250);
     check('Escape dismisses help', !await page.locator('#help-dialog').evaluate(el => el.open));
-    check('closing help counts back in', await page.locator('#resume-count').isVisible());
+    check('closing help leaves the Paused card', await page.locator('#pause-dialog').evaluate(el => el.open));
+    await click('#pause-resume'); check('resuming counts back in', await page.locator('#resume-count').isVisible());
     await advance(1500);
     await click('#back-btn'); check('exit returns to map', (await state()).route === 'levels');
     await click('#resume-btn'); check('resume restores the active level', (await state()).route === 'game' && (await state()).level === 1);
