@@ -3712,6 +3712,18 @@
     }
     ctx.putImageData(image, x0, y0);
   }
+  // The play-area value grade: behind the board's play area (x, y, w, h in the caller's space) the scene steps down
+  // about 15% in saturation and value, feathered to nothing at the edges, so the pieces are the brightest things on
+  // screen. Dark scenes are already low in value, so they lose less. Two fills; painted once with the scene.
+  function calm(ctx, x, y, w, h, theme) {
+    if (!(w > 0 && h > 0)) return;
+    const dark = has(theme) && SCENES[theme].dark, cx = x + w / 2, cy = y + h / 2, k = Math.max(w, h) / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(w / 2 / k, h / 2 / k);
+    const feather = (inner, edge) => { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, k * 1.18); g.addColorStop(0, inner); g.addColorStop(.62, inner); g.addColorStop(1, edge); return g; };
+    ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = feather('rgba(128,128,128,.16)', 'rgba(128,128,128,0)'); ctx.fillRect(-k * 1.2, -k * 1.2, k * 2.4, k * 2.4);
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = feather(dark ? 'rgba(200,196,214,1)' : 'rgba(214,212,222,1)', 'rgba(255,255,255,1)'); ctx.fillRect(-k * 1.2, -k * 1.2, k * 2.4, k * 2.4);
+    ctx.restore();
+  }
   function paint(ctx, theme, options) { if (has(theme)) { SCENES[theme].paint(ctx, !(options && options.frame === false)); pop(ctx, theme); } }
   // The garden worlds share the kit but not the level behaviours (burrows, cave water), so they have their own entry.
   const GARDENS = { meadow: paintGardenMeadow, moon: paintGardenMoon, koi: paintGardenKoi };
@@ -3754,5 +3766,5 @@
   }
   // A few brushes from the painter's kit, for the other painted screens (the Garden tab's map).
   const kit = Object.freeze({ lin, rad, rgba, soft, bloom, grain, clump, scallop, shape, smooth, clipTo });
-  root.BloomScenery = Object.freeze({ has, paint, palette: theme => PALETTES[theme] || null, garden, paintGarden, lifePlan, drawRock, kit, dark: theme => has(theme) && SCENES[theme].dark, ink: theme => has(theme) ? SCENES[theme].ink : null, themes: Object.keys(SCENES) });
+  root.BloomScenery = Object.freeze({ has, paint, palette: theme => PALETTES[theme] || null, calm, garden, paintGarden, lifePlan, drawRock, kit, dark: theme => has(theme) && SCENES[theme].dark, ink: theme => has(theme) ? SCENES[theme].ink : null, themes: Object.keys(SCENES) });
 })(typeof window !== 'undefined' ? window : globalThis);

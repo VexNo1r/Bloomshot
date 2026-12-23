@@ -437,6 +437,11 @@
       disc.addColorStop(0, 'rgba(255,255,255,.95)'); disc.addColorStop(.45, c.tip); disc.addColorStop(.85, c.light); disc.addColorStop(1, c.base);
       ctx.save(); ctx.globalAlpha *= .9; circle(ctx, 0, 0, r + 2.4, disc); ctx.restore();
       circle(ctx, 0, 0, r + 2.4, null, 'rgba(255,255,255,.95)', 1.3);
+      // A crisp inked edge outside the bright rim and a glossy highlight, so every target pops off any level's scene
+      // (still inside the seed's reach: a seed blooms it from r + 5.5).
+      circle(ctx, 0, 0, r + 3.6, null, c.dark, 1.7);
+      ctx.save(); ctx.globalAlpha *= .85; ctx.beginPath(); ctx.arc(0, 0, r + .9, Math.PI * 1.08, Math.PI * 1.42);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.2, r * .14); ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
       ctx.shadowColor = c.dark + '44'; ctx.shadowBlur = r * .5; ctx.shadowOffsetY = r * .15;
       const bud = ctx.createLinearGradient(-r, -r, r, r);
       bud.addColorStop(0, c.tip); bud.addColorStop(.24, c.light); bud.addColorStop(.65, c.base); bud.addColorStop(1, c.dark);

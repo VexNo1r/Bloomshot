@@ -4619,7 +4619,7 @@
     fullScene = nextFullScene;
     if (fullScene) {
       if (sw > 0 && sh > 0) {
-        const nextSceneKey = [sw, sh, sceneDpr, theme, game.mode].join('|');
+        const nextSceneKey = [sw, sh, sceneDpr, theme, game.mode, shown?.left, shown?.top, shown?.width].join('|');
         if (sceneKey !== nextSceneKey) {
           sceneKey = nextSceneKey;
           const sceneWidth = Math.round(sw * sceneDpr), sceneHeight = Math.round(sh * sceneDpr);
@@ -4638,6 +4638,12 @@
           const cover = Math.max(sw / 420, sh / 560);
           sceneCtx.translate((sw - 420 * cover) / 2, (sh - 560 * cover) / 2);
           BloomArt.drawGarden(sceneCtx, 420 * cover, 560 * cover, theme, { mode: game.mode, frame: false });
+          // The level boards step the scene down behind the play area (walls to the danger line) so the pieces pop.
+          if (game.mode === 'rush' && shown && shown.width > 40 && window.BloomScenery && BloomScenery.calm) {
+            const bx = shown.left - rect.left, by = shown.top - rect.top, u = shown.width / 420;
+            sceneCtx.setTransform(sceneDpr, 0, 0, sceneDpr, 0, 0);
+            BloomScenery.calm(sceneCtx, bx + 22 * u, by + 10 * u, 376 * u, 440 * u, theme);
+          }
         }
       }
     }
