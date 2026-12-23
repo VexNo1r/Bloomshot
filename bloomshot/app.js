@@ -1611,6 +1611,8 @@
     $('result-xp').textContent = `+${fmt(to - from)} XP`;
     renderRankMeter(save.settings.motion ? from : to);
     if (!save.settings.motion && xpNews.up) rankUpMoment(after);
+    // This run's XP is on the card now; XP earned after it (a goal done in the garden) says its own rank-up.
+    xpFrom = null;
   }
   // A rank reached on the result card: the medal bursts, a chime plays, and anything it unlocks pops in with Wear it.
   function rankUpMoment(rank) {
@@ -3881,6 +3883,15 @@
     petalLayer.style.clipPath = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z M${Math.round(card.left - m)} ${Math.round(card.top - m)}H${Math.round(card.right + m)}V${Math.round(card.bottom + m)}H${Math.round(card.left - m)}Z")`;
   }
   function endParty() {
+    // The card closed before the XP finished counting up: a rank it reached still gets its moment, as a toast.
+    if (party?.xp && !party.xp.done && xpNews && party.xp.to === xpNews.to) {
+      const shown = Rank.at(party.xp.shown).rank, reached = Rank.at(xpNews.to).rank;
+      party.xp.done = true;
+      if (reached > shown) {
+        const item = xpNews.fresh.filter(entry => entry.rank > shown).at(-1);
+        BloomSound.play('rankUp', { rank: reached }); toast(`Rank ${reached}!${item ? ` ${item.name} unlocked.` : ''}`);
+      }
+    }
     if (party?.shower) { try { petalLayer.hidePopover(); petalLayer.style.clipPath = ''; holeKey = ''; } catch (_) {} }
     party = null;
   }

@@ -240,6 +240,14 @@ test('One more go: a clear leads with Next level, a loss with Try again, both sh
   assert.match(app.$('result-rank-next').textContent, /^\d+ XP to Sunbeam trail$/, 'the distance to the next unlock');
 });
 
+test('Closing the card before the XP has counted up still gives a rank reached its chime and toast, once', () => {
+  const app = boot(player({}, 2));
+  winLevel(app, 3, 3);
+  assert.equal(app.plays.includes('rankUp'), false, 'the count-up has not reached the rank yet');
+  app.click('result-garden-btn'); app.run(1);
+  assert.equal(app.plays.filter(p => p === 'rankUp').length, 1, 'one rank-up chime as the card goes');
+});
+
 test('Animations off: the card shows the XP at rest, with the rank-up and its chime at once', () => {
   const app = boot(player({ settings: { sound: true, haptics: true, motion: false } }, 2));
   winLevel(app, 3, 3);
