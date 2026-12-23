@@ -227,6 +227,14 @@
   // swell (seconds the note takes to grow to full, for crescendos).
   function note(frequency, delay, duration, volume, pan = 0, style = 'bell', priority = 1, options = {}) {
     if (!context || !enabled || context.state !== 'running') return null;
+    // Every pitched cue is written in C major and sounds in the key the level's music is in (a whole tone higher still
+    // while Super Bloom lifts the band), so blooms, chimes and fanfares always sit inside the music.
+    const shift = cueRatio();
+    if (shift !== 1) {
+      frequency *= shift;
+      while (frequency < 58) frequency *= 2;
+      if (options.chord) options = { ...options, chord: options.chord.map(pitch => pitch * shift) };
+    }
     reap();
     // Reserve room for result cues; never steal a ringing voice with a hard cutoff.
     if (voices.size >= (priority >= 2 ? MAX_VOICES : priority === 1 ? MAX_VOICES - 3 : 9)) return null;
@@ -896,7 +904,7 @@
       const combo = Number.isFinite(suppliedCombo) ? Math.max(1, Math.floor(suppliedCombo)) : 1;
       // With a seed step the note climbs the music's chord; without one it walks the garden chords by combo.
       const seedStep = data.seedStep === null || data.seedStep === undefined ? NaN : Math.floor(Number(data.seedStep));
-      const pitch = (Number.isFinite(seedStep) && seedStep >= 0 ? ladderPitch(seedStep, combo) : step(gardenFor(combo)[(combo - 1) % 5])) * musicShift();
+      const pitch = (Number.isFinite(seedStep) && seedStep >= 0 ? ladderPitch(seedStep, combo) : step(gardenFor(combo)[(combo - 1) % 5]));
       // A long chain rings a little brighter; Super Bloom brighter still.
       const bright = Math.min(data.super ? 1.15 : 1, 0.8 + combo * 0.015 + (data.super ? 0.15 : 0));
       const flower = flowerOf(data), [style, level] = flower ? FLOWER_VOICES[flower] : ['bell', 1];
@@ -919,7 +927,7 @@
         const high = pitch * 2, bell = high <= 1028;
         if (allowed('bloomShine', 0.07)) note(high, 0, 0.36, 0.022 + Math.min(0.02, combo * 0.001), pan * 0.6, bell ? 'fmbell' : 'chime', 0);
       }
-      if (combo >= 4 && allowed('riser', 0.09)) note(step(7 + Math.min(14, Math.floor(combo / 2))) * musicShift(), 0, 0.24, 0.02 + Math.min(0.015, combo * 0.0006), 0, 'glass', 0, { from: 0.86, bend: 0.2 });
+      if (combo >= 4 && allowed('riser', 0.09)) note(step(7 + Math.min(14, Math.floor(combo / 2))), 0, 0.24, 0.02 + Math.min(0.015, combo * 0.0006), 0, 'glass', 0, { from: 0.86, bend: 0.2 });
     } else if (type === 'bounce') {
       if (!allowed('bounce', 0.075)) return;
       // Soft knocks: a rock sounds deeper than a wall, and the leaf answers with a small tuned tok.
@@ -1114,7 +1122,7 @@
     }
     // A long chain lets go on a soft chord, the one the music is on.
     else if (type === 'chainEnd' && allowed('chainEnd', 0.4)) {
-      const current = musicChord() || chord([0]), root = place(current.degree, -1), level = 0.045 + Math.min(0.02, num(data.chain) / 200), up = musicShift();
+      const current = musicChord() || chord([0]), root = place(current.degree, -1), level = 0.045 + Math.min(0.02, num(data.chain) / 200), up = 1;
       note(step(root) * up, 0, 0.9, 0.03, 0, 'pad', 1, { chord: [step(root + 2) * up, step(root + 4) * up], swell: 0.08 });
       [0, 2, 4].forEach((n, i) => note(step(root + 7 + n) * up, 0.04 + i * 0.045, 0.5, level, pan * 0.4, 'bell', 1));
     }
@@ -1148,6 +1156,8 @@
     else if (type === 'heartbeat' && allowed('heartbeat', 0.4)) { note(hz(-12), 0, 0.16, 0.1, 0, 'thump', 1); note(hz(-17), 0.17, 0.22, 0.075, 0, 'thump', 1); }
     // A level opens with a harp run up its own first chord; a boss with a low drum under a rising minor line.
     else if (type === 'intro' && allowed('intro', 0.6)) {
+      // The board may open before the music frame has heard of the level: its key is set here first.
+      if (LEVEL_GROOVES[Math.floor(num(data.level))]) hintKey(LEVEL_GROOVES[Math.floor(num(data.level))], 'A');
       const groove = GROOVES[LEVEL_GROOVES[Math.floor(num(data.level))]] || GROOVES.home, first = groove.bars[0][0].chord;
       if (data.boss) {
         const minor = place(MINOR_OF[((first.degree % 7) + 7) % 7], -3);
@@ -1261,16 +1271,19 @@
   // A layer that is no longer wanted stays two more beats, so a chain that flickers around a threshold never makes
   // the band stutter in and out. Fever (Super Bloom) and the boss swap change at once.
   const RELEASE_BEATS = 2;
-  // Kit lanes per style, sixteen steps a bar: K a felt kick, S a brush swish, h a brush tap, W a wood knock.
+  // Kit lanes per style, sixteen steps a bar: K a felt kick, S a brush swish, C a soft clap, h a brush tap, W a wood knock.
+  // The last bar ends on a fill of toms walking down the level's own home chord. Kicks, knocks and toms are tuned to
+  // the level's home note, so the kit never fights the key.
   const KITS = {
-    lilt: { K: 'x.......x.......', S: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '..............x.', wood: 9 },
-    skip: { K: 'x.....x...x.....', S: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '...x.......x....', wood: 9 },
-    bounce: { K: 'x..x....x.x.....', S: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '......x.......x.', wood: 8 },
-    glint: { K: 'x.......x..x....', S: '....x.......x...', h: 'xxxxxxxxxxxxxxxx', W: '..x.......x.....', wood: 11 },
-    drive: { K: 'x...x...x...x...', S: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '..x...x...x...x.', wood: 7 },
-    boss: { K: 'x...x...x...x.x.', S: '....x.......x...', h: 'xxxxxxxxxxxxxxxx', W: '..x...x...x...x.', wood: 5, fill: true }
+    lilt: { K: 'x.......x.......', S: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '..............x.' },
+    skip: { K: 'x.....x...x.....', C: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '...x.......x....' },
+    bounce: { K: 'x..x....x.x.....', S: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '......x.......x.' },
+    woody: { K: 'x.......x.x.....', S: '....x.......x...', h: 'x...x...x...x...', W: '..x...x..x...x..' },
+    glint: { K: 'x.......x..x....', S: '....x.......x...', h: 'xxxxxxxxxxxxxxxx', W: '..x.......x.....' },
+    drive: { K: 'x...x...x...x...', C: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', W: '..x...x...x...x.', T: '......x.......x.' },
+    boss: { K: 'x...x...x...x.x.', C: '....x.......x...', S: '....x.......x...', h: 'xxxxxxxxxxxxxxxx', W: '..x...x...x...x.', fill: true }
   };
-  // Pulse styles. Marimba: one chord-tone index per slot (null rests), `per` slots a beat.
+  // Pulse styles. Chord tones: one chord-tone index per slot (null rests), `per` slots a beat.
   // Bass: [beat, tone (0 root, 1 third, 2 fifth, 3 octave), beats long, velocity] per bar.
   const PULSES = {
     lilt: { per: 2, slots: [0, 2, 1, 2, 3, 2, 1, 2] },
@@ -1278,15 +1291,18 @@
     bounce: { per: 2, slots: [0, null, 2, 3, null, 2, 1, null] },
     glint: { per: 4, slots: [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1] },
     ripple: { per: 4, slots: [0, 2, 4, null, 3, 2, null, 1, 0, 2, 4, null, 3, 4, 2, null] },
+    arp: { per: 4, slots: [0, 1, 2, 3, 1, 2, 3, 4, 2, 3, 4, 5, 3, 4, 2, 1] },
+    chop: { per: 2, slots: [null, 2, null, 3, null, 2, 1, 3] },
     walk: { bass: [[0, 0, 0.9, 1], [1, 2, 0.45, 0.7], [1.5, 0, 0.45, 0.6], [2, 3, 0.9, 0.9], [3, 2, 0.45, 0.7], [3.5, 1, 0.45, 0.6]] },
     float: { bass: [[0, 0, 1.4, 1], [1.5, 2, 0.9, 0.7], [2.5, 3, 1.3, 0.8]] },
     stride: { bass: [[0, 0, 0.9, 1], [1.5, 2, 0.4, 0.7], [2, 3, 0.9, 0.8], [3, 2, 0.4, 0.7], [3.5, 1, 0.4, 0.6]] },
     eights: { bass: [[0, 0, 0.4, 1], [0.5, 0, 0.3, 0.6], [1, 3, 0.4, 0.8], [1.5, 0, 0.3, 0.6], [2, 0, 0.4, 0.9], [2.5, 0, 0.3, 0.6], [3, 2, 0.4, 0.8], [3.5, 3, 0.3, 0.7]] },
     march: { bass: [[0, 0, 0.35, 1], [0.5, 0, 0.3, 0.7], [1, 0, 0.35, 0.9], [1.5, 3, 0.3, 0.8], [2, 0, 0.35, 1], [2.5, 0, 0.3, 0.7], [3, 2, 0.35, 0.9], [3.5, 1, 0.3, 0.8]] }
   };
-  // Danger toms over each bar, on the chord's relative minor: [beat, tone (0 root, 2 fifth, 3 octave), velocity].
-  const TOMS = [[0, 0, 1], [0.75, 0, 0.5], [1.5, 2, 0.7], [2, 0, 0.85], [3, 3, 0.75], [3.5, 2, 0.6]];
-  // Melodies: [beat, scale step (0 = C4), beats long, velocity]. Each sits on its groove's chords.
+  // Danger toms over each bar on the level's home note: [beat, semitones above it, velocity], under a low drone on
+  // the home note and its fifth (no third, so it sits under any chord of the key, major or minor).
+  const TOMS = [[0, 0, 1], [0.75, 0, 0.5], [1.5, 7, 0.7], [2, 0, 0.85], [3, 12, 0.75], [3.5, 7, 0.6]];
+  // Melodies: [beat, scale step (0 = C4 in the C-major writing), beats long, velocity]. Each sits on its groove's chords.
   const TUNES = {
     home: [[0, 9, 1.5, 1], [1.5, 8, 0.5, 0.7], [2, 7, 1, 0.85], [3, 4, 1, 0.75], [4, 5, 1.5, 0.95], [5.5, 7, 0.5, 0.7], [6, 9, 2, 0.85],
       [8, 10, 1, 0.95], [9, 9, 0.5, 0.75], [9.5, 7, 0.5, 0.7], [10, 5, 2, 0.85], [12, 6, 1, 0.9], [13, 8, 1, 0.8], [14, 4, 1.5, 0.85]],
@@ -1319,29 +1335,61 @@
       [6.5, 12, 0.5, 0.75], [7, 11, 1, 0.85], [8, 9, 0.5, 0.85], [8.5, 12, 0.5, 0.85], [9, 14, 1.5, 1], [10.5, 13, 0.5, 0.75], [11, 12, 1, 0.85],
       [12, 13, 1, 0.9], [13, 11, 1, 0.85], [14, 8, 1, 0.85], [15, 6, 1, 0.8]]
   };
-  // The grooves. chords: one per bar, or two for a bar that changes halfway. Variants share their parent's feel.
+  // Each level is its own place: its own key, mode, tempo and band. Music is written in the scale steps of C major and
+  // then moved: `key` is how many semitones the section's scale sits above C major, and `home` the step its harmony
+  // rests on, which makes the mode (0 major, 1 dorian, 2 phrygian, 3 lydian, 4 mixolydian, 5 minor). So the meadow is a
+  // bright D major, the roots an earthy E minor, the grotto a drippy F-sharp dorian, the crystal caves a glassy B-flat
+  // lydian of FM bells and glass, the lake a warm A-flat major, the fossil beds C minor, the ember hollows a driving
+  // F mixolydian of plucks and toms, the geode mine a dark D-sharp phrygian, the briars A-flat dorian, and the core an
+  // epic B-flat minor in pads and arps. Every level sits on its own scale; only the core's later lift borrows one.
+  // chords: one per bar, or two for a bar that changes halfway. lead: [instrument, optional octave double].
   const SOURCE = {
-    home: { bpm: 96, swing: 0.1, chords: [[0, 6], [5, 6], [3, 6], [4]], pulse: ['marimba', 'lilt'], kit: 'lilt', lead: 'bell' },
-    meadow: { bpm: 104, swing: 0.06, chords: [[0], [4], [5, 6], [3, 6]], pulse: ['marimba', 'skip'], kit: 'skip', lead: 'bell' },
-    roots: { from: 'meadow', bpm: 100, swing: 0.08, chords: [[5], [3], [0], [4]], pulse: ['bass', 'walk'], lead: 'harp' },
-    grotto: { bpm: 98, swing: 0.12, chords: [[1, 6], [4], [2, 6], [5, 6]], pulse: ['marimba', 'bounce'], kit: 'bounce', lead: 'bell' },
-    fossil: { from: 'grotto', bpm: 96, chords: [[5, 6], [1, 6], [3, 6], [2, 6]], pulse: ['bass', 'stride'], lead: 'harp' },
-    crystal: { bpm: 108, swing: 0, chords: [[3, 6], [4, 5], [2, 6], [5, 6]], pulse: ['marimba', 'glint'], kit: 'glint', lead: 'bell' },
-    geode: { from: 'crystal', bpm: 106, chords: [[2, 6], [3, 6], [4], [5]], pulse: ['marimba', 'ripple'] },
-    lake: { bpm: 96, swing: 0.14, chords: [[0, 6], [3, 6], [5, 6], [4, 5]], pulse: ['bass', 'float'], kit: 'lilt', lead: 'harp' },
-    ember: { bpm: 110, swing: 0.04, chords: [[5], [4], [3, 6], [4]], pulse: ['bass', 'eights'], kit: 'drive', lead: 'bell' },
-    briar: { from: 'ember', bpm: 112, chords: [[1], [5], [4], [2, 6]], lead: 'harp' },
-    core: { bpm: 112, swing: 0, chords: [[3], [4], [5], [[2], [4]]], pulse: ['bass', 'eights'], kit: 'drive', lead: 'bell' }
+    home: { bpm: 104, swing: 0.1, kit: 'lilt',
+      A: { key: 0, home: 0, chords: [[0, 6], [5, 6], [3, 6], [4]], pulse: ['marimba', 'lilt'], lead: ['bell'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    meadow: { bpm: 112, swing: 0.06, kit: 'skip',
+      A: { key: 2, home: 0, chords: [[0], [4], [5, 6], [3, 6]], pulse: ['marimba', 'skip'], lead: ['bell', 'glass'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    roots: { bpm: 104, swing: 0.08, kit: 'woody',
+      A: { key: -5, home: 5, chords: [[5], [3], [0], [4]], pulse: ['bass', 'walk'], lead: ['harp'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    grotto: { bpm: 108, swing: 0.12, kit: 'bounce',
+      A: { key: 4, home: 1, chords: [[1, 6], [4], [2, 6], [5, 6]], pulse: ['marimba', 'bounce'], lead: ['drop', 'glass'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    crystal: { bpm: 110, swing: 0, kit: 'glint',
+      A: { key: 5, home: 3, chords: [[3, 6], [4, 5], [2, 6], [5, 6]], pulse: ['glass', 'glint'], lead: ['fmbell', 'glass'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    lake: { bpm: 104, swing: 0.14, kit: 'lilt',
+      A: { key: -4, home: 0, chords: [[0, 6], [3, 6], [5, 6], [4, 5]], pulse: ['bass', 'float'], lead: ['harp'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    fossil: { bpm: 106, swing: 0.08, kit: 'bounce',
+      A: { key: 3, home: 5, chords: [[5, 6], [1, 6], [3, 6], [2, 6]], pulse: ['bass', 'stride'], lead: ['harp'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    ember: { bpm: 124, swing: 0.04, kit: 'drive',
+      A: { key: -2, home: 4, chords: [[5], [4], [3, 6], [4]], pulse: ['bass', 'eights'], lead: ['pluck'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    geode: { bpm: 116, swing: 0, kit: 'glint',
+      A: { key: -1, home: 2, chords: [[2, 6], [3, 6], [4], [5]], pulse: ['marimba', 'ripple'], lead: ['fmbell'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    briar: { bpm: 120, swing: 0.04, kit: 'drive',
+      A: { key: -6, home: 1, chords: [[1], [5], [4], [2, 6]], pulse: ['bass', 'eights'], lead: ['harp'] },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+    core: { bpm: 128, swing: 0, kit: 'drive',
+      A: { key: 1, home: 5, chords: [[3], [4], [5], [[2], [4]]], pulse: ['pluck', 'arp'], lead: ['bell', 'glass'], bed: 'sawpad' },
+      boss: { pulse: ['bass', 'march'], kit: 'boss' } }
   };
-  const GROOVES = {};
-  for (const name of Object.keys(SOURCE)) {
-    const own = SOURCE[name], spec = { ...(own.from ? SOURCE[own.from] : {}), ...own };
-    // bars[b] = [{ at (beat), chord }]
-    spec.bars = spec.chords.map((entry, bar) => Array.isArray(entry[0])
+  const semis = n => 12 * Math.floor(n / 7) + MAJOR[((n % 7) + 7) % 7];
+  function barsOf(chords) {
+    return chords.map((entry, bar) => Array.isArray(entry[0])
       ? entry.map((part, i) => ({ at: bar * 4 + i * (4 / entry.length), chord: chord(part) }))
       : [{ at: bar * 4, chord: chord(entry) }]);
-    spec.tune = TUNES[name];
-    GROOVES[name] = spec;
+  }
+  const GROOVES = {};
+  for (const name of Object.keys(SOURCE)) {
+    const own = SOURCE[name], a = own.A;
+    // bars[b] = [{ at (beat), chord }]; tonic = the home note in semitones above C (any octave).
+    GROOVES[name] = { name, bpm: own.bpm, swing: own.swing, kit: own.kit, key: a.key, home: a.home, tonic: a.key + MAJOR[a.home],
+      pulse: a.pulse, lead: a.lead, bed: a.bed || 'pad', boss: own.boss, bars: barsOf(a.chords), tune: TUNES[name] };
   }
   function chordAt(groove, beat) {
     const bar = groove.bars[Math.floor(clamp(beat, 0, BEATS - 1e-9) / 4)];
@@ -1355,50 +1403,62 @@
     for (let k = 0; out.length < count; k++) out.push(root + 7 * Math.floor(k / shape.length) + shape[k % shape.length]);
     return out;
   }
+  // The home note in the octave from C2 up (65-123 Hz), in semitones above middle C, for kicks, toms and drones.
+  const homeLow = g => ((g.tonic % 12) + 12) % 12 - 24;
   function seeded(seed) { let s = seed >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
   function hashName(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h >>> 0; }
-  // The notes of one layer: { t (beats), s (scale step), d (beats), v, i (instrument) }.
+  // The notes of one layer: { t (beats), p (semitones above middle C, already in the level's key), d (beats), v, i (instrument) }.
   function score(name, layer) {
-    const g = GROOVES[name], notes = [], random = seeded(hashName(name + layer));
+    const g = GROOVES[name], notes = [], random = seeded(hashName(name + layer)), key = g.key, low = homeLow(g);
     // Swing delays the off-beat eighths (and half as much the off sixteenths); a few laid-back milliseconds humanize.
     const swing = t => { const frac = t % 1; return t + (Math.abs(frac - 0.5) < 1e-6 ? g.swing : Math.abs(frac - 0.25) < 1e-6 || Math.abs(frac - 0.75) < 1e-6 ? g.swing / 2 : 0); };
-    const add = (t, s, d, v, i, human = true) => notes.push({ t: swing(t) + (human ? random() * 0.012 : 0), s, d, v: v * (human ? 0.92 + random() * 0.08 : 1), i });
+    const push = (t, p, d, v, i, human) => { while (p < -27) p += 12; notes.push({ t: swing(t) + (human ? random() * 0.012 : 0), p, d, v: v * (human ? 0.92 + random() * 0.08 : 1), i }); };
+    // add: a scale step in the C-major writing, moved into the key; raw: semitones from the home note's low octave.
+    const add = (t, s, d, v, i, human = true) => push(t, semis(s) + key, d, v, i, human);
+    const raw = (t, p, d, v, i, human = true) => push(t, low + p, d, v, i, human);
     if (layer === 'bed') {
       for (const bar of g.bars) bar.forEach((part, index) => {
         const length = (index + 1 < bar.length ? bar[index + 1].at : bar[0].at + 4) - part.at, c = part.chord;
         add(part.at, place(c.degree, -10), length, 1, 'root', false);
         const upper = c.tones.length > 3 ? c.tones.slice(1) : [c.tones[1], c.tones[2], c.degree + 7];
-        for (const tone of upper) add(part.at, place(tone, 1), length, 1, 'pad', false);
+        for (const tone of upper) add(part.at, place(tone, 1), length, 1, g.bed, false);
       });
     } else if (layer === 'pulse' || layer === 'bossPulse') {
-      const style = PULSES[layer === 'bossPulse' ? 'march' : g.pulse[1]], instrument = layer === 'bossPulse' ? 'bass' : g.pulse[0];
+      const [instrument, kind] = layer === 'bossPulse' ? g.boss.pulse : g.pulse, style = PULSES[kind];
       for (let bar = 0; bar < 4; bar++) {
         if (style.bass) for (const [beat, tone, length, velocity] of style.bass) {
           const t = bar * 4 + beat, c = chordAt(g, t), root = place(c.degree, -12);
-          add(t, root + [0, 2, 4, 7][tone], length, velocity, 'bass');
+          add(t, root + [0, 2, 4, 7][tone], length, velocity, instrument);
         } else style.slots.forEach((slot, index) => {
           if (slot === null) return;
           const t = bar * 4 + index / style.per, c = chordAt(g, t), tones = arpeggio(c, -1, 6);
           const accent = index % style.per === 0 ? (index === 0 ? 1 : 0.85) : 0.62;
-          add(t, tones[slot], 1 / style.per, accent, 'marimba');
+          add(t, tones[slot], 1 / style.per, accent, instrument);
         });
       }
     } else if (layer === 'kit' || layer === 'bossKit') {
-      const style = KITS[layer === 'bossKit' ? 'boss' : g.kit];
+      const style = KITS[layer === 'bossKit' ? g.boss.kit : g.kit];
       for (let bar = 0; bar < 4; bar++) for (let sixteenth = 0; sixteenth < 16; sixteenth++) {
         const t = bar * 4 + sixteenth / 4, accent = sixteenth % 4 === 0 ? 1 : sixteenth % 2 === 0 ? 0.72 : 0.45;
-        if (style.fill && bar === 3 && sixteenth >= 12) {
-          const c = chordAt(g, t), minor = place(MINOR_OF[c.degree % 7], -10);
-          add(t, minor + [7, 4, 2, 0][sixteenth - 12], 0.25, 0.9 - (sixteenth - 12) * 0.06, 'tom');
+        if (bar === 3 && sixteenth >= 12) {
+          // The fill: four toms down the home chord (octave, fifth, third, home) into the top of the loop.
+          const tones = arpeggio(chord([g.home]), -10, 4);
+          add(t, tones[3 - (sixteenth - 12)], 0.25, 0.9 - (sixteenth - 12) * 0.06, 'tom');
           continue;
         }
-        if (style.K[sixteenth] === 'x') add(t, -10, 0.25, accent, 'kick');
-        if (style.S[sixteenth] === 'x') add(t, 0, 0.5, 1, 'swish');
+        if (style.K[sixteenth] === 'x') raw(t, 0, 0.25, accent, 'kick');
+        if (style.S && style.S[sixteenth] === 'x') add(t, 0, 0.5, 1, 'swish');
+        if (style.C && style.C[sixteenth] === 'x') add(t, 0, 0.5, 1, 'clap');
         if (style.h[sixteenth] === 'x') add(t, 0, 0.25, accent, 'tap');
-        if (style.W[sixteenth] === 'x') add(t, style.wood, 0.25, 0.85, 'wood');
+        if (style.W[sixteenth] === 'x') raw(t, 36 + (sixteenth % 8 < 4 ? 7 : 12), 0.25, 0.85, 'wood');
+        if (style.T && style.T[sixteenth] === 'x') raw(t, 12 + (sixteenth % 8 < 4 ? 7 : 0), 0.25, 0.7, 'tom');
       }
     } else if (layer === 'lead') {
-      for (const [t, s, d, v] of g.tune) add(t, s, d, v, g.lead);
+      const [main, double] = g.lead;
+      for (const [t, s, d, v] of g.tune) {
+        add(t, s, d, v, main);
+        if (double && semis(s + 7) + key < 26) add(t, s + 7, d, v * 0.32, double);
+      }
     } else if (layer === 'fever') {
       const order = [0, 1, 2, 3, 2, 1];
       for (let k = 0; k < BEATS * 4; k++) {
@@ -1407,28 +1467,29 @@
       }
     } else if (layer === 'danger') {
       for (let bar = 0; bar < 4; bar++) {
-        const c = chordAt(g, bar * 4), minor = place(MINOR_OF[c.degree % 7], -10);
-        for (const [beat, tone, velocity] of TOMS) add(bar * 4 + beat, minor + [0, 2, 4, 7][tone], 0.5, velocity, 'tom');
-        add(bar * 4, minor, 4, 1, 'drone', false); add(bar * 4, minor + 4, 4, 0.8, 'drone', false);
+        for (const [beat, up, velocity] of TOMS) raw(bar * 4 + beat, 12 + up, 0.5, velocity, 'tom');
+        raw(bar * 4, 12, 4, 1, 'drone', false); raw(bar * 4, 19, 4, 0.8, 'drone', false);
       }
     }
     return notes;
   }
   // Instrument levels inside a rendered loop, before the live mix.
-  const VOICE_LEVEL = { root: 0.105, pad: 0.034, marimba: 0.33, bass: 0.24, bell: 0.27, harp: 0.26, glass: 0.135, wood: 0.13, kick: 0.32, tom: 0.26, tap: 0.065, swish: 0.09, drone: 0.035 };
+  const VOICE_LEVEL = { root: 0.105, pad: 0.034, sawpad: 0.03, marimba: 0.33, bass: 0.24, bell: 0.27, harp: 0.26, glass: 0.135, wood: 0.13, kick: 0.32, tom: 0.26,
+    tap: 0.065, swish: 0.09, clap: 0.11, drone: 0.035, pluck: 0.2, fmbell: 0.2, drop: 0.24, pan: 0.24, sub: 0.3 };
   // Lays out one layer's notes in an offline context as a list of small jobs, so the graph can be built a slice at a
   // time between frames instead of in one long task. Every pitched note is an envelope fed directly by its
   // fundamental (and, for some instruments, overtones through their own decaying gains).
   function compose(ox, name, layer, beat) {
     const out = ox.createGain(); out.gain.value = 1;
     // The bed and the low layers are warmed by a gentle lowpass; the rest go straight out.
-    const warmth = { bed: 1500, pulse: GROOVES[name].pulse[0] === 'bass' ? 1100 : 0, bossPulse: 1100, danger: 1000 }[layer];
+    const g = GROOVES[name], low = ['bass', 'sub'].includes(g.pulse[0]);
+    const warmth = { bed: 1500, pulse: low ? 1100 : 0, bossPulse: 1100, danger: 1000 }[layer];
     if (warmth) { const filter = ox.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = warmth; filter.Q.value = 0.5; out.connect(filter); filter.connect(ox.destination); }
     else out.connect(ox.destination);
     const waves = periodicWaves(ox), lanes = {}, jobs = [];
     for (const n of score(name, layer)) {
-      const t = n.t * beat, d = n.d * beat, v = n.v * VOICE_LEVEL[n.i], f = step(n.s);
-      if (n.i === 'tap' || n.i === 'swish') { (lanes[n.i] = lanes[n.i] || []).push({ t, v }); continue; }
+      const t = n.t * beat, d = n.d * beat, v = n.v * VOICE_LEVEL[n.i], f = hz(n.p);
+      if (n.i === 'tap' || n.i === 'swish' || n.i === 'clap') { (lanes[n.i] = lanes[n.i] || []).push({ t, v }); continue; }
       jobs.push(() => INSTRUMENTS[n.i](ox, out, waves, t, f, d, v));
     }
     for (const kind of Object.keys(lanes)) jobs.push(() => brushes(ox, out, kind, lanes[kind], BEATS * beat + MUSIC_TAIL));
@@ -1446,7 +1507,9 @@
   function periodicWaves(ox) {
     if (waveCache && waveCache.owner === ox) return waveCache;
     const wave = harmonics => { const imag = new Float32Array(harmonics), real = new Float32Array(harmonics.length); return ox.createPeriodicWave(real, imag); };
-    waveCache = { owner: ox, pad: wave([0, 1, 0.45, 0.24, 0.13, 0.07, 0.04, 0.02]), bass: wave([0, 1, 0.55, 0.28, 0.12, 0.05]), bright: wave([0, 0, 0.6, 0.34, 0.2, 0.11, 0.06]) };
+    // saw: a soft sawtooth (each harmonic a little weaker than 1/n), the raw string the plucks and big pads are cut from.
+    const saw = [0]; for (let n = 1; n <= 16; n++) saw.push(Math.pow(n, -1.15));
+    waveCache = { owner: ox, pad: wave([0, 1, 0.45, 0.24, 0.13, 0.07, 0.04, 0.02]), bass: wave([0, 1, 0.55, 0.28, 0.12, 0.05]), bright: wave([0, 0, 0.6, 0.34, 0.2, 0.11, 0.06]), saw: wave(saw) };
     return waveCache;
   }
   // An envelope that starts from silence at t; returns the gain node.
@@ -1465,12 +1528,30 @@
     const gain = ox.createGain(); gain.gain.setValueAtTime(level, t); gain.gain.exponentialRampToValueAtTime(level * 0.001, t + decay); gain.connect(into);
     tone(ox, gain, t, Math.min(end, t + decay + 0.02), f, options);
   }
+  // The highest partial a loop may hold.
+  const CEILING = 3600;
+  // A struck envelope: up in `attack`, down to `body` of the peak by `knee`, then a long fall to silence by `ring`.
+  function strike(ox, out, t, v, attack, knee, body, ring) {
+    const e = envelope(ox, out, t), g = e.gain;
+    g.linearRampToValueAtTime(v, t + attack); g.exponentialRampToValueAtTime(v * body, t + knee); g.exponentialRampToValueAtTime(v * 0.001, t + ring); g.linearRampToValueAtTime(0, t + ring + 0.02);
+    return e;
+  }
   const INSTRUMENTS = {
     pad(ox, out, waves, t, f, d, v) {
       const e = envelope(ox, out, t), g = e.gain, rise = Math.min(0.55, d * 0.3), end = t + d + 1.1;
       g.linearRampToValueAtTime(v * 0.82, t + rise); g.linearRampToValueAtTime(v, t + d * 0.6); g.linearRampToValueAtTime(v * 0.86, t + d);
       g.exponentialRampToValueAtTime(v * 0.002, end - 0.05); g.linearRampToValueAtTime(0, end);
       for (const cents of [-7, 7]) tone(ox, e, t, end, f, { wave: waves.pad, detune: cents });
+    },
+    // A big soft synth pad (the core's): three detuned saws through a slow lowpass bloom.
+    sawpad(ox, out, waves, t, f, d, v) {
+      const e = envelope(ox, out, t), g = e.gain, rise = Math.min(0.7, d * 0.35), end = t + d + 1.2;
+      g.linearRampToValueAtTime(v, t + rise); g.linearRampToValueAtTime(v * 0.85, t + d);
+      g.exponentialRampToValueAtTime(v * 0.002, end - 0.05); g.linearRampToValueAtTime(0, end);
+      const filter = ox.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = 0.7;
+      filter.frequency.setValueAtTime(Math.min(CEILING, f * 2), t); filter.frequency.exponentialRampToValueAtTime(Math.min(CEILING, f * 5), t + rise + 0.2);
+      filter.connect(e);
+      for (const cents of [-11, 0, 11]) tone(ox, filter, t, end, f, { wave: waves.saw, detune: cents });
     },
     root(ox, out, waves, t, f, d, v) {
       const e = envelope(ox, out, t), g = e.gain, end = t + d + 0.9;
@@ -1483,26 +1564,29 @@
       for (const cents of [-5, 5]) tone(ox, e, t, end, f, { wave: waves.pad, detune: cents });
     },
     marimba(ox, out, waves, t, f, d, v) {
-      const e = envelope(ox, out, t), g = e.gain, ring = clamp(0.75 - f / 2400, 0.3, 0.6), end = t + ring + 0.02;
-      g.linearRampToValueAtTime(v, t + 0.003); g.exponentialRampToValueAtTime(v * 0.35, t + 0.05); g.exponentialRampToValueAtTime(v * 0.001, t + ring); g.linearRampToValueAtTime(0, end);
-      tone(ox, e, t, end, f, { from: 1.006, glide: 0.03 });
-      if (f * 3.98 < 3600) overtone(ox, e, t, end, f * 3.98, 0.24, 0.06);
+      const ring = clamp(0.75 - f / 2400, 0.3, 0.6), e = strike(ox, out, t, v, 0.003, 0.05, 0.35, ring);
+      tone(ox, e, t, t + ring + 0.02, f, { from: 1.006, glide: 0.03 });
+      if (f * 3.98 < CEILING) overtone(ox, e, t, t + ring + 0.02, f * 3.98, 0.24, 0.06);
     },
     bass(ox, out, waves, t, f, d, v) {
       const e = envelope(ox, out, t), g = e.gain, end = t + Math.max(d, 0.2) + 0.25;
       g.linearRampToValueAtTime(v, t + 0.006); g.exponentialRampToValueAtTime(v * 0.5, t + 0.12); g.exponentialRampToValueAtTime(v * 0.2, t + Math.max(d, 0.2)); g.exponentialRampToValueAtTime(v * 0.001, end - 0.01); g.linearRampToValueAtTime(0, end);
       tone(ox, e, t, end, f, { wave: waves.bass });
     },
+    // A deep round sub that drops into its pitch, for the driving levels' low end.
+    sub(ox, out, waves, t, f, d, v) {
+      const ring = Math.max(d, 0.2) + 0.2, e = strike(ox, out, t, v, 0.004, 0.1, 0.6, ring);
+      tone(ox, e, t, t + ring + 0.02, f, { from: 1.5, glide: 0.04 });
+      overtone(ox, e, t, t + ring + 0.02, f * 2, 0.3, 0.08);
+    },
     bell(ox, out, waves, t, f, d, v) {
-      const e = envelope(ox, out, t), g = e.gain, ring = clamp(0.5 + d * 0.35, 0.6, 1.4), end = t + ring + 0.02;
-      g.linearRampToValueAtTime(v, t + 0.005); g.exponentialRampToValueAtTime(v * 0.5, t + 0.07); g.exponentialRampToValueAtTime(v * 0.001, t + ring); g.linearRampToValueAtTime(0, end);
+      const ring = clamp(0.5 + d * 0.35, 0.6, 1.4), e = strike(ox, out, t, v, 0.005, 0.07, 0.5, ring), end = t + ring + 0.02;
       tone(ox, e, t, end, f);
       overtone(ox, e, t, end, f * 2, 0.24, 0.3);
-      if (f * 4.07 < 3600) overtone(ox, e, t, end, f * 4.07, 0.07, 0.05);
+      if (f * 4.07 < CEILING) overtone(ox, e, t, end, f * 4.07, 0.07, 0.05);
     },
     harp(ox, out, waves, t, f, d, v) {
-      const e = envelope(ox, out, t), g = e.gain, ring = clamp(0.8 + d * 0.4, 0.9, 1.8), end = t + ring + 0.02;
-      g.linearRampToValueAtTime(v, t + 0.004); g.exponentialRampToValueAtTime(v * 0.6, t + 0.08); g.exponentialRampToValueAtTime(v * 0.001, t + ring); g.linearRampToValueAtTime(0, end);
+      const ring = clamp(0.8 + d * 0.4, 0.9, 1.8), e = strike(ox, out, t, v, 0.004, 0.08, 0.6, ring), end = t + ring + 0.02;
       tone(ox, e, t, end, f);
       overtone(ox, e, t, end, f, 0.7, 0.32, { wave: waves.bright });
     },
@@ -1512,11 +1596,47 @@
       tone(ox, e, t, end, f);
       overtone(ox, e, t, end, f * 1.0045, 0.4, 0.34);
     },
+    // A plucked saw string: bright for a moment, then its lowpass closes down onto the round note.
+    pluck(ox, out, waves, t, f, d, v) {
+      const ring = clamp(0.3 + d * 0.3, 0.3, 0.9), e = strike(ox, out, t, v, 0.003, 0.09, 0.4, ring), end = t + ring + 0.02;
+      const filter = ox.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = 1.1;
+      filter.frequency.setValueAtTime(Math.min(CEILING, f * 9), t); filter.frequency.exponentialRampToValueAtTime(Math.min(CEILING, f * 2.2), t + 0.16);
+      filter.connect(e);
+      tone(ox, filter, t, end, f, { wave: waves.saw });
+    },
+    // An FM bell: a modulator at 3.5 times the note whose depth falls away, so the strike shimmers and settles pure.
+    fmbell(ox, out, waves, t, f, d, v) {
+      const ring = clamp(0.9 + d * 0.3, 1, 1.8), e = strike(ox, out, t, v, 0.003, 0.12, 0.45, ring), end = t + ring + 0.02;
+      const carrier = tone(ox, e, t, end, f);
+      if (f * 3.5 <= CEILING) {
+        const modulator = ox.createOscillator(), depth = ox.createGain();
+        modulator.frequency.setValueAtTime(f * 3.5, t);
+        depth.gain.setValueAtTime(f * Math.min(1.6, 1800 / f), t); depth.gain.exponentialRampToValueAtTime(Math.max(1, f * 0.01), t + 0.5);
+        modulator.connect(depth); depth.connect(carrier.frequency); modulator.start(t); modulator.stop(end);
+      }
+      overtone(ox, e, t, end, f * 2, 0.12, 0.6);
+    },
+    // A water drop: a sine that rises into its pitch, with a faint octave.
+    drop(ox, out, waves, t, f, d, v) {
+      const ring = clamp(0.3 + d * 0.2, 0.3, 0.7), e = strike(ox, out, t, v, 0.004, 0.05, 0.5, ring), end = t + ring + 0.02;
+      tone(ox, e, t, end, f, { from: 0.7, glide: 0.035 });
+      if (f * 2 < CEILING) overtone(ox, e, t, end, f * 2, 0.15, 0.1);
+    },
+    // A steel pan: its octave blooms a moment after the strike.
+    pan(ox, out, waves, t, f, d, v) {
+      const ring = clamp(0.6 + d * 0.3, 0.6, 1.3), e = strike(ox, out, t, v, 0.005, 0.06, 0.55, ring), end = t + ring + 0.02;
+      tone(ox, e, t, end, f, { from: 1.004, glide: 0.02 });
+      if (f * 2 < CEILING) {
+        const gain = ox.createGain(); gain.gain.setValueAtTime(0.12, t); gain.gain.linearRampToValueAtTime(0.5, t + 0.025); gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.3); gain.connect(e);
+        tone(ox, gain, t, Math.min(end, t + 0.32), f * 2);
+      }
+      if (f * 3 < CEILING) overtone(ox, e, t, end, f * 3, 0.18, 0.14);
+    },
     wood(ox, out, waves, t, f, d, v) {
       const e = envelope(ox, out, t), g = e.gain, end = t + 0.14;
       g.linearRampToValueAtTime(v, t + 0.002); g.exponentialRampToValueAtTime(v * 0.001, t + 0.13); g.linearRampToValueAtTime(0, end);
       tone(ox, e, t, end, f, { from: 1.045, glide: 0.022 });
-      overtone(ox, e, t, end, f * 2.76, 0.36, 0.045);
+      if (f * 2.76 < CEILING) overtone(ox, e, t, end, f * 2.76, 0.36, 0.045);
     },
     kick(ox, out, waves, t, f, d, v) {
       const e = envelope(ox, out, t), g = e.gain, end = t + 0.3;
@@ -1532,7 +1652,8 @@
     }
   };
   // Brushes: one looping noise source per lane, filtered to a soft hiss, struck by its gain.
-  // Taps are short and high; swishes are longer and broader. Hits in one lane never overlap.
+  // Taps are short and high; swishes are longer and broader; a clap is three quick strikes through a middle band.
+  // Hits in one lane never overlap.
   let musicNoise = null;
   function brushes(ox, out, kind, hits, total) {
     if (!musicNoise || musicNoise.sampleRate !== ox.sampleRate) {
@@ -1543,15 +1664,22 @@
     }
     const source = ox.createBufferSource(), low = ox.createBiquadFilter(), high = ox.createBiquadFilter(), gain = ox.createGain();
     source.buffer = musicNoise; source.loop = true;
-    high.type = 'highpass'; high.frequency.value = kind === 'tap' ? 2600 : 1300; high.Q.value = 0.6;
-    low.type = 'lowpass'; low.frequency.value = 3600; low.Q.value = 0.5;
+    high.type = 'highpass'; high.frequency.value = { tap: 2600, swish: 1300, clap: 900 }[kind]; high.Q.value = 0.6;
+    low.type = 'lowpass'; low.frequency.value = kind === 'clap' ? 2600 : CEILING; low.Q.value = 0.5;
     source.connect(high); high.connect(low); low.connect(gain); gain.connect(out);
-    const g = gain.gain, attack = kind === 'tap' ? 0.003 : 0.025, decay = kind === 'tap' ? 0.07 : 0.2;
+    const g = gain.gain, attack = kind === 'tap' ? 0.003 : kind === 'clap' ? 0.002 : 0.025, decay = { tap: 0.07, swish: 0.2, clap: 0.12 }[kind];
     g.setValueAtTime(0, 0);
     hits.sort((a, b) => a.t - b.t).forEach((hit, index) => {
-      const next = index + 1 < hits.length ? hits[index + 1].t : Infinity, fall = Math.min(decay, next - hit.t - attack - 0.012);
+      const next = index + 1 < hits.length ? hits[index + 1].t : Infinity, fall = Math.min(decay, next - hit.t - attack - 0.04);
       if (fall <= 0.01) return;
-      g.setValueAtTime(0, hit.t); g.linearRampToValueAtTime(hit.v, hit.t + attack);
+      g.setValueAtTime(0, hit.t);
+      if (kind === 'clap') {
+        // Three palms a hair apart, then the room.
+        for (const [at, level] of [[0, 0.7], [0.011, 0.6], [0.024, 1]]) { g.linearRampToValueAtTime(hit.v * level, hit.t + at + attack); g.linearRampToValueAtTime(hit.v * level * 0.25, hit.t + at + 0.009); }
+        g.exponentialRampToValueAtTime(hit.v * 0.01, hit.t + 0.024 + fall); g.linearRampToValueAtTime(0, hit.t + 0.024 + fall + 0.008);
+        return;
+      }
+      g.linearRampToValueAtTime(hit.v, hit.t + attack);
       g.exponentialRampToValueAtTime(hit.v * 0.01, hit.t + attack + fall); g.linearRampToValueAtTime(0, hit.t + attack + fall + 0.008);
     });
     source.start(0); source.stop(total);
@@ -1784,21 +1912,33 @@
     for (const layer of live) { try { layer.source.playbackRate.setValueAtTime(rate, at); } catch (_) {} }
     playing.rate = rate; playing.rateAt = at; playing.span = base / rate; playing.beat = playing.span / BEATS; playing.origin = at - place / rate;
   }
-  // How far the music sits above C right now: LIFT while Super Bloom's lift is sounding, otherwise 1.
+  // How far the band is lifted right now: LIFT while Super Bloom's lift is sounding, otherwise 1.
   function musicShift() {
     return band && band.rate !== 1 && context && context.currentTime >= band.rateAt && musicOn && enabled ? band.rate : 1;
+  }
+  // The key the cues play in: the level's (set by the music frame, or by a level's intro cue), or the playing band's
+  // own once it sounds, times the Super Bloom lift. With the Music switch off the cues still follow the level's key.
+  let keyHint = { groove: null, key: 0 };
+  function hintKey(groove, section) {
+    const g = GROOVES[groove];
+    keyHint = { groove: g ? groove : null, key: g ? g.key : 0 };
+  }
+  function cueRatio() {
+    let key = keyHint.key;
+    if (band && band.origin !== null && band.name === keyHint.groove && musicOn && enabled && context && context.currentTime >= band.origin) key = GROOVES[band.name].key;
+    return Math.pow(2, key / 12) * musicShift();
   }
   // Ambience: a quiet bed of each level's own air under its groove, made in code (seeded, so it is the same every
   // time): breeze and birds in the meadow, a low earthy rumble with drips in the roots, drips and a breathy shimmer in
   // the grotto, crystal tinkles in the caves, lapping water at the lake, dry sifting wind on the fossil beds, crackle
   // in the ember hollows, a deep hum and clinks in the geode mine, rustling leaves and crickets in the briars, and a
-  // low starry chord at the core. Six seconds, mono, 22 kHz, crossfaded into itself so the loop never clicks; only the
+  // low starry fifth at the core, each tuned to its level's key. Six seconds, mono, 22 kHz, crossfaded into itself so the loop never clicks; only the
   // current level's bed is kept. It rides the music's own chain (pause muffles it, menus drop it, the Music switch
   // stops it) at a level well under the groove.
   const AMBIENCE_RATE = 22050, AMBIENCE_SECONDS = 6, AMBIENCE_FADE = 0.4, AMBIENCE_LEVEL = 0.55;
   const AMBIENCES = ['meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'];
   let ambience = null;
-  function ambienceData(name) {
+  function ambienceData(name, key = 0, tonic = 0) {
     const rate = AMBIENCE_RATE, length = Math.floor(rate * AMBIENCE_SECONDS), fade = Math.floor(rate * AMBIENCE_FADE), raw = new Float32Array(length + fade);
     let seed = 0x9e3779b9 ^ (AMBIENCES.indexOf(name) + 1) * 0x85ebca6b;
     const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -1822,15 +1962,15 @@
       const t = T(i), swell = 1 - P.swell + P.swell * (0.5 + 0.5 * Math.sin(TAU2 * t / AMBIENCE_SECONDS * 2 + 1.3 * Math.sin(TAU2 * t / AMBIENCE_SECONDS)));
       raw[i] = (lp1 - lp2) * P.noise * swell * 3;
     }
-    const C = f => 261.6255653 * Math.pow(2, f / 12);
+    const C = f => 261.6255653 * Math.pow(2, (f + key) / 12), H = f => 261.6255653 * Math.pow(2, (f + ((tonic % 12) + 12) % 12) / 12);
     if (name === 'meadow') events(5, at => { const f = C(24 + [0, 4, 7, 9][Math.floor(rand() * 4)]); tone(at, f, 0.07, 0.05, 1.12); tone(at + 0.09, f * 1.12, 0.08, 0.04, 0.95); });
     if (name === 'roots' || name === 'grotto' || name === 'lake') events(name === 'roots' ? 3 : 6, () => tone(rand() * 5.4, C(19 + Math.floor(rand() * 8)), 0.12, 0.05, 1.5));
     if (name === 'crystal') events(9, () => tone(rand() * 5.5, C(28 + [0, 2, 4, 7, 9, 11][Math.floor(rand() * 6)]), 0.5, 0.025));
     if (name === 'ember') for (let k = 0; k < 90; k++) { const at = Math.floor(rand() * (raw.length - 40)), amp = 0.06 + rand() * 0.12; for (let j = 0; j < 30; j++) raw[at + j] += (rand() * 2 - 1) * amp * Math.exp(-j / 6); }
     if (name === 'fossil') for (let i = 0; i < raw.length; i++) raw[i] *= 0.7 + 0.3 * Math.sin(TAU2 * T(i) * 0.5);
-    if (name === 'geode') { for (let i = 0; i < raw.length; i++) raw[i] += Math.sin(TAU2 * 65.41 * T(i)) * 0.03 + Math.sin(TAU2 * 98.0 * T(i)) * 0.018; events(3, () => tone(rand() * 5.4, C(24 + Math.floor(rand() * 3) * 7), 0.3, 0.03)); }
+    if (name === 'geode') { for (let i = 0; i < raw.length; i++) raw[i] += Math.sin(TAU2 * H(-24) * T(i)) * 0.03 + Math.sin(TAU2 * H(-17) * T(i)) * 0.018; events(3, () => tone(rand() * 5.4, C(24 + Math.floor(rand() * 3) * 7), 0.3, 0.03)); }
     if (name === 'briar') for (let i = 0; i < raw.length; i++) { const t = T(i), chirp = Math.max(0, Math.sin(TAU2 * t * 3.3)) ** 8 * (Math.floor(t * 3.3) % 3 !== 2 ? 1 : 0); raw[i] += Math.sin(TAU2 * 4100 / 1.2 * t) * 0.012 * chirp; }
-    if (name === 'core') { for (let i = 0; i < raw.length; i++) { const t = T(i); raw[i] += (Math.sin(TAU2 * C(-14) * t) + Math.sin(TAU2 * C(-10) * t) * 0.7 + Math.sin(TAU2 * C(-7) * t) * 0.6) * 0.016; } events(6, () => tone(rand() * 5.5, C(26 + [0, 4, 7][Math.floor(rand() * 3)]), 0.35, 0.02)); }
+    if (name === 'core') { for (let i = 0; i < raw.length; i++) { const t = T(i); raw[i] += (Math.sin(TAU2 * H(-24) * t) + Math.sin(TAU2 * H(-17) * t) * 0.7 + Math.sin(TAU2 * H(-12) * t) * 0.6) * 0.016; } events(6, () => tone(rand() * 5.5, H(24 + [0, 7, 12][Math.floor(rand() * 3)]), 0.35, 0.02)); }
     // Crossfade the tail over the head so the loop is seamless, and keep it well under full scale.
     const out = new Float32Array(length);
     for (let i = 0; i < length; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[length + i] * (1 - i / fade) : raw[i];
@@ -1848,7 +1988,7 @@
     if (ambience && ambience.name === name) return;
     if (ambience) stopAmbience();
     if (typeof context.createBuffer !== 'function' || typeof context.createBufferSource !== 'function' || !mixer) return;
-    const data = ambienceData(name), buffer = context.createBuffer(1, data.length, AMBIENCE_RATE);
+    const g = GROOVES[name], data = ambienceData(name, g ? g.key : 0, g ? g.tonic : 0), buffer = context.createBuffer(1, data.length, AMBIENCE_RATE);
     if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(data, 0); else buffer.getChannelData(0).set(data);
     const source = context.createBufferSource(), gain = context.createGain(), now = context.currentTime;
     source.buffer = buffer; source.loop = true; source.ambience = true;
@@ -1926,6 +2066,7 @@
   function musicFrame(state) {
     state = state && typeof state === 'object' ? state : {};
     if (typeof state.hidden === 'boolean') sleep(state.hidden);
+    if (!state.hidden) hintKey(state.route === 'game' && GROOVES[state.groove] ? state.groove : 'home', 'A');
     if (state.hidden || broken || !context || context.state === 'closed' || !(root.OfflineAudioContext || root.webkitOfflineAudioContext)) return snapshot();
     if (!musicOn || !enabled) { stopMusic(0.4); return snapshot(); }
     if (context.state !== 'running') return snapshot();
@@ -1997,7 +2138,9 @@
       frame(state) {
         try { return musicFrame(state); } catch (_) { giveUp(); return snapshot(); }
       },
-      stop() { if (context && context.state !== 'closed') stopMusic(0.4); return snapshot(); }
+      stop() { if (context && context.state !== 'closed') stopMusic(0.4); return snapshot(); },
+      // For QA tools only (listening excerpts, render timing): renders one loop on its own and resolves to its buffer.
+      debug: { render: (name, layer) => { wake(); return render(name, layer); }, layers: LAYERS, mix: MIX, place: PLACE }
     },
     play
   };

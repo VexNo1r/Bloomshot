@@ -11,6 +11,8 @@ const results = [];
 const LAYERS = ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger', 'bossPulse', 'bossKit'];
 const GROOVES = ['home', 'meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'];
 const MUSIC_BUS = 0.2, CAP = 12 * 1024 * 1024, RATE = 24000;
+// Each groove's key (semitones its scale sits above C major) and home step (0 major ... 5 minor): its own place.
+const KEYS = { home: [0, 0], meadow: [2, 0], roots: [-5, 5], grotto: [4, 1], crystal: [5, 3], lake: [-4, 0], fossil: [3, 5], ember: [-2, 4], geode: [-1, 2], briar: [-6, 1], core: [1, 5] };
 const MIX = { bed: 0.85, pulse: 0.8, kit: 0.75, lead: 0.72, fever: 0.6, danger: 0.8, bossPulse: 0.85, bossKit: 0.78 };
 
 function fixture(options = {}) {
@@ -139,13 +141,13 @@ const settle = async () => { for (let i = 0; i < 4; i++) await new Promise(resol
 const last = parameter => parameter.events[parameter.events.length - 1];
 // Where a parameter ends up: its last scheduled value, or its plain value when nothing was scheduled.
 const level = parameter => parameter.events.length ? last(parameter).value : parameter.value;
-const inKey = frequency => { const semis = 12 * Math.log2(frequency / 261.6255653); const pc = ((Math.round(semis) % 12) + 12) % 12; return Math.abs(semis - Math.round(semis)) < 0.01 && [0, 2, 4, 5, 7, 9, 11].includes(pc); };
+const inKey = (frequency, key = 0) => { const semis = 12 * Math.log2(frequency / 261.6255653) - key; const pc = ((Math.round(semis) % 12) + 12) % 12; return Math.abs(semis - Math.round(semis)) < 0.01 && [0, 2, 4, 5, 7, 9, 11].includes(pc); };
 const pitchClass = f => ((Math.round(12 * Math.log2(f / 261.6255653)) % 12) + 12) % 12;
 const on = snap => LAYERS.filter(layer => snap.layers[layer] > 0);
-// A rendered note: an oscillator feeding straight into an envelope that rises from silence. Overtones feed their
-// own decaying gains, which never start from zero, so they are not counted as notes.
-const notesOf = ox => ox.nodes.filter(n => n.kind === 'oscillator' && n.connections[0] && n.connections[0].kind === 'gain' &&
-  n.connections[0].gain.events.length && n.connections[0].gain.events[0].kind === 'set' && n.connections[0].gain.events[0].value === 0)
+// A rendered note: an oscillator feeding an envelope that rises from silence, straight or through one filter (a pluck's
+// closing lowpass). Overtones feed their own decaying gains, which never start from zero, so they are not counted as notes.
+const envelopeOf = n => { const into = n.connections[0]; if (!into) return null; const gain = into.kind === 'filter' ? into.connections[0] : into; return gain && gain.kind === 'gain' && gain.gain.events.length && gain.gain.events[0].kind === 'set' && gain.gain.events[0].value === 0 ? gain : null; };
+const notesOf = ox => ox.nodes.filter(n => n.kind === 'oscillator' && envelopeOf(n))
   .map(n => ({ f: last(n.frequency).value, detune: n.detune.value, at: n.startAt, osc: n }));
 // Plays a groove with every layer on (and then its boss pair), so each of its eight loops gets rendered.
 async function renderAll(h, groove) {
@@ -166,7 +168,7 @@ async function test(name, run) {
 }
 
 async function main() {
-  await test('The groove table covers levels 1-10 and home; every groove is its own 4-bar loop at 96-112 BPM, mono at 24 kHz', async () => {
+  await test('The groove table covers levels 1-10 and home; every groove is its own 4-bar loop at 104-128 BPM, mono at 24 kHz', async () => {
     const keys = Depths.levels.map(level => level.key);
     assert.equal(keys.length, 10);
     assert.deepEqual(keys, GROOVES.slice(1), 'each level key names its groove');
@@ -178,7 +180,7 @@ async function main() {
       assert.equal(snap.groove, groove, `${groove} plays its own groove, not a fallback`);
       assert(snap.playing);
       const bpm = 60 / snap.beat;
-      assert(bpm >= 96 - 0.01 && bpm <= 112 + 0.01, `${groove} at ${bpm.toFixed(1)} BPM`);
+      assert(bpm >= 104 - 0.01 && bpm <= 128 + 0.01, `${groove} at ${bpm.toFixed(1)} BPM`);
       assert.equal(renders.length, LAYERS.length, `${groove} renders bed, pulse, kit, lead, fever, danger and the boss pair`);
       for (const ox of renders) {
         assert.equal(ox.channels, 1, 'mono'); assert.equal(ox.sampleRate, RATE, '24 kHz');
@@ -197,18 +199,25 @@ async function main() {
     assert.equal(unknown.frame({ route: 'game', groove: 'nowhere' }).groove, 'home');
   });
 
-  await test('Every note of every loop is in C major, between 60 Hz and 2.1 kHz', async () => {
+  await test('Every level has its own key and mode, and every note of every loop sits in that key, between 54 Hz and 2.6 kHz', async () => {
+    const levels = Object.keys(KEYS).filter(name => name !== 'home');
+    assert.equal(new Set(levels.map(name => KEYS[name][0])).size, 10, 'ten levels, ten different scales');
+    assert.deepEqual(new Set(levels.map(name => KEYS[name][1])), new Set([0, 1, 2, 3, 4, 5]), 'major, dorian, phrygian, lydian, mixolydian and minor all appear');
     let counted = 0;
     for (const groove of GROOVES) {
       const h = fixture(); h.sound.wake(); h.tick(1);
+      const key = KEYS[groove][0], classes = new Set();
       for (const ox of await renderAll(h, groove)) for (const note of notesOf(ox)) {
-        assert(inKey(note.f), `${groove}: ${note.f.toFixed(2)} Hz is in C major`);
-        assert(note.f >= 60 && note.f <= 2100, `${groove}: ${note.f.toFixed(1)} Hz`);
-        assert(Math.abs(note.detune) <= 10, 'detune only thickens a note, never moves it');
-        // Glides end on the note: every frequency event that starts a glide is above or at its target.
-        assert(note.osc.frequency.events.every(e => e.value >= note.f - 1e-6));
-        counted++;
+        assert(inKey(note.f, key), `${groove}: ${note.f.toFixed(2)} Hz is in its key (${key})`);
+        assert(note.f >= 54 && note.f <= 2600, `${groove}: ${note.f.toFixed(1)} Hz`);
+        assert(Math.abs(note.detune) <= 12, 'detune only thickens a note, never moves it');
+        // Glides end on the note, and start close to it.
+        assert(note.osc.frequency.events.every(e => e.value >= note.f * 0.6 - 1e-6 && e.value <= note.f * 2.3));
+        classes.add(pitchClass(note.f)); counted++;
       }
+      // The home step's chord is the one the bed starts or ends its loop on, so the mode is heard.
+      const home = (key + [0, 2, 4, 5, 7, 9, 11][KEYS[groove][1]] + 120) % 12;
+      assert(classes.has(home), `${groove} plays its home note`);
       // Noise only ever comes through the brush filters, which stay under 3.6 kHz.
       for (const ox of h.offline) for (const filter of ox.nodes.filter(n => n.kind === 'filter')) assert(filter.frequency.value <= 3600);
     }
@@ -576,8 +585,8 @@ async function main() {
 
   await test('Blooms climb the chord the music is playing right now', async () => {
     const { h, snap } = await playing('crystal');
-    // Crystal: Fmaj7 | G6 | Em7 | Am7, one chord a bar.
-    const triads = [[5, 9, 0], [7, 11, 2], [4, 7, 11], [9, 0, 4]];
+    // Crystal, in B-flat lydian: Bbmaj7 | C6 | Am7 | Dm7 (written Fmaj7 | G6 | Em7 | Am7 in C, five semitones up).
+    const triads = [[5, 9, 0], [7, 11, 2], [4, 7, 11], [9, 0, 4]].map(t => t.map(pc => (pc + 5) % 12));
     const into = snap.origin + 0.5 * snap.beat - h.context.currentTime;
     h.tick(into);
     for (let bar = 0; bar < 4; bar++) {
@@ -594,11 +603,11 @@ async function main() {
       for (let k = 1; k < pitches.length; k++) assert(pitches[k] > pitches[k - 1], 'and the seeds climb');
       h.tick(4 * snap.beat - 0.18);
     }
-    // With the music off, the same seeds walk the garden chords instead.
+    // With the music off, the same seeds walk the garden chords instead, still in the level's key.
     h.sound.setMusic(false); h.tick(1);
     const before = new Set(h.context.nodes);
     h.sound.play('bloom', { combo: 1, seedStep: 0 });
-    assert.equal(pitchClass(last(h.context.nodes.find(n => !before.has(n) && n.kind === 'oscillator').frequency).value), 0, 'C, the first garden chord');
+    assert.equal(pitchClass(last(h.context.nodes.find(n => !before.has(n) && n.kind === 'oscillator').frequency).value), 5, 'B-flat, the first garden chord in the crystal key');
   });
 
   await test('Budget: six to eight looping sources and no new nodes from frame to frame', async () => {

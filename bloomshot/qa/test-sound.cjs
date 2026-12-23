@@ -133,7 +133,9 @@ function fixture(options = {}) {
 const tones = (h, voice) => h.context.nodes.filter(n => n.kind === 'oscillator' && n.connections[0] === voice.connections[0]);
 // Where a note's pitch automation settles (after any glide into it).
 const target = osc => osc.frequency.events[osc.frequency.events.length - 1].value;
-const inKey = frequency => { const semis = 12 * Math.log2(frequency / 261.6255653); const pc = ((Math.round(semis) % 12) + 12) % 12; return Math.abs(semis - Math.round(semis)) < 0.01 && [0, 2, 4, 5, 7, 9, 11].includes(pc); };
+const inKey = (frequency, key = 0) => { const semis = 12 * Math.log2(frequency / 261.6255653) - key; const pc = ((Math.round(semis) % 12) + 12) % 12; return Math.abs(semis - Math.round(semis)) < 0.01 && [0, 2, 4, 5, 7, 9, 11].includes(pc); };
+// Each level's key: how many semitones its scale sits above C major (sound.js SOURCE). Cues follow it.
+const LEVEL_KEYS = [0, 2, -5, 4, 5, -4, 3, -2, -1, -6, 1];
 const h2 = osc => Math.max(...osc.frequency.events.map(e => e.value || 0));
 const peak = node => Math.max(...node.gain.events.map(e => e.value || 0));
 async function test(name, run) {
@@ -255,8 +257,9 @@ async function main() {
       h.sound.play('bloom'); assert.equal(h.voices().length, 1);
     }
   });
-  await test('Every cue type plays without throwing, stays under the caps, and lands every pitch in C major', () => {
+  await test('Every cue type plays without throwing, stays under the caps, and lands every pitch in C major (a level intro in its level\'s key)', () => {
     for (const [type, data] of CUES) {
+      const key = type === 'intro' ? LEVEL_KEYS[Math.floor(Number(data.level)) || 0] || 0 : 0;
       const h = fixture(); h.sound.wake(); h.tick(1);
       assert.doesNotThrow(() => h.sound.play(type, data), type);
       const voices = h.voices();
@@ -269,7 +272,7 @@ async function main() {
         assert.equal(envelope[envelope.length - 1].value, 0, `${type} ends at silence`);
         assert(envelope.every(e => e.value === undefined || (e.value >= 0 && e.value <= 0.16)), `${type} stays soft`);
         assert(voice.stopAt - h.context.currentTime <= 1.1, `${type} finishes within about a second`);
-        for (const tone of tones(h, voice)) assert(inKey(target(tone)), `${type} ${JSON.stringify(data)}: ${target(tone).toFixed(2)} Hz is in C major`);
+        for (const tone of tones(h, voice)) assert(inKey(target(tone), key), `${type} ${JSON.stringify(data)}: ${target(tone).toFixed(2)} Hz is in key ${key}`);
       }
       for (const osc of h.oscillators()) {
         assert(osc.frequency.events.every(e => Number.isFinite(e.value) && e.value > 60 && e.value <= 3600), `${type} keeps every partial between 60 Hz and 3.6 kHz`);
@@ -918,6 +921,23 @@ async function main() {
     h = fresh(); for (let i = 0; i < 13; i++) { h.sound.play('bloom', { combo: i + 1 }); h.tick(.024); }
     assert(h.voices().length >= MAX_VOICES - 4, 'the pool is as busy as a big chain leaves it');
     const busy = strikes(h).length; h.sound.play('foe', { kind: 'lodestone:open', x: 210 }); assert(strikes(h).length > busy, 'the open\'s bell still rings');
+  });
+  await test('Cues follow the level\'s key: every pitched cue moves into the scale of the level being played, and back to C major in the menus', () => {
+    for (let level = 1; level <= 10; level++) {
+      const h = fixture(); h.sound.wake(); h.tick(1);
+      const groove = [null, 'meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'][level];
+      h.sound.music.frame({ route: 'game', groove });
+      for (const [type, data] of [['bloom', { combo: 6, seedStep: 3, bud: { x: 210, type: 'sky' } }], ['wave', { wave: 4 }], ['cleared', { wave: 4 }], ['chainEnd', { chain: 9 }], ['star', { index: 2 }]]) {
+        const before = h.voices().length; h.sound.play(type, data); h.tick(0.3);
+        const played = h.voices().slice(before);
+        assert(played.length > 0, `${groove} ${type} plays`);
+        for (const voice of played) for (const tone of tones(h, voice)) assert(inKey(target(tone), LEVEL_KEYS[level]), `${groove} ${type}: ${target(tone).toFixed(1)} Hz sits in the level's key`);
+        h.tick(2);
+      }
+    }
+    const h = fixture(); h.sound.wake(); h.tick(1);
+    h.sound.music.frame({ route: 'game', groove: 'crystal' }); h.sound.music.frame({ route: 'levels' });
+    h.sound.play('wave', { wave: 3 }); for (const voice of h.voices()) assert(inKey(target(voice)), 'menus are home, in C major');
   });
   await test('Without an offline renderer the music is silently off, and the music calls never throw', () => {
     const h = fixture(); h.sound.wake(); h.tick(1);
