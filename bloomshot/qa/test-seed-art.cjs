@@ -245,6 +245,9 @@ test('A long chain in Rush or a level gives the seed a gold rim and a brighter c
     const base = { ...seed(type), trail: long };
     const plain = draw(base), warm = draw({ ...base, chainHot: true }), hot = draw({ ...base, hot: true, chainHot: true }), fever = draw({ ...base, chainHot: true }, { fever: true });
     assert(!rainbow(warm), `${type}: a long chain is not a rainbow`);
+    // The hot trail is a flame in the chain's heat colour: gold at 8 in a row, violet by 40.
+    assert(colours(warm).includes(Art.heatColor(0)) && !colours(plain).includes(Art.heatColor(0)), `${type}: the hot trail burns gold`);
+    assert(colours(draw({ ...base, chainHot: true, heat: 1 })).includes(Art.heatColor(1)), `${type}: and violet when the chain is very long`);
     assert(rim(warm) && !rim(plain), `${type}: it wears the gold rim`);
     assert(rainbow(hot) && !rim(hot), `${type}: the campaign's hot chain keeps its rainbow`);
     assert(rainbow(fever) && !rim(fever), `${type}: Super Bloom keeps its rainbow, with no rim`);

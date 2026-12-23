@@ -1725,6 +1725,8 @@ test('From 8 in a row a level\'s seeds wear the long-chain rim, while the rainbo
   game.combo = 7; game.lastHitAt = game.time; app.frame(); assert.equal(ball().chainHot, false, 'not before 8');
   game.combo = 8; game.lastHitAt = game.time; app.frame(); assert.equal(ball().chainHot, true, 'from 8 in a row');
   assert.equal(ball().hot, false, 'the rainbow hot trail stays off in levels');
+  assert.equal(ball().heat, 0, 'the flame starts gold at 8');
+  game.combo = 24; game.lastHitAt = game.time; app.frame(); assert(ball().heat > .45 && ball().heat < .55, 'and heats up as the chain grows');
 });
 test('Boss tells name the flower change in the hint and announce both the attack and the change', () => {
   const app = boot(legacySave()); app.click('depth-map', { depth: '1' });

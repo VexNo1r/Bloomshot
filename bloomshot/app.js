@@ -4641,7 +4641,9 @@
       accumulator += gdt;
       while (accumulator >= 1 / 120) { game.step(1 / 120); accumulator -= 1 / 120; }
       processEvents(); releasePopups(); bestWatch();
-      for (const ball of game.balls || []) { ball.hot = !isRush() && (game.combo || 0) >= 8; ball.chainHot = isRush() && (game.combo || 0) >= 8; }
+      // From 8 in a row the seeds run hot: in the calm boards a rainbow, in Rush and the levels a flame trail in the
+      // chain's heat colour (ball.heat 0..1), which the combo meter wears too.
+      for (const ball of game.balls || []) { ball.hot = !isRush() && (game.combo || 0) >= 8; ball.chainHot = isRush() && (game.combo || 0) >= 8; ball.heat = ball.chainHot ? Math.min(1, ((game.combo || 0) - 8) / 32) : 0; }
       game.particles = stepParticles(game.particles, gdt, 24, 396, 530);
       // Words age in real time in the tutorial, so a 'Lovely!' does not hang for 13 s while a card waits at 8% speed.
       const fdt = isTutorial() ? dt : gdt;

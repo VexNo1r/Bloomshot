@@ -3905,6 +3905,15 @@
     return atlasSprite(`shot-seed:${colors.base}:${r}`, -edge, -edge, edge, edge, c => paintShotSeed(c, r, colors));
   }
   const CHAIN_RIM = '#ffc93a';
+  // Chain heat, shared by the hot seed trail and the HUD's combo meter: sunny gold at 8 in a row, then coral, rose
+  // and finally violet from 40. t is 0..1 along that ramp; the colours are mixed in RGB so each step reads bright.
+  const HEAT_STOPS = [[255, 201, 58], [255, 122, 69], [255, 61, 154], [155, 77, 255]];
+  function heatColor(t, alpha = 1) {
+    const x = clamp(Number(t) || 0, 0, 1) * (HEAT_STOPS.length - 1), i = Math.min(HEAT_STOPS.length - 2, Math.floor(x)), f = x - i;
+    const a = HEAT_STOPS[i], b = HEAT_STOPS[i + 1], c = a.map((v, k) => Math.round(v + (b[k] - v) * f));
+    return alpha >= 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+  }
+  const heatOf = combo => clamp(((Number(combo) || 0) - 8) / 32, 0, 1);
   function drawProjectile(ctx, ball, index, time, reducedMotion, fever, style) {
     const offset = projectileOffset(ball), ox = offset.x, oy = offset.y;
     if (ball.power && POWER_TINT[ball.power]) {
@@ -3926,8 +3935,19 @@
     // A comet: one tapered ribbon in the flower's color (a turning rainbow when the chain runs hot) and a bright
     // core along its last few samples. On a struggling phone only the first three seeds keep their tails.
     if (!reducedMotion && trail.length > 1 && !(feelQuality >= 1 && index >= 3)) {
-      if (warm) cometTrail(ctx, trail, x, y, r * 1.45, c.light, .5);
+      // The long chain's hot trail: a wide flame in the chain's heat colour (gold, then coral, rose and violet as the
+      // chain grows) under the flower-coloured comet, with a few embers shed along it.
+      const heat = warm ? heatColor(Number(ball.heat) || 0) : null;
+      if (warm) { cometTrail(ctx, trail, x, y, r * 2.1, heat, .42); cometTrail(ctx, trail, x, y, r * 1.45, c.light, .5); }
       cometTrail(ctx, trail, x, y, r * .95, hot ? `hsl(${Math.round(time * 240) % 360},95%,66%)` : c.base, warm ? .75 : .55);
+      if (warm && feelQuality < 2) {
+        ctx.fillStyle = heat;
+        for (let i = trail.length - 3, k = 0; i > 0 && k < 4; i -= 3, k++) {
+          const p = trail[i], wob = Math.sin(time * 19 + i * 1.7) * r * .9;
+          ctx.globalAlpha = .75 - k * .16; ctx.beginPath(); ctx.arc(p.x + wob * .6, p.y - wob * .4 - k * 1.5, r * (.42 - k * .07), 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
       const start = Math.max(0, trail.length - (warm ? 11 : 7));
       ctx.beginPath(); ctx.moveTo(trail[start].x, trail[start].y);
       for (let i = start + 1; i < trail.length; i++) {
@@ -5412,7 +5432,7 @@
   const FOE_KIT = Object.freeze({ atlasSprite, blit, drawFlower, circle, sparkle, starPath, roundRect, shade, FLOWERS, TAU, clamp, ease, smooth, easeBounce, easeBack,
     drawPuffcap, paintTargetPart, drawBossFace, BOSS_LOOKS, paintGlyph, GLYPH, budShift }); // paintGlyph and GLYPH: the Chroma Crystal wears its color's glyph
   root.BloomArt = { draw, drawSceneLife, drawFlower, drawGarden, drawMoon, koiFish, drawProjectile, drawParticle, drawSeed, drawPowerIcon, drawUnfurl, drawChainLinks,
-    prewarm, setHarvestTarget, spentFlower, paints: () => painted, GLYPH, glyphSprite, glyphDisc, // the seed color glyphs, which qa/test-seed-art.cjs measures
+    prewarm, setHarvestTarget, spentFlower, heatColor, heatOf, paints: () => painted, GLYPH, glyphSprite, glyphDisc, // the seed color glyphs, which qa/test-seed-art.cjs measures
     // Where a pod seed sits: slot 0 is the cup, 1-3 the tray beside it.
     podSlot: i => i >= 1 && i <= 3 ? { x: TRAY.slots[i - 1], y: TRAY.sy } : { x: 210, y: 498 } };
 })(typeof window !== 'undefined' ? window : globalThis);
