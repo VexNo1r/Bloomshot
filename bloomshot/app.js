@@ -179,18 +179,11 @@
   // follows a stronger one inside its ~65 ms pattern (a warn or a payoff's surge is felt whole, not cut to a tick).
   const BUZZ_RANK = { tick: 1, tap: 2, surge: 3, warn: 3 };
   let buzzAt = -1e9, buzzRank = 0, hushed = false; // hushed: a beaten guardian's win settled as the page hides (settleWin)
-  // Without the native bridge (native.js missing or blocked) an Android browser still buzzes through navigator.vibrate,
-  // with the same short patterns; an iPhone browser has no vibrate and stays still.
-  const WEB_BUZZ = { tick: 8, tap: 14, surge: [18, 30, 26], warn: [26, 40, 26] };
   function haptic(kind) {
-    if (!save.settings.haptics || hushed) return;
-    const web = !native && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
-    if (!native && !web) return;
+    if (!save.settings.haptics || !native || hushed) return;
     const now = performance.now(), rank = BUZZ_RANK[kind] || 2;
     if (now - buzzAt < 70 && rank < buzzRank) return;
-    buzzAt = now; buzzRank = rank;
-    if (native) native.haptic(kind);
-    else { try { navigator.vibrate(WEB_BUZZ[kind] || WEB_BUZZ.tap); } catch (_) { /* a refused buzz is never worth an error */ } }
+    buzzAt = now; buzzRank = rank; native.haptic(kind);
   }
   // In the native app a second copy of the save lives in the phone's preferences. If the OS wiped the web
   // storage, put that copy back and reload once so the game starts from it.

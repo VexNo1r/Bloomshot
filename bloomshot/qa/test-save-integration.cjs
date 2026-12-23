@@ -886,14 +886,6 @@ test('Native bridge: the real bridge in its web form changes nothing, vibrating 
   const quiet = []; const off = boot(legacySave(), { native: Native.create({ navigator: { vibrate: pattern => quiet.push(pattern) } }) }); off.click('garden-btn'); off.click('plant-btn');
   assert.deepEqual(quiet, []); assert.equal(off.reloads.length, 0);
 });
-test('Without the native bridge an Android browser still buzzes through navigator.vibrate, only with Vibration on', () => {
-  const on = legacySave(); on.settings.haptics = true; const buzzes = [];
-  const app = boot(on); app.context.navigator.vibrate = pattern => buzzes.push(pattern);
-  app.click('garden-btn'); app.click('plant-btn');
-  assert(buzzes.length >= 1, 'a buzz on planting'); assert.equal(app.reloads.length, 0);
-  const quiet = []; const off = boot(legacySave()); off.context.navigator.vibrate = pattern => quiet.push(pattern);
-  off.click('garden-btn'); off.click('plant-btn'); assert.deepEqual(quiet, [], 'nothing with Vibration off');
-});
 test('Native bridge: when web storage is blocked the phone backup still gets every save, and the game runs without a bridge at all', () => {
   const bridge = fakeNative(); const blocked = boot(legacySave(), { storageFails: true, native: bridge });
   blocked.click('garden-btn'); blocked.click('plant-btn');
