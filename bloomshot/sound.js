@@ -2025,8 +2025,8 @@
       layers: {}, targets: {}, wanted: {}, live: 0, gone: false, prev: null };
   }
   // Fades a section out and lets its sources go; its last source to end disconnects it.
-  function leave(playing, seconds, at) {
-    if (!playing || !context || playing.gone) return;
+  function leave(playing, seconds, at, again = false) {
+    if (!playing || !context || (playing.gone && !again)) return;
     const now = context.currentTime, start = Math.max(now, at || now), end = start + Math.max(0.02, seconds);
     playing.gone = true;
     laneHold(playing.lane, now); if (start > now) laneSet(playing.lane, start, laneValue(playing.lane, now)); laneRamp(playing.lane, end, 0);
@@ -2040,11 +2040,19 @@
   // at the levels the layers had, and the old one fades over 120 ms from that moment, so nothing clicks.
   const HANDOFF = 0.12;
   function handOff(from, section) {
-    const now = context.currentTime, at = nextBeat(from, now + 0.08, section === 'boss' ? 4 : HARMONY);
+    const now = context.currentTime; let sounding = null;
+    // A guardian that arrives while a change to B waits for its chord-loop downbeat goes first, on the next bar of the
+    // section still sounding: the waiting B section is dropped before it plays a note, and the sounding one's fade
+    // (already planned for B's downbeat) is moved up to the guardian's bar. Stopping a source again replaces its stop time.
+    if (section === 'boss' && from.prev && from.origin > now) {
+      const at = nextBeat(from.prev, now + 0.08, 4);
+      if (at < from.origin - 1e-6) { sounding = from.prev; from.prev = null; leave(from, 0.02); from = sounding; }
+    }
+    const at = nextBeat(from, now + 0.08, section === 'boss' ? 4 : HARMONY);
     const next = newBand(from.name, section);
     next.origin = at; next.rate = from.rate; next.rateAt = at; next.beat = from.beat; next.prev = from; next.targets = { ...from.targets }; next.wanted = { ...from.wanted };
     laneHold(next.lane, now); laneSet(next.lane, at, 1);
-    leave(from, HANDOFF, at);
+    leave(from, HANDOFF, at, Boolean(sounding));
     band = next;
     attachReady(next);
     return next;
@@ -2279,7 +2287,7 @@
       LAYERS.forEach((layer, index) => want(name, band.section, layer, (on[layer] ? 1 : 20) + index));
       // A change of section waits until every loop it needs is ready, then hands over on the next downbeat; until
       // then the music stays on the section it has.
-      if (band.section !== section && band.origin !== null && now >= band.origin) {
+      if (band.section !== section && band.origin !== null && (now >= band.origin || (section === 'boss' && band.prev))) {
         const needed = LAYERS.filter(layer => layer === 'bed' || on[layer]).map(layer => keyOf(name, section, layer));
         pendingKeys = new Set(needed);
         LAYERS.forEach((layer, index) => { if (layer === 'bed' || on[layer]) want(name, section, layer, 10 + index); });

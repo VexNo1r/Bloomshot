@@ -325,6 +325,30 @@ async function main() {
     assert(h.context.nodes.some(n => !before.has(n) && n.kind === 'oscillator'), 'cues play on');
   });
 
+  await test('A guardian arriving while the change to B waits for its downbeat goes first, on the next bar; B never sounds', async () => {
+    const h = fixture({ manual: true }); h.sound.wake(); h.tick(1);
+    const state = extra => ({ route: 'game', groove: 'lake', heat: 0.5, ...extra });
+    let snap = h.frame(state({ wave: 1 }));
+    for (let i = 0; i < 12 && snap.rendering; i++) { h.offline.at(-1).finish(); await settle(); h.tick(0.02); snap = h.frame(state({ wave: 1 })); }
+    const origin = snap.origin, beat = snap.beat, aLoops = h.playing();
+    // Render B and the guardian's section ahead, then let B line up for its chord-loop downbeat.
+    for (let i = 0; i < 40 && snap.section !== 'B'; i++) { if (snap.rendering) h.offline.at(-1).finish(); await settle(); h.tick(0.005); snap = h.frame(state({ wave: 5, bossSoon: true })); }
+    for (let i = 0; i < 40 && snap.rendering; i++) { h.offline.at(-1).finish(); await settle(); snap = h.frame(state({ wave: 5, bossSoon: true })); }
+    assert.equal(snap.section, 'B');
+    const bAt = snap.origin;
+    assert(bAt - h.context.currentTime > 4 * beat + 0.1, `B waits more than a bar ahead (${((bAt - h.context.currentTime) / beat).toFixed(2)} beats)`);
+    const bLoops = h.sources().filter(loop => !aLoops.includes(loop) && Math.abs(loop.startAt - bAt) < 1e-9);
+    snap = h.frame(state({ wave: 10, boss: true }));
+    assert.equal(snap.section, 'boss', 'the guardian takes over at once');
+    const k = (snap.origin - origin) / beat;
+    assert(Math.abs(k - Math.round(k)) < 1e-6 && Math.round(k) % 4 === 0, `on a bar of the section still sounding (beat ${k.toFixed(3)})`);
+    assert(snap.origin < bAt && snap.origin - h.context.currentTime <= 4 * beat + 0.1, 'within a bar, before B would have started');
+    for (const loop of bLoops) assert(loop.stopAt < bAt, 'the waiting B section is dropped before it plays');
+    for (const loop of aLoops) assert(Math.abs(loop.stopAt - (snap.origin + 0.12 + 0.05)) < 1e-6, 'A plays up to the guardian\'s bar, then fades over 120 ms');
+    h.tick(bAt - h.context.currentTime + 1);
+    for (const loop of bLoops) assert(loop.ended, 'and its loops are let go');
+  });
+
   await test('A guardian\'s section takes over on the next bar; a run picked up past wave 5 starts straight on B', async () => {
     const { h, snap: first } = await playing('fossil', { wave: 9, heat: 0.5, bossSoon: true });
     for (let i = 0; i < 6; i++) { h.frame({ route: 'game', groove: 'fossil', wave: 9, heat: 0.5, bossSoon: true }); await settle(); h.tick(0.05); }
