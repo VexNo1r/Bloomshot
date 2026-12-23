@@ -106,7 +106,7 @@
   // (the tests, the bots, the tutorial) never read any of this and deal waveBuds as before.
   //  - The board: each local day (YYYY-MM-DD) picks every wave's layout, cluster shape, colors, mirroring and the leaf's
   //    lean from the level kit's layouts (depths.js formations), the same for everyone that day. Wave sizes follow the
-  //    old board (4 clusters on wave 1, 6 on waves 2-3, then 7 and 8 with two arriving from the top a few seconds in),
+  //    old board (4 clusters on wave 1, 6 on waves 2-3, then 5 and 6 with two or three more arriving from the top),
   //    and the same share of ringed buds and seed speed. The board falls BOARD_PACE faster than the old one, which keeps the
   //    average practice bot reaching about the same wave (qa/rush-visit-measure.cjs board), so a day changes the shape, not the difficulty.
   //  - Visitors: from wave 5, every tenth wave counting from 5 (5, 15, 25...) brings the falling pieces of a cleared
