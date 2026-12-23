@@ -492,6 +492,18 @@
     return BloomRush.endlessRush({ day: localDate(), cleared: Depths.levels.filter(level => save.depths[level.id]?.stars > 0).map(level => level.id) });
   }
   const rushDayName = () => BloomRush.dayName ? BloomRush.dayName(localDate()) : '';
+  // Rush milestones: the first time a run reaches wave 10, 20 or 30 a ribbon and a chime say so, and the garden pays
+  // its one-time gift (garden.js rush-milestone, saved in garden.rushMilestones so it never pays twice).
+  function rushMilestone() {
+    const gifts = BloomGarden.rushMilestones || {}, wave = game.wave;
+    if (!Object.hasOwn(gifts, wave) || (save.garden.rushMilestones || []).includes(wave)) return;
+    const result = BloomGarden.grant(save.garden, { mode: 'rush-milestone', wave, completed: true, runId: `rush-milestone-${wave}` });
+    if (result.duplicate || result.reason === 'invalid-reward') return;
+    save.garden = result.state; persist(); showSeeds();
+    BloomSound.play('ribbon', {}); haptic('surge');
+    headline({ kind: 'wave', rank: 3, milestone: true, x: 210, y: 372, life: 2.2, maxLife: 2.2, text: `Wave ${wave}!`, label: result.awarded ? `milestone · +${result.awarded} seeds` : 'milestone' });
+    say(`Milestone! You reached wave ${wave} for the first time.${result.awarded ? ` ${result.awarded} seeds.` : ''}`);
+  }
   function localDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   function setRoute(next) {
     route = next; cancelInteraction(); cardsUp = false;
@@ -2988,6 +3000,7 @@
           const visit = game.visit;
           $('game-hint').textContent = visit ? visit.kind === 'guardian' ? `${visit.name} visits from ${visit.levelName}! ${event.hint || ''}`.trim() : `Visitors from ${visit.levelName}!` : `Wave ${game.wave}! Faster flowers, ×${game.tempo.toFixed(1)} points.`;
           say(`Wave ${game.wave}. ${visit ? visit.kind === 'guardian' ? `${visit.name} visits from ${visit.levelName}! ` : `Visitors from ${visit.levelName}! ` : ''}Tempo times ${game.tempo.toFixed(1)}. ${game.lives} lives left.`);
+          if (staged()) rushMilestone();
         }
         // The new buds tumble in; a boss wave drops its big bloom with a name card, any other wave shows its number.
         if (staged()) {

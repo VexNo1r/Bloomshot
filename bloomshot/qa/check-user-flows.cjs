@@ -93,7 +93,9 @@ async function main() {
       check(`${world} board returns to its garden card`, (await state()).route === 'worlds' && await page.locator('#world-dialog').evaluate(el => el.open));
       await click('#close-world');
     }
-    await click('#rush-btn'); await click('#levels-rush-btn'); await advance(1500);
+    await click('#rush-btn');
+    check('the Rush card names today\'s meadow', await page.locator('#levels-rush-day').isVisible() && /^Today's meadow: [A-Z][a-z]+ [A-Z][a-z]+$/.test(await page.locator('#levels-rush-day').textContent()));
+    await click('#levels-rush-btn'); await advance(1500);
     check('endless Rush starts', (await state()).route === 'game' && (await state()).level === 'rush');
     const rushBoard = await page.locator('#game-canvas').boundingBox(), target = (await state()).buds.find(bud => !bud.bloomed && !bud.gift);
     await page.mouse.click(rushBoard.x + target.x / 420 * rushBoard.width, rushBoard.y + target.y / 560 * rushBoard.height); await advance(2000);

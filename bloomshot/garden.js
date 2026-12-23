@@ -18,6 +18,8 @@
   var GOAL_SEEDS = 4, GOAL_BONUS = 6;
   // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds.
   var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24;
+  // Meadow Rush milestones: the first time a run reaches each of these waves pays its gift once, ever (rushMilestones).
+  var RUSH_MILESTONES = Object.freeze({ 10: 10, 20: 15, 30: 20 });
   var DAY = 86400000;
   var STAGES = Object.freeze([
     Object.freeze({ stage: 1, name: 'First shoots', cost: COSTS[0] }),
@@ -147,11 +149,14 @@
     // them has none.
     var savedGrown = own(source, 'grown') && Array.isArray(source.grown) ? source.grown : [];
     var grown = seedStyles.filter(function (s) { return savedGrown.indexOf(s.id) >= 0; }).map(function (s) { return s.id; });
+    // Rush milestones already paid: wave numbers, a save from before them has none.
+    var savedMilestones = own(source, 'rushMilestones') && Array.isArray(source.rushMilestones) ? source.rushMilestones : [];
+    var rushMilestones = Object.keys(RUSH_MILESTONES).map(Number).filter(function (w) { return savedMilestones.indexOf(w) >= 0; });
     return { version: 1,
       seeds: isNew ? 4 : (own(source, 'seeds') ? integer(source.seeds, MAX_SEEDS) : 0),
       selectedId: own(source, 'selectedId') && validPlot(source.selectedId) ? source.selectedId : 'sunbell',
       levels: levels, receipts: receipts, campaignBest: campaignBest, moonBest: moonBest, koiBest: koiBest, depthBest: depthBest,
-      dailyBest: dailyBest, bouquets: bouquets, decor: built, grown: grown,
+      dailyBest: dailyBest, bouquets: bouquets, decor: built, grown: grown, rushMilestones: rushMilestones,
       starterSeeds: isNew ? 4 : (own(source, 'starterSeeds') ? integer(source.starterSeeds, 4) : 0),
       totalSeedsEarned: own(source, 'totalSeedsEarned') ? integer(source.totalSeedsEarned, MAX_TOTAL) : 0,
       totalSeedsSpent: own(source, 'totalSeedsSpent') ? integer(source.totalSeedsSpent, MAX_TOTAL) : 0 };
@@ -210,6 +215,11 @@
         bouquet = { week: thisWeek.id, seeds: BOUQUET_SEEDS };
         earned += BOUQUET_SEEDS;
       }
+    } else if (reward.mode === 'rush-milestone') {
+      if (!Number.isInteger(reward.wave) || !own(RUSH_MILESTONES, reward.wave)) return result(0, 'invalid-reward');
+      if (next.rushMilestones.indexOf(reward.wave) >= 0) return result(0, 'duplicate', true);
+      earned = RUSH_MILESTONES[reward.wave];
+      next.rushMilestones = next.rushMilestones.concat(reward.wave).sort(function (a, b) { return a - b; });
     } else if (reward.mode === 'goal') {
       if (dailyDay('daily-' + reward.day) === null || [0, 1, 2, 'bonus'].indexOf(reward.slot) < 0) return result(0, 'invalid-reward');
       earned = reward.slot === 'bonus' ? GOAL_BONUS : GOAL_SEEDS;
@@ -313,5 +323,5 @@
   }
   return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, select: select, summary: summary, week: week,
     daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS }),
-    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }) });
+    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }), rushMilestones: RUSH_MILESTONES });
 });
