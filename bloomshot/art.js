@@ -2852,6 +2852,16 @@
     ctx.restore();
   }
 
+  // The locked-on bud's rim light: a bright arc on its top-left edge and a thin ring in its flower's light colour.
+  function lockRim(ctx, bud, r, still, time) {
+    const c = FLOWERS[bud.type] || FLOWERS.coral, rr = (Number(r) || 12) + 1.6;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.globalAlpha = still ? .8 : .7 + .2 * Math.sin(feelClock(time) * 8);
+    ctx.beginPath(); ctx.arc(bud.x, bud.y, rr, 0, TAU); ctx.strokeStyle = c.light; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .9;
+    ctx.beginPath(); ctx.arc(bud.x, bud.y, rr - .6, Math.PI * 1.05, Math.PI * 1.6); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.restore();
+  }
   function paintGate(ctx, r, violet) {
     const color = violet ? '#b992ff' : '#76efde', light = violet ? '#f0d8ff' : '#dcfff0';
     const halo = ctx.createRadialGradient(0, 0, r * .75, 0, 0, r + 12);
@@ -5250,6 +5260,8 @@
           // A spent flower draws in a little as it fades, so it reads as leaving, not as a pale bud still to shoot.
           if (age > SPENT_HOLD && sink < 1) breathe *= .8 + .2 * spentAlpha(bud, time);
         }
+        // The bud the aim line is locked on swells 6% (draw only; its hit circle never changes).
+        else if (bud === lockTarget && options.showAim) breathe = 1 + .06 * easeBack(clamp((feelClock(time) - lockSince) / .16, 0, 1));
         ctx.translate(bud.x, bud.y); ctx.rotate(sway); ctx.scale(breathe, breathe); ctx.translate(-bud.x, -bud.y);
       }
       const crack = bossCrack(bud, age, options.reducedMotion);
@@ -5269,6 +5281,7 @@
       else if (effect && effect.kind === 'puff') drawVeiledFlower(ctx, bud, radius, time, effect);
       else if (!options.reducedMotion && (bud.bloomed ? !bud.boss && age >= 0 && age < FLASH : time - bud.hitAt >= 0 && time - bud.hitAt < FLASH)) drawSilhouette(ctx, bud.x, bud.y, radius, bud.type, 1.08);
       else drawFlower(ctx, bud.x, bud.y, radius, bud.type, openness, time, flowerVariants.get(bud));
+      if (bud === lockTarget && options.showAim && !bud.bloomed && !bud.boss) lockRim(ctx, bud, radius, Boolean(options.reducedMotion), time);
       drawIgnitedBud(ctx, bud, state, time, Boolean(options.reducedMotion));
       if (bud.briar && bud.bloomed && bud.regrowAt) drawRegrow(ctx, bud, time);
       if (bud.shield && !bud.bloomed) drawCup(ctx, bud);
