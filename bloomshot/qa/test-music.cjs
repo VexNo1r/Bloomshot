@@ -8,12 +8,20 @@ const vm = require('node:vm');
 const Depths = require('../depths.js');
 const source = fs.readFileSync(path.join(__dirname, '../sound.js'), 'utf8');
 const results = [];
-const LAYERS = ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger', 'bossPulse', 'bossKit'];
+const LAYERS = ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger'];
+const SECTIONS = ['A', 'B', 'boss'];
+// Each layer's loop length in beats.
+const BEATS = { bed: 16, pulse: 16, kit: 16, lead: 32, fever: 16, danger: 8 };
 const GROOVES = ['home', 'meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'];
 const MUSIC_BUS = 0.2, CAP = 12 * 1024 * 1024, RATE = 24000;
 // Each groove's key (semitones its scale sits above C major) and home step (0 major ... 5 minor): its own place.
 const KEYS = { home: [0, 0], meadow: [2, 0], roots: [-5, 5], grotto: [4, 1], crystal: [5, 3], lake: [-4, 0], fossil: [3, 5], ember: [-2, 4], geode: [-1, 2], briar: [-6, 1], core: [1, 5] };
-const MIX = { bed: 0.85, pulse: 0.8, kit: 0.75, lead: 0.72, fever: 0.6, danger: 0.8, bossPulse: 0.85, bossKit: 0.78 };
+const MIX = { bed: 0.85, pulse: 0.8, kit: 0.75, lead: 0.72, fever: 0.8, danger: 0.8 };
+// The core's B section lifts from B-flat minor into B-flat major; every other section keeps its level's key.
+// A guardian's section mostly rests on a darker step of the same scale.
+const BOSS_HOME = { home: 5, meadow: 5, roots: 5, grotto: 1, crystal: 1, lake: 5, fossil: 5, ember: 5, geode: 2, briar: 1, core: 5 };
+const keyFor = (groove, section) => groove === 'core' && section === 'B' ? [-2, 0] : section === 'boss' ? [KEYS[groove][0], BOSS_HOME[groove]] : KEYS[groove];
+const waveFor = section => section === 'B' ? 6 : section === 'boss' ? 10 : 1;
 
 function fixture(options = {}) {
   const contexts = [], offline = [];
@@ -149,13 +157,17 @@ const on = snap => LAYERS.filter(layer => snap.layers[layer] > 0);
 const envelopeOf = n => { const into = n.connections[0]; if (!into) return null; const gain = into.kind === 'filter' ? into.connections[0] : into; return gain && gain.kind === 'gain' && gain.gain.events.length && gain.gain.events[0].kind === 'set' && gain.gain.events[0].value === 0 ? gain : null; };
 const notesOf = ox => ox.nodes.filter(n => n.kind === 'oscillator' && envelopeOf(n))
   .map(n => ({ f: last(n.frequency).value, detune: n.detune.value, at: n.startAt, osc: n }));
-// Plays a groove with every layer on (and then its boss pair), so each of its eight loops gets rendered.
-async function renderAll(h, groove) {
-  const state = { route: 'game', groove, heat: 1, threat: 1, superBloom: true };
+// Plays one section of a groove with every layer wanted, so each of its six loops gets rendered (the fever groove
+// renders ahead even when Super Bloom is off). A fresh board starts straight on the section it wants.
+async function renderSection(h, groove, section) {
+  const state = { route: 'game', groove, wave: waveFor(section), boss: section === 'boss', heat: 1, threat: 1 };
   const before = h.offline.length;
-  h.frame(state); await settle(); h.frame({ ...state, boss: true }); await settle(); h.frame({ ...state, boss: true });
+  for (let i = 0; i < 3; i++) { h.frame(state); await settle(); }
   return h.offline.slice(before);
 }
+async function renderAll(h, groove) { const out = []; for (const section of SECTIONS) out.push(...await renderSection(fixtureFor(h), groove, section)); return out; }
+// renderAll renders every section on its own fresh fixture (a running band only changes section on a downbeat).
+let fixtureFor = h => h;
 async function playing(groove, state = {}, options = {}) {
   const h = fixture(options); h.sound.wake(); h.tick(1);
   h.frame({ route: 'game', groove, ...state }); await settle(); h.tick(0.1);
@@ -168,30 +180,40 @@ async function test(name, run) {
 }
 
 async function main() {
-  await test('The groove table covers levels 1-10 and home; every groove is its own 4-bar loop at 104-128 BPM, mono at 24 kHz', async () => {
+  await test('The groove table covers levels 1-10 and home; every groove has A, B and boss sections at 104-128 BPM with whole-sample beats', async () => {
     const keys = Depths.levels.map(level => level.key);
     assert.equal(keys.length, 10);
     assert.deepEqual(keys, GROOVES.slice(1), 'each level key names its groove');
     const fingerprints = new Set();
     for (const groove of GROOVES) {
-      const h = fixture(); h.sound.wake(); h.tick(1);
-      const renders = await renderAll(h, groove);
-      const snap = h.frame({ route: 'game', groove, heat: 1, threat: 1, superBloom: true, boss: true });
-      assert.equal(snap.groove, groove, `${groove} plays its own groove, not a fallback`);
-      assert(snap.playing);
-      const bpm = 60 / snap.beat;
-      assert(bpm >= 104 - 0.01 && bpm <= 128 + 0.01, `${groove} at ${bpm.toFixed(1)} BPM`);
-      assert.equal(renders.length, LAYERS.length, `${groove} renders bed, pulse, kit, lead, fever, danger and the boss pair`);
-      for (const ox of renders) {
-        assert.equal(ox.channels, 1, 'mono'); assert.equal(ox.sampleRate, RATE, '24 kHz');
-        assert(Math.abs(ox.length - (16 * snap.beat + 2) * RATE) < 1.5, `${groove}: ${ox.length} samples for sixteen beats plus a tail that folds back over the loop point (${(16 * snap.beat + 2) * RATE})`);
-        assert(notesOf(ox).length + ox.nodes.filter(n => n.kind === 'source').length > 0, 'every layer has something to play');
+      const prints = [];
+      for (const section of SECTIONS) {
+        const h = fixture(); h.sound.wake(); h.tick(1);
+        const renders = await renderSection(h, groove, section);
+        const snap = h.frame({ route: 'game', groove, wave: waveFor(section), boss: section === 'boss', heat: 1, threat: 1 });
+        assert.equal(snap.groove, groove, `${groove} plays its own groove, not a fallback`); assert.equal(snap.section, section);
+        assert(snap.playing);
+        const bpm = 60 / snap.beat;
+        assert(bpm >= 104 - 0.1 && bpm <= 128 + 0.1, `${groove} at ${bpm.toFixed(1)} BPM`);
+        assert(Math.abs(snap.beat * 4000 - Math.round(snap.beat * 4000)) < 1e-6, 'a beat is a whole number of quarter-milliseconds');
+        assert.equal(renders.length, LAYERS.length, `${groove} ${section} renders bed, pulse, kit, lead, fever and danger`);
+        for (const ox of renders) {
+          const beats = Math.round((ox.length / ox.sampleRate - 2) / snap.beat);
+          assert([8, 16, 32].includes(beats), `${groove} ${section}: ${beats}-beat loop plus a two-second tail that folds back over the loop point`);
+          assert(Math.abs(ox.length - (beats * snap.beat + 2) * ox.sampleRate) < 1.5);
+          assert(notesOf(ox).length + ox.nodes.filter(n => n.kind === 'source').length > 0, 'every layer has something to play');
+        }
+        // Every loop is a whole number of beats, and every beat a whole number of samples, so all layers line up.
+        for (const loop of h.sources()) {
+          const beats = loop.buffer.length / (snap.beat * loop.buffer.sampleRate);
+          assert(Number.isInteger(Math.round(beats * 1e6) / 1e6) && [8, 16, 32].includes(Math.round(beats)), `${beats} beats`);
+        }
+        prints.push(renders.map(ox => notesOf(ox).map(n => `${n.at.toFixed(3)}:${n.f.toFixed(2)}`).join(',')).join('|'));
       }
-      // Every loop is exactly sixteen beats long, so all layers line up.
-      for (const loop of h.sources()) assert(Math.abs(loop.buffer.length - 16 * snap.beat * RATE) <= 1);
-      fingerprints.add(renders.map(ox => notesOf(ox).map(n => `${n.at.toFixed(3)}:${n.f.toFixed(2)}`).join(',')).join('|'));
+      assert.equal(new Set(prints).size, 3, `${groove}: A, B and the boss section all sound different`);
+      fingerprints.add(prints[0]);
     }
-    assert.equal(fingerprints.size, GROOVES.length, 'the eleven grooves (variants included) all sound different');
+    assert.equal(fingerprints.size, GROOVES.length, 'the eleven grooves all sound different');
     // Menus and endless Rush use home; a groove the music does not know falls back to home rather than silence.
     const menu = fixture(); menu.sound.wake(); menu.tick(1); menu.frame({ route: 'levels' }); await settle();
     assert.equal(menu.frame({ route: 'levels' }).groove, 'home');
@@ -199,46 +221,122 @@ async function main() {
     assert.equal(unknown.frame({ route: 'game', groove: 'nowhere' }).groove, 'home');
   });
 
-  await test('Every level has its own key and mode, and every note of every loop sits in that key, between 54 Hz and 2.6 kHz', async () => {
+  await test('Sections are 32 beats: a four-bar chord loop under an eight-bar melody whose second phrase answers the first and ends on home', async () => {
+    // The lead loop of each section: its notes in time order, first and second halves.
+    for (const groove of ['meadow', 'crystal', 'ember', 'core']) for (const section of SECTIONS) {
+      const f = fixture(); f.sound.wake(); f.tick(1);
+      const renders = await renderSection(f, groove, section);
+      const snap = f.frame({ route: 'game', groove, wave: waveFor(section), boss: section === 'boss' });
+      const lead = renders.find(ox => Math.round((ox.length / ox.sampleRate - 2) / snap.beat) === 32);
+      assert(lead, `${groove} ${section} has a 32-beat lead`);
+      const notes = notesOf(lead).sort((a, b) => a.at - b.at);
+      const bar = n => Math.floor(n.at / snap.beat / 4 + 1e-3);
+      const phrase = k => notes.filter(n => bar(n) === k).map(n => `${Math.round(((n.at / snap.beat) % 4) * 4) / 4}:${n.f.toFixed(1)}`).sort().join(',');
+      assert(phrase(0) && phrase(0) === phrase(4) && phrase(1) === phrase(5), `${groove} ${section}: bars five and six repeat the hook of bars one and two: ${phrase(0)} | ${phrase(4)}`);
+      assert.notEqual(phrase(2) + phrase(3), phrase(6) + phrase(7), 'the second phrase ends differently');
+      const finals = notes.filter(n => bar(n) === 7), lastAt = Math.max(...finals.map(n => n.at)), final = finals.filter(n => n.at === lastAt).sort((a, b) => a.f - b.f)[0];
+      const [key, home] = keyFor(groove, section);
+      assert.equal(pitchClass(final.f), (key + [0, 2, 4, 5, 7, 9, 11][home] + 120) % 12, `${groove} ${section} ends its melody on its home note ${finals.map(n => (n.at / snap.beat).toFixed(2) + ':' + n.f.toFixed(1)).join(' ')}`);
+    }
+  });
+
+  await test('Every level has its own key and mode, and every note of every section sits in its key, between 54 Hz and 2.6 kHz', async () => {
     const levels = Object.keys(KEYS).filter(name => name !== 'home');
     assert.equal(new Set(levels.map(name => KEYS[name][0])).size, 10, 'ten levels, ten different scales');
     assert.deepEqual(new Set(levels.map(name => KEYS[name][1])), new Set([0, 1, 2, 3, 4, 5]), 'major, dorian, phrygian, lydian, mixolydian and minor all appear');
     let counted = 0;
-    for (const groove of GROOVES) {
+    for (const groove of GROOVES) for (const section of SECTIONS) {
       const h = fixture(); h.sound.wake(); h.tick(1);
-      const key = KEYS[groove][0], classes = new Set();
-      for (const ox of await renderAll(h, groove)) for (const note of notesOf(ox)) {
-        assert(inKey(note.f, key), `${groove}: ${note.f.toFixed(2)} Hz is in its key (${key})`);
+      const [key] = keyFor(groove, section), classes = new Set();
+      const renders = await renderSection(h, groove, section);
+      for (const ox of renders) for (const note of notesOf(ox)) {
+        assert(inKey(note.f, key), `${groove} ${section}: ${note.f.toFixed(2)} Hz is in its key (${key})`);
         assert(note.f >= 54 && note.f <= 2600, `${groove}: ${note.f.toFixed(1)} Hz`);
         assert(Math.abs(note.detune) <= 12, 'detune only thickens a note, never moves it');
         // Glides end on the note, and start close to it.
         assert(note.osc.frequency.events.every(e => e.value >= note.f * 0.6 - 1e-6 && e.value <= note.f * 2.3));
         classes.add(pitchClass(note.f)); counted++;
       }
-      // The home step's chord is the one the bed starts or ends its loop on, so the mode is heard.
-      const home = (key + [0, 2, 4, 5, 7, 9, 11][KEYS[groove][1]] + 120) % 12;
-      assert(classes.has(home), `${groove} plays its home note`);
+      if (section === 'A') {
+        const home = (key + [0, 2, 4, 5, 7, 9, 11][KEYS[groove][1]] + 120) % 12;
+        assert(classes.has(home), `${groove} plays its home note`);
+      }
       // Noise only ever comes through the brush filters, which stay under 3.6 kHz.
       for (const ox of h.offline) for (const filter of ox.nodes.filter(n => n.kind === 'filter')) assert(filter.frequency.value <= 3600);
     }
-    assert(counted > 3000, `${counted} notes checked`);
+    assert.equal(keyFor('core', 'A')[0] !== keyFor('core', 'B')[0], true, 'the core lifts from minor into major');
+    assert(counted > 6000, `${counted} notes checked`);
   });
 
-  await test('Two waves before the boss its pulse and kit render ahead, so its groove is ready when it lands, but stay silent', async () => {
-    const plain = fixture(), soon = fixture();
-    for (const h of [plain, soon]) { h.sound.wake(); h.tick(1); }
-    for (let i = 0; i < 12; i++) { plain.frame({ route: 'game', groove: 'meadow' }); soon.frame({ route: 'game', groove: 'meadow', bossSoon: true }); await settle(); }
-    assert.equal(plain.offline.length, LAYERS.length - 2, 'otherwise the boss pair waits for the boss');
-    assert.equal(soon.offline.length, LAYERS.length, 'every layer, the boss pair included, is rendered');
-    assert.deepEqual(on(soon.frame({ route: 'game', groove: 'meadow', bossSoon: true })), on(plain.frame({ route: 'game', groove: 'meadow' })));
+  await test('The next sections render lazily: B from wave 3, the guardian\'s once the boss is near, and stay silent until they take over', async () => {
+    const plain = fixture(), early = fixture(), soon = fixture();
+    for (const h of [plain, early, soon]) { h.sound.wake(); h.tick(1); }
+    for (let i = 0; i < 12; i++) {
+      plain.frame({ route: 'game', groove: 'meadow', wave: 2 }); early.frame({ route: 'game', groove: 'meadow', wave: 3 }); soon.frame({ route: 'game', groove: 'meadow', wave: 8, bossSoon: true }); await settle();
+    }
+    const keys = h => h.offline.length;
+    assert.equal(keys(plain), LAYERS.length, 'wave 2: only section A is rendered');
+    assert.equal(keys(early), LAYERS.length + 3, 'wave 3: B\'s own bed, pulse and lead render ahead (its kit, fever groove and drums are shared with A)');
+    assert.equal(soon.frame({ route: 'game', groove: 'meadow', wave: 8, bossSoon: true }).section, 'B');
+    assert(keys(soon) >= LAYERS.length + 4, 'near the boss (playing B) its bed, pulse, kit and lead render too');
+    assert.equal(plain.frame({ route: 'game', groove: 'meadow', wave: 2 }).section, 'A');
+    assert.equal(early.frame({ route: 'game', groove: 'meadow', wave: 3 }).section, 'A', 'rendered ahead, but still silent');
+    assert.deepEqual(on(soon.frame({ route: 'game', groove: 'meadow', wave: 8, bossSoon: true })), on(plain.frame({ route: 'game', groove: 'meadow', wave: 2 })));
   });
-  await test('Layer targets follow heat and threat; a boss wave swaps in its own pulse and kit', async () => {
+
+  await test('From wave 5 the B section takes over on the next chord-loop downbeat, once it is ready; until then A carries on', async () => {
+    const h = fixture({ manual: true }); h.sound.wake(); h.tick(1);
+    const state = wave => ({ route: 'game', groove: 'lake', wave, heat: 0.5 });
+    let snap = h.frame(state(1));
+    // Finish every render section A asks for.
+    for (let i = 0; i < 12 && snap.rendering; i++) { h.offline.at(-1).finish(); await settle(); h.tick(0.02); snap = h.frame(state(1)); }
+    assert.equal(snap.section, 'A'); assert(snap.playing);
+    const origin = snap.origin, beat = snap.beat, aLoops = h.playing();
+    h.tick(1.3);
+    snap = h.frame(state(5));
+    assert.equal(snap.section, 'A', 'B is not ready yet, so A keeps playing');
+    assert(snap.waiting > 0 && /lake\/B:/.test(snap.rendering), 'and B renders first');
+    for (const loop of aLoops) assert(loop.stopAt === undefined, 'nothing stops while B renders');
+    for (let i = 0; i < 12 && snap.section === 'A'; i++) { if (snap.rendering) h.offline.at(-1).finish(); await settle(); h.tick(0.02); snap = h.frame(state(5)); }
+    assert.equal(snap.section, 'B');
+    const at = snap.origin, k = (at - origin) / beat;
+    assert(Math.abs(k - Math.round(k)) < 1e-6 && Math.round(k) % 16 === 0 && at > h.context.currentTime, `B starts on a chord-loop downbeat ahead (beat ${k.toFixed(3)})`);
+    const bLoops = h.sources().filter(loop => !aLoops.includes(loop) && loop.startAt >= at - 1e-9);
+    assert(bLoops.length >= 3, 'B\'s loops are lined up for that downbeat');
+    for (const loop of bLoops) { assert(Math.abs(loop.startAt - at) < 1e-9); assert(loop.offset < 1e-9, 'from their top'); }
+    for (const loop of aLoops) assert(Math.abs(loop.stopAt - (at + 0.12 + 0.05)) < 1e-6, 'A plays up to the downbeat, then fades out over 120 ms');
+    // The old section's group gain holds until the downbeat, then ramps to silence: no jump, no click.
+    const group = aLoops[0].connections[0].connections[0].kind === 'pan' ? aLoops[0].connections[0].connections[0].connections[0] : aLoops[0].connections[0].connections[0];
+    const fade = group.gain.events.filter(e => e.kind !== 'cancel');
+    assert.equal(fade.at(-1).value, 0); assert(Math.abs(fade.at(-1).time - at - 0.12) < 1e-9);
+    assert(fade.some(e => e.kind === 'set' && Math.abs(e.time - at) < 1e-9 && e.value > 0), 'held at full level until the downbeat');
+    // While the hand-off is pending, cues follow the section the listener still hears.
+    const before = new Set(h.context.nodes); h.sound.play('bloom', { combo: 1, seedStep: 0 });
+    assert(h.context.nodes.some(n => !before.has(n) && n.kind === 'oscillator'), 'cues play on');
+  });
+
+  await test('A guardian\'s section takes over on the next bar; a run picked up past wave 5 starts straight on B', async () => {
+    const { h, snap: first } = await playing('fossil', { wave: 9, heat: 0.5, bossSoon: true });
+    for (let i = 0; i < 6; i++) { h.frame({ route: 'game', groove: 'fossil', wave: 9, heat: 0.5, bossSoon: true }); await settle(); h.tick(0.05); }
+    assert.equal(first.section, 'B');
+    h.tick(0.7);
+    const snap = h.frame({ route: 'game', groove: 'fossil', wave: 10, boss: true, heat: 0.5 });
+    assert.equal(snap.section, 'boss', 'rendered ahead, so it hands over at once');
+    const k = (snap.origin - first.origin) / first.beat;
+    assert(Math.abs(k - Math.round(k)) < 1e-6 && Math.round(k) % 4 === 0 && snap.origin - h.context.currentTime <= 4 * first.beat + 0.1, 'on the next bar');
+    assert.deepEqual(on(snap), ['bed', 'pulse', 'kit'], 'its driving pulse from the start');
+    const fresh = await playing('briar', { wave: 7 });
+    assert.equal(fresh.snap.section, 'B');
+    assert(fresh.h.offline.every(ox => true) && fresh.h.offline.length >= 1);
+  });
+
+  await test('Layer targets follow heat and threat; Super Bloom swaps the harmony for the fever groove', async () => {
     const cases = [
       [{ heat: 0 }, ['bed']], [{ heat: 0.19 }, ['bed']], [{ heat: 0.2 }, ['bed', 'pulse']], [{ heat: 0.45 }, ['bed', 'pulse', 'kit']],
-      [{ heat: 0.7 }, ['bed', 'pulse', 'kit', 'lead']], [{ heat: 0.3, superBloom: true }, ['bed', 'pulse', 'lead', 'fever']],
-      [{ threat: 0.49 }, ['bed']], [{ threat: 0.5 }, ['bed', 'danger']], [{ heat: 1, threat: 1, superBloom: true }, ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger']],
-      [{ boss: true }, ['bed', 'bossPulse']], [{ boss: true, heat: 0.5 }, ['bed', 'bossPulse', 'bossKit']],
-      [{ boss: true, heat: 1, threat: 1, superBloom: true }, ['bed', 'lead', 'fever', 'danger', 'bossPulse', 'bossKit']]
+      [{ heat: 0.7 }, ['bed', 'pulse', 'kit', 'lead']], [{ heat: 0.3, superBloom: true }, ['kit', 'fever']],
+      [{ threat: 0.49 }, ['bed']], [{ threat: 0.5 }, ['bed', 'danger']], [{ heat: 1, threat: 1, superBloom: true }, ['kit', 'fever', 'danger']],
+      [{ boss: true }, ['bed', 'pulse']], [{ boss: true, heat: 0.5 }, ['bed', 'pulse', 'kit']],
+      [{ boss: true, heat: 1, threat: 1, superBloom: true }, ['kit', 'fever', 'danger']]
     ];
     for (const [state, expected] of cases) {
       const { h, snap } = await playing('meadow', state);
@@ -276,17 +374,16 @@ async function main() {
     const held = ticks.indexOf(false) * 0.05 + 0.1;
     // (The heat itself takes a moment to fall from .5 below .45; the two beats count from then.)
     assert(held >= 2 * first.beat && held <= 2 * first.beat + 0.3, `kit held ${held.toFixed(2)} s, two beats after the heat fell`);
-    // The boss swap is clean: the regular pulse leaves at once when a boss wave starts.
-    f.frame({ route: 'game', groove: 'meadow', heat: 0.5 });
-    assert.deepEqual(on(f.frame({ route: 'game', groove: 'meadow', heat: 0.5, boss: true })), ['bed', 'bossPulse', 'bossKit']);
-    // So does the Super Bloom sparkle when Super Bloom ends.
-    f.frame({ route: 'game', groove: 'meadow', heat: 1, superBloom: true }); f.tick(0.1);
-    assert(!on(f.frame({ route: 'game', groove: 'meadow', heat: 1 })).includes('fever'));
+    // Super Bloom: the harmony leaves at once (no two-beat hold) and comes back when it ends; the fever groove goes at once too.
+    f.frame({ route: 'game', groove: 'meadow', heat: 1 });
+    assert.deepEqual(on(f.frame({ route: 'game', groove: 'meadow', heat: 1, superBloom: true })), ['kit', 'fever']);
+    f.tick(0.1);
+    assert.deepEqual(on(f.frame({ route: 'game', groove: 'meadow', heat: 1 })), ['bed', 'pulse', 'kit', 'lead']);
   });
 
   await test('Changes land on the next beat with 120 ms ramps, and every loop is phase-locked to one start time', async () => {
     const { h, snap } = await playing('crystal', { heat: 0 });
-    const origin = snap.origin, beat = snap.beat, span = 16 * beat;
+    const origin = snap.origin, beat = snap.beat;
     const onGrid = time => Math.abs((time - origin) / beat - Math.round((time - origin) / beat)) < 1e-6;
     assert(snap.playing && Number.isFinite(origin));
     const loops = h.sources();
@@ -294,7 +391,7 @@ async function main() {
     for (const loop of loops) {
       assert(loop.loop && loop.started);
       assert(onGrid(loop.startAt) || loop.startAt === origin, 'each loop starts on a beat');
-      assert(Math.abs(loop.offset - (((loop.startAt - origin) % span) + span) % span) < 1e-6, 'at the point of the loop the groove has reached');
+      const span = loop.buffer.duration; assert(Math.abs(loop.offset - (((loop.startAt - origin) % span) + span) % span) < 1e-6, 'at the point of its own loop the section has reached');
     }
     let checked = 0;
     for (const delay of [0.37, 0.91, 1.23, 2.6]) {
@@ -311,23 +408,15 @@ async function main() {
       }
     }
     assert(checked >= 4, `${checked} changes checked`);
-    // A boss wave's loops join on a later beat at the same phase.
-    h.tick(0.53); h.frame({ route: 'game', groove: 'crystal', boss: true, heat: 0.6 }); await settle(); h.tick(0.05);
-    h.frame({ route: 'game', groove: 'crystal', boss: true, heat: 0.6 });
-    const boss = h.sources().slice(6);
-    assert.equal(boss.length, 2);
-    for (const loop of boss) {
-      assert(onGrid(loop.startAt) && loop.startAt >= h.context.currentTime - 0.1);
-      assert(Math.abs(loop.offset - (((loop.startAt - origin) % span) + span) % span) < 1e-6);
-    }
-    assert.equal(new Set(h.sources().map(loop => loop.buffer.duration.toFixed(6))).size, 1, 'one loop length for every layer');
+    // Loops of 8, 16 and 32 beats: every length divides the 32-beat section, so they stay locked.
+    assert.deepEqual([...new Set(h.sources().map(loop => Math.round(loop.buffer.duration / beat)))].sort((x, y) => x - y), [8, 16, 32]);
   });
 
   await test('The bed renders first and starts alone, so music begins as soon as one loop is ready', async () => {
     const h = fixture({ manual: true }); h.sound.wake(); h.tick(1);
     const state = { route: 'game', groove: 'ember', heat: 1, threat: 1, superBloom: true };
     let snap = h.frame(state);
-    assert.equal(snap.rendering, 'ember:bed'); assert.equal(h.offline.length, 1, 'one render at a time');
+    assert.equal(snap.rendering, 'ember/A:bed'); assert.equal(h.offline.length, 1, 'one render at a time');
     const order = [];
     for (let i = 0; i < 6; i++) {
       order.push(snap.rendering.split(':')[1]);
@@ -335,7 +424,7 @@ async function main() {
       snap = h.frame(state);
       if (i === 0) { assert(snap.playing, 'the bed plays on its own'); assert.equal(h.sources().length, 1); }
     }
-    assert.deepEqual(order, ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger']);
+    assert.deepEqual(order, ['bed', 'kit', 'fever', 'danger', 'pulse', 'lead'], 'then the layers that are on (Super Bloom: kit and fever; the danger drums), then the rest');
     assert.equal(h.sources().length, 6);
     // The offline renderer may refuse 24 kHz; the next rate is tried.
     const strict = fixture({ rates: [22050] }); strict.sound.wake(); strict.tick(1); strict.frame({ route: 'game', groove: 'meadow' }); await settle();
@@ -346,7 +435,7 @@ async function main() {
     switcher.frame({ route: 'game', groove: 'lake', heat: 1 }); assert(switcher.frame({ route: 'game', groove: 'lake', heat: 1 }).queued > 0);
     const next = switcher.frame({ route: 'game', groove: 'geode' });
     switcher.offline[0].finish(); await settle();
-    assert.equal(switcher.frame({ route: 'game', groove: 'geode' }).rendering, 'geode:bed');
+    assert.equal(switcher.frame({ route: 'game', groove: 'geode' }).rendering, 'geode/A:bed');
   });
 
   await test('Rendering never blocks a frame: each loop is made in later tasks, a slice of about 2 ms at a time', async () => {
@@ -354,7 +443,7 @@ async function main() {
     h.timers.length = 0;
     const state = { route: 'game', groove: 'core', heat: 1, threat: 1, superBloom: true };
     const snap = h.frame(state);
-    assert.equal(snap.rendering, 'core:bed'); assert.equal(h.offline.length, 0, 'the frame itself builds nothing');
+    assert.equal(snap.rendering, 'core/A:bed'); assert.equal(h.offline.length, 0, 'the frame itself builds nothing');
     const tasks = await h.drain();
     assert(h.offline.length >= 6, 'then every wanted loop renders');
     assert(tasks.length > h.offline.length * 2, `${tasks.length} tasks for ${h.offline.length} loops: big loops take several slices`);
@@ -527,26 +616,32 @@ async function main() {
     assert.equal(last(filter.frequency).value, 900);
   });
 
-  await test('The cache stays under 12 MB with least-recently-used eviction, never dropping the loops that play', async () => {
+  await test('The cache stays under 12 MB through whole runs (A, then B, then the guardian) with least-recently-used eviction, never dropping the loops that play', async () => {
     const h = fixture(); h.sound.wake(); h.tick(1);
     let rendered = 0;
-    for (const groove of [...GROOVES, 'meadow', 'core']) {
-      const before = h.offline.length;
-      await renderAll(h, groove); h.tick(0.2);
-      const snap = h.frame({ route: 'game', groove, heat: 1, threat: 1, superBloom: true, boss: true });
-      rendered += h.offline.slice(before).reduce((sum, ox) => sum + Math.round(16 * snap.beat * ox.sampleRate) * 4, 0);
-      assert(snap.cacheBytes <= CAP, `${groove}: ${(snap.cacheBytes / 1048576).toFixed(2)} MB cached`);
-      assert(snap.cacheBytes > 0 && snap.cached >= 8, 'the playing groove keeps all eight loops');
-      for (let i = 0; i < 6; i++) { h.tick(0.1); h.frame({ route: 'game', groove, heat: 1, threat: 1, superBloom: true, boss: true }); }
-      h.tick(1);
-    }
-    assert(rendered > 3 * CAP, 'the cap was really tested');
-    // The groove just left is still (partly) cached; the oldest one has to render again in full.
-    const recent = h.offline.length; await renderAll(h, 'meadow'); const recentRenders = h.offline.length - recent; h.tick(1);
-    assert(recentRenders < LAYERS.length, 'meadow was played moments ago, so some of its loops are still cached');
-    const old = h.offline.length; await renderAll(h, 'grotto');
+    const run = async groove => {
+      for (const [wave, boss, soon] of [[1, false, false], [3, false, false], [5, false, false], [8, false, true], [10, true, false]]) {
+        const state = { route: 'game', groove, wave, boss, bossSoon: soon, heat: 1, threat: 1 };
+        for (let i = 0; i < 10; i++) {
+          const before = h.offline.length;
+          const snap = h.frame(state); await settle(); h.tick(0.25);
+          rendered += h.offline.slice(before).reduce((sum, ox) => sum + Math.round((ox.length / ox.sampleRate - 2) * ox.sampleRate) * ox.channels * 4, 0);
+          assert(snap.cacheBytes <= CAP, `${groove} wave ${wave}: ${(snap.cacheBytes / 1048576).toFixed(2)} MB cached`);
+        }
+        const snap = h.frame(state);
+        assert.equal(snap.section, boss ? 'boss' : wave >= 5 ? 'B' : 'A', `${groove} wave ${wave}`);
+        // Every loop the playing section uses is cached and playing.
+        assert.equal(h.playing().filter(loop => loop.startAt <= h.context.currentTime + 2).length >= 6, true);
+      }
+      h.frame({ route: 'game', groove, result: true }); h.tick(1);
+    };
+    for (const groove of [...GROOVES, 'meadow']) await run(groove);
+    assert(rendered > 4 * CAP, 'the cap was really tested');
+    // The groove just played is still (partly) cached; an old one has to render again.
+    const recent = h.offline.length; await renderSection(h, 'meadow', 'boss'); assert(h.offline.length - recent < LAYERS.length, 'meadow\'s guardian loops are still cached');
+    h.frame({ route: 'game', groove: 'meadow', result: true }); h.tick(1);
+    const old = h.offline.length; await renderSection(h, 'grotto', 'A');
     assert.equal(h.offline.length - old, LAYERS.length, 'grotto was the least recently used, so it was evicted');
-    assert(h.frame({ route: 'game', groove: 'grotto' }).cacheBytes <= CAP);
   });
 
   await test('Without an offline renderer the music is silently off; cues and other states still work', async () => {
@@ -610,16 +705,15 @@ async function main() {
     assert.equal(pitchClass(last(h.context.nodes.find(n => !before.has(n) && n.kind === 'oscillator').frequency).value), 5, 'B-flat, the first garden chord in the crystal key');
   });
 
-  await test('Budget: six to eight looping sources and no new nodes from frame to frame', async () => {
-    const { h } = await playing('core', { heat: 1, threat: 1, superBloom: true });
-    await renderAll(h, 'core'); h.tick(0.1);
-    h.frame({ route: 'game', groove: 'core', heat: 1, threat: 1, superBloom: true, boss: true });
+  await test('Budget: six looping sources and no new nodes from frame to frame', async () => {
+    const { h } = await playing('core', { heat: 1, threat: 1, superBloom: true, boss: true });
+    for (let i = 0; i < 4; i++) { h.frame({ route: 'game', groove: 'core', heat: 1, threat: 1, superBloom: true, boss: true }); await settle(); h.tick(0.1); }
     const loops = h.playing();
-    assert(loops.length >= 6 && loops.length <= 8, `${loops.length} loops`);
+    assert.equal(loops.length, 6, `${loops.length} loops`);
     const count = h.context.nodes.length;
     for (let i = 0; i < 200; i++) {
       h.tick(1 / 60);
-      h.frame({ route: 'game', groove: 'core', heat: (i % 40) / 30, threat: (i % 25) / 20, superBloom: i % 90 < 30, boss: true, paused: i % 70 > 60 });
+      h.frame({ route: 'game', groove: 'core', heat: (i % 40) / 30, threat: (i % 25) / 20, superBloom: i % 90 < 30, boss: true, wave: 10, paused: i % 70 > 60 });
     }
     assert.equal(h.context.nodes.length, count, 'mixing reuses the same nodes');
     // Automation stays bounded: each change replaces the lane instead of piling up events.

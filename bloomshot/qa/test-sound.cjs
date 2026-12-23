@@ -147,7 +147,7 @@ async function main() {
   await test('Public interface stays unchanged; audio remains lazy and unsupported browsers stay playable', () => {
     const h = fixture({ noAudio: true });
     assert.deepEqual(Object.keys(h.sound).sort(), ['muffle', 'music', 'play', 'setEnabled', 'setMusic', 'wake']);
-    assert.deepEqual(Object.keys(h.sound.music).sort(), ['frame', 'stop']);
+    assert.deepEqual(Object.keys(h.sound.music).sort(), ['debug', 'frame', 'stop'], 'debug is for QA tools (listening excerpts, render timing) only');
     h.sound.play('bloom'); h.sound.wake(); h.sound.setEnabled(false); h.sound.setEnabled(true);
     h.sound.setMusic(false); h.sound.setMusic(true); h.sound.muffle(0.75, 0.5); h.sound.music.frame({ route: 'game', groove: 'meadow', heat: 1 }); h.sound.music.stop();
     assert.equal(h.contexts.length, 0);

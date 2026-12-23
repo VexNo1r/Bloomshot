@@ -1158,7 +1158,7 @@
     else if (type === 'intro' && allowed('intro', 0.6)) {
       // The board may open before the music frame has heard of the level: its key is set here first.
       if (LEVEL_GROOVES[Math.floor(num(data.level))]) hintKey(LEVEL_GROOVES[Math.floor(num(data.level))], 'A');
-      const groove = GROOVES[LEVEL_GROOVES[Math.floor(num(data.level))]] || GROOVES.home, first = groove.bars[0][0].chord;
+      const groove = GROOVES[LEVEL_GROOVES[Math.floor(num(data.level))]] || GROOVES.home, first = groove.sections.A.bars[0][0].chord;
       if (data.boss) {
         const minor = place(MINOR_OF[((first.degree % 7) + 7) % 7], -3);
         note(step(minor - 7), 0, 0.7, 0.12, 0, 'thump', 2);
@@ -1255,22 +1255,40 @@
   }
 
   // ---------------------------------------------------------------------------------------------
-  // The soundtrack. Every groove is four bars (sixteen beats) of loops, rendered once in code by an
-  // OfflineAudioContext on the audio thread (its graph laid out a couple of milliseconds at a time between frames),
-  // mono at 24 kHz, and kept in a 12 MB least-recently-used cache. The bed renders first, then the layers in use.
-  // Layers all start from one origin, so they stay phase-locked however late each one arrives; the live mix
-  // only moves gains (on the next beat) and two filters. Without OfflineAudioContext the music is silently off.
-  const MUSIC_RATE = 24000, MUSIC_BUS = 0.2, MUSIC_CACHE = 12 * 1024 * 1024, MUSIC_TAIL = 2, BEATS = 16;
+  // The soundtrack. Each groove has three sections: A, B (from wave 5) and a boss variant for the guardian, plus a
+  // fever groove for Super Bloom. A section is 32 beats: a four-bar chord loop heard twice under an eight-bar melody
+  // (two phrases that answer each other). Its loops are rendered once in code by an OfflineAudioContext on the audio
+  // thread (the graph laid out a couple of milliseconds at a time between frames), mono at 24 kHz, and kept in a
+  // 12 MB least-recently-used cache. The bed renders first, then the layers in use; the next section renders lazily,
+  // a few waves ahead, and the music stays on the section it has until the next one is ready. Every loop's length is
+  // a whole number of beats, and every beat a whole number of samples, so loops of 8, 16 and 32 beats stay locked
+  // together however late each one arrives. The live mix only moves gains (on the next beat) and two filters.
+  // Without OfflineAudioContext the music is silently off.
+  const MUSIC_RATE = 24000, MUSIC_BUS = 0.2, MUSIC_CACHE = 12 * 1024 * 1024, MUSIC_TAIL = 2, CYCLE = 32, HARMONY = 16;
   const DUCK = Math.pow(10, -4 / 20), MENU_LEVEL = Math.pow(10, -6 / 20), PAUSE_LEVEL = 0.4, PAUSE_CUTOFF = 900, OPEN_CUTOFF = 4200;
-  const LAYERS = ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger', 'bossPulse', 'bossKit'];
+  const LAYERS = ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger'];
+  // Each layer's loop: its length in beats and how it is rendered. The kit is shared by A and B (the boss has its
+  // own), and the fever groove and the danger drums are shared by every section in the same key.
+  const STEMS = {
+    bed: { beats: 16, rate: MUSIC_RATE, channels: 1 },
+    pulse: { beats: 16, rate: MUSIC_RATE, channels: 1 },
+    kit: { beats: 16, rate: MUSIC_RATE, channels: 1 },
+    lead: { beats: 32, rate: MUSIC_RATE, channels: 1 },
+    fever: { beats: 16, rate: MUSIC_RATE, channels: 1 },
+    danger: { beats: 8, rate: MUSIC_RATE, channels: 1 }
+  };
+  // Beats are rounded to whole quarter-milliseconds, so every loop rate used (12, 16, 24, 32, 48 kHz) has whole-sample beats.
+  const BEAT_GRID = 4000;
   // Live level and stereo place for each layer once it is on.
-  const MIX = { bed: 0.85, pulse: 0.8, kit: 0.75, lead: 0.72, fever: 0.6, danger: 0.8, bossPulse: 0.85, bossKit: 0.78 };
-  const PLACE = { bed: 0, pulse: -0.2, kit: 0.08, lead: 0.18, fever: -0.14, danger: 0, bossPulse: -0.16, bossKit: 0.08 };
+  const MIX = { bed: 0.85, pulse: 0.8, kit: 0.75, lead: 0.72, fever: 0.8, danger: 0.8 };
+  const PLACE = { bed: 0, pulse: -0.2, kit: 0.08, lead: 0.18, fever: 0, danger: 0 };
   // Heat and threat rise at once and fall away slowly, so layers leave one by one after a chain instead of all at once.
   const HEAT_FALL = 0.35, THREAT_FALL = 0.5;
   // A layer that is no longer wanted stays two more beats, so a chain that flickers around a threshold never makes
-  // the band stutter in and out. Fever (Super Bloom) and the boss swap change at once.
+  // the band stutter in and out. Fever (Super Bloom) changes at once.
   const RELEASE_BEATS = 2;
+  // B arrives from this wave; it renders from two waves before.
+  const B_WAVE = 5, B_AHEAD = 2;
   // Kit lanes per style, sixteen steps a bar: K a felt kick, S a brush swish, C a soft clap, h a brush tap, W a wood knock.
   // The last bar ends on a fill of toms walking down the level's own home chord. Kicks, knocks and toms are tuned to
   // the level's home note, so the kit never fights the key.
@@ -1341,62 +1359,144 @@
   // bright D major, the roots an earthy E minor, the grotto a drippy F-sharp dorian, the crystal caves a glassy B-flat
   // lydian of FM bells and glass, the lake a warm A-flat major, the fossil beds C minor, the ember hollows a driving
   // F mixolydian of plucks and toms, the geode mine a dark D-sharp phrygian, the briars A-flat dorian, and the core an
-  // epic B-flat minor in pads and arps. Every level sits on its own scale; only the core's later lift borrows one.
-  // chords: one per bar, or two for a bar that changes halfway. lead: [instrument, optional octave double].
+  // epic B-flat minor in pads and arps that lifts into B-flat major for its B section. Every level sits on its own scale.
+  // A section: chords (four bars, one per bar or two for a bar that changes halfway), pulse [instrument, style],
+  // lead [instrument, optional octave double], bed instrument, and the rhythm cells its generated phrases use.
+  // A's melody begins with the level's own written tune; B's and the boss's are composed from their chords in code.
   const SOURCE = {
     home: { bpm: 104, swing: 0.1, kit: 'lilt',
-      A: { key: 0, home: 0, chords: [[0, 6], [5, 6], [3, 6], [4]], pulse: ['marimba', 'lilt'], lead: ['bell'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: 0, home: 0, chords: [[0, 6], [5, 6], [3, 6], [4]], pulse: ['marimba', 'lilt'], lead: ['bell'], cells: 'lilt' },
+      B: { key: 0, home: 0, chords: [[3, 6], [4], [2, 6], [5, 6]], pulse: ['marimba', 'skip'], lead: ['pluck', 'glass'], cells: 'skip' },
+      boss: { key: 0, home: 5, chords: [[5], [3], [4], [[2], [4]]], pulse: ['bass', 'march'], kit: 'boss', lead: ['pluck'], cells: 'drive' } },
     meadow: { bpm: 112, swing: 0.06, kit: 'skip',
-      A: { key: 2, home: 0, chords: [[0], [4], [5, 6], [3, 6]], pulse: ['marimba', 'skip'], lead: ['bell', 'glass'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: 2, home: 0, chords: [[0], [4], [5, 6], [3, 6]], pulse: ['marimba', 'skip'], lead: ['bell', 'glass'], cells: 'skip' },
+      B: { key: 2, home: 0, chords: [[3], [4], [2, 6], [5]], pulse: ['marimba', 'bounce'], lead: ['pluck', 'bell'], cells: 'lilt' },
+      boss: { key: 2, home: 5, chords: [[5], [3], [0], [4]], pulse: ['bass', 'march'], kit: 'boss', lead: ['pluck', 'glass'], cells: 'drive' } },
     roots: { bpm: 104, swing: 0.08, kit: 'woody',
-      A: { key: -5, home: 5, chords: [[5], [3], [0], [4]], pulse: ['bass', 'walk'], lead: ['harp'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: -5, home: 5, chords: [[5], [3], [0], [4]], pulse: ['bass', 'walk'], lead: ['harp'], cells: 'lilt' },
+      B: { key: -5, home: 5, chords: [[1, 6], [4], [5], [[3], [4]]], pulse: ['marimba', 'lilt'], lead: ['pan'], cells: 'skip' },
+      boss: { key: -5, home: 5, chords: [[5], [4], [3], [4]], pulse: ['bass', 'march'], kit: 'boss', lead: ['harp'], cells: 'drive' } },
     grotto: { bpm: 108, swing: 0.12, kit: 'bounce',
-      A: { key: 4, home: 1, chords: [[1, 6], [4], [2, 6], [5, 6]], pulse: ['marimba', 'bounce'], lead: ['drop', 'glass'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: 4, home: 1, chords: [[1, 6], [4], [2, 6], [5, 6]], pulse: ['marimba', 'bounce'], lead: ['drop', 'glass'], cells: 'skip' },
+      B: { key: 4, home: 1, chords: [[1, 6], [4, 5], [1, 6], [[3, 6], [4]]], pulse: ['marimba', 'ripple'], lead: ['fmbell'], cells: 'sparkle' },
+      boss: { key: 4, home: 1, chords: [[1], [2], [3], [4]], pulse: ['bass', 'march'], kit: 'boss', lead: ['drop', 'glass'], cells: 'drive' } },
     crystal: { bpm: 110, swing: 0, kit: 'glint',
-      A: { key: 5, home: 3, chords: [[3, 6], [4, 5], [2, 6], [5, 6]], pulse: ['glass', 'glint'], lead: ['fmbell', 'glass'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: 5, home: 3, chords: [[3, 6], [4, 5], [2, 6], [5, 6]], pulse: ['glass', 'glint'], lead: ['fmbell', 'glass'], cells: 'sparkle' },
+      B: { key: 5, home: 3, chords: [[3, 6], [4], [3, 6], [0, 6]], pulse: ['fmbell', 'ripple'], lead: ['glass', 'fmbell'], cells: 'float' },
+      boss: { key: 5, home: 1, chords: [[1, 6], [3, 6], [4], [2, 6]], pulse: ['bass', 'march'], kit: 'boss', lead: ['fmbell'], cells: 'drive' } },
     lake: { bpm: 104, swing: 0.14, kit: 'lilt',
-      A: { key: -4, home: 0, chords: [[0, 6], [3, 6], [5, 6], [4, 5]], pulse: ['bass', 'float'], lead: ['harp'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: -4, home: 0, chords: [[0, 6], [3, 6], [5, 6], [4, 5]], pulse: ['bass', 'float'], lead: ['harp'], cells: 'float' },
+      B: { key: -4, home: 0, chords: [[3, 6], [0], [1, 6], [4]], pulse: ['marimba', 'lilt'], lead: ['pan', 'glass'], cells: 'lilt' },
+      boss: { key: -4, home: 5, chords: [[5, 6], [1, 6], [4], [0]], pulse: ['bass', 'march'], kit: 'boss', lead: ['harp'], cells: 'drive' } },
     fossil: { bpm: 106, swing: 0.08, kit: 'bounce',
-      A: { key: 3, home: 5, chords: [[5, 6], [1, 6], [3, 6], [2, 6]], pulse: ['bass', 'stride'], lead: ['harp'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: 3, home: 5, chords: [[5, 6], [1, 6], [3, 6], [2, 6]], pulse: ['bass', 'stride'], lead: ['harp'], cells: 'float' },
+      B: { key: 3, home: 5, chords: [[3, 6], [4], [5], [[2], [4]]], pulse: ['marimba', 'skip'], lead: ['bell'], cells: 'skip' },
+      boss: { key: 3, home: 5, chords: [[5], [2], [3], [4]], pulse: ['bass', 'march'], kit: 'boss', lead: ['harp'], cells: 'drive' } },
     ember: { bpm: 124, swing: 0.04, kit: 'drive',
-      A: { key: -2, home: 4, chords: [[5], [4], [3, 6], [4]], pulse: ['bass', 'eights'], lead: ['pluck'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: -2, home: 4, chords: [[5], [4], [3, 6], [4]], pulse: ['bass', 'eights'], lead: ['pluck'], cells: 'drive' },
+      B: { key: -2, home: 4, chords: [[4], [3], [0], [4]], pulse: ['pluck', 'chop'], lead: ['pluck', 'bell'], cells: 'skip' },
+      boss: { key: -2, home: 5, chords: [[5], [3], [4], [4]], pulse: ['sub', 'march'], kit: 'boss', lead: ['pluck'], cells: 'drive' } },
     geode: { bpm: 116, swing: 0, kit: 'glint',
-      A: { key: -1, home: 2, chords: [[2, 6], [3, 6], [4], [5]], pulse: ['marimba', 'ripple'], lead: ['fmbell'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: -1, home: 2, chords: [[2, 6], [3, 6], [4], [5]], pulse: ['marimba', 'ripple'], lead: ['fmbell'], cells: 'sparkle' },
+      B: { key: -1, home: 2, chords: [[2], [3], [2], [[1], [3]]], pulse: ['bass', 'eights'], lead: ['pluck', 'glass'], cells: 'drive' },
+      boss: { key: -1, home: 2, chords: [[2], [3], [4], [3]], pulse: ['sub', 'march'], kit: 'boss', lead: ['fmbell'], cells: 'drive' } },
     briar: { bpm: 120, swing: 0.04, kit: 'drive',
-      A: { key: -6, home: 1, chords: [[1], [5], [4], [2, 6]], pulse: ['bass', 'eights'], lead: ['harp'] },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } },
+      A: { key: -6, home: 1, chords: [[1], [5], [4], [2, 6]], pulse: ['bass', 'eights'], lead: ['harp'], cells: 'skip' },
+      B: { key: -6, home: 1, chords: [[1, 6], [4], [1, 6], [0]], pulse: ['marimba', 'skip'], lead: ['pluck'], cells: 'drive' },
+      boss: { key: -6, home: 1, chords: [[1], [3], [0], [4]], pulse: ['sub', 'march'], kit: 'boss', lead: ['harp', 'glass'], cells: 'drive' } },
     core: { bpm: 128, swing: 0, kit: 'drive',
-      A: { key: 1, home: 5, chords: [[3], [4], [5], [[2], [4]]], pulse: ['pluck', 'arp'], lead: ['bell', 'glass'], bed: 'sawpad' },
-      boss: { pulse: ['bass', 'march'], kit: 'boss' } }
+      A: { key: 1, home: 5, chords: [[3], [4], [5], [[2], [4]]], pulse: ['pluck', 'arp'], lead: ['bell', 'glass'], bed: 'sawpad', cells: 'drive' },
+      B: { key: -2, home: 0, chords: [[0], [4], [5], [3]], pulse: ['pluck', 'arp'], lead: ['bell', 'glass'], bed: 'sawpad', cells: 'float' },
+      boss: { key: 1, home: 5, chords: [[5], [3], [0], [4]], pulse: ['sub', 'march'], kit: 'boss', lead: ['pluck', 'glass'], bed: 'sawpad', cells: 'drive' } }
   };
+  // The fever groove's chords for each home step (Super Bloom's own four bars): a bright pop walk in major, the
+  // signature move of each mode elsewhere.
+  const FEVER_WALK = { 0: [[0], [4], [5], [3]], 1: [[1], [4], [1], [[3], [4]]], 2: [[2], [3], [2], [[1], [3]]], 3: [[3], [4], [3], [0]], 4: [[4], [3], [0], [4]], 5: [[5], [3], [0], [4]] };
+  // Rhythm cells for composed phrases, [beat in the bar, beats long]: the motif, its answer, a variant, and the half
+  // cadence that closes the first four bars. Bar eight always lands on the home note for two beats.
+  const CELLS = {
+    lilt: [[[0, 1.5], [1.5, 0.5], [2, 1], [3, 1]], [[0, 1], [1, 0.5], [1.5, 0.5], [2, 2]], [[0, 0.5], [0.5, 0.5], [1, 1], [2, 1.5], [3.5, 0.5]], [[0, 1], [1, 1], [2, 2]]],
+    skip: [[[0, 0.75], [0.75, 0.25], [1, 0.5], [1.5, 0.5], [2, 1], [3, 1]], [[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 1.5], [3.5, 0.5]], [[0, 1], [1, 0.75], [1.75, 0.25], [2, 1], [3, 1]], [[0, 0.5], [0.5, 0.5], [1, 1], [2, 2]]],
+    drive: [[[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 0.5], [2.5, 0.5], [3, 1]], [[0, 1], [1, 0.5], [1.5, 0.5], [2, 0.5], [2.5, 1.5]], [[0, 0.5], [0.5, 1], [1.5, 0.5], [2, 0.5], [2.5, 0.5], [3, 1]], [[0, 0.5], [0.5, 0.5], [1, 1], [2, 2]]],
+    float: [[[0, 2], [2, 1], [3, 1]], [[0, 1.5], [1.5, 0.5], [2, 2]], [[0, 1], [1, 1], [2, 1], [3, 1]], [[0, 3], [3, 1]]],
+    sparkle: [[[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 1], [3, 0.5], [3.5, 0.5]], [[0, 0.25], [0.25, 0.25], [0.5, 0.5], [1, 1], [2, 1], [3, 1]], [[0, 0.5], [0.5, 0.5], [1, 1], [2, 0.5], [2.5, 0.5], [3, 1]], [[0, 0.5], [0.5, 0.5], [1, 1], [2, 2]]]
+  };
+  const CADENCE = [[0, 1], [1, 1], [2, 2]];
   const semis = n => 12 * Math.floor(n / 7) + MAJOR[((n % 7) + 7) % 7];
   function barsOf(chords) {
     return chords.map((entry, bar) => Array.isArray(entry[0])
       ? entry.map((part, i) => ({ at: bar * 4 + i * (4 / entry.length), chord: chord(part) }))
       : [{ at: bar * 4, chord: chord(entry) }]);
   }
-  const GROOVES = {};
-  for (const name of Object.keys(SOURCE)) {
-    const own = SOURCE[name], a = own.A;
-    // bars[b] = [{ at (beat), chord }]; tonic = the home note in semitones above C (any octave).
-    GROOVES[name] = { name, bpm: own.bpm, swing: own.swing, kit: own.kit, key: a.key, home: a.home, tonic: a.key + MAJOR[a.home],
-      pulse: a.pulse, lead: a.lead, bed: a.bed || 'pad', boss: own.boss, bars: barsOf(a.chords), tune: TUNES[name] };
-  }
-  function chordAt(groove, beat) {
-    const bar = groove.bars[Math.floor(clamp(beat, 0, BEATS - 1e-9) / 4)];
+  function chordAt(spec, beat) {
+    const b = ((beat % HARMONY) + HARMONY) % HARMONY, bar = spec.bars[Math.floor(clamp(b, 0, HARMONY - 1e-9) / 4)];
     let found = bar[0].chord;
-    for (const part of bar) if (part.at <= beat + 1e-9) found = part.chord;
+    for (const part of bar) if (part.at <= b + 1e-9) found = part.chord;
     return found;
   }
+  function seeded(seed) { let s = seed >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+  function hashName(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h >>> 0; }
+  // Composes the bars of an eight-bar melody that are not given: [beat, scale step, beats long, velocity] notes.
+  // Strong notes take a chord tone near the last note and the bar's place in the phrase's arc (up through bar six,
+  // highest in bar seven, home in bar eight); weak notes step toward it. Bars five and six repeat one and two, so
+  // every section has a hook it says twice. The phrase ends on the home note, the step that names the mode.
+  const LEAD_LOW = 4, LEAD_HIGH = 13, ARC = [0.35, 0.55, 0.45, 0.4, 0.35, 0.55, 0.85, 0.3];
+  function melody(spec, seed, given) {
+    const random = seeded(seed), cells = CELLS[spec.cells] || CELLS.lilt, notes = given ? given.slice() : [];
+    let cur = given && given.length ? given[given.length - 1][1] : place(spec.home, LEAD_LOW + 1), last = null;
+    const span = LEAD_HIGH - LEAD_LOW;
+    const tonesOf = c => new Set(c.tones.map(n => ((n % 7) + 7) % 7));
+    const nearest = (want, set) => { let best = null; for (let x = LEAD_LOW; x <= LEAD_HIGH; x++) if (set.has(((x % 7) + 7) % 7) && (best === null || Math.abs(x - want) < Math.abs(best - want))) best = x; return best; };
+    const bars = given ? [6, 7] : [0, 1, 2, 3, 6, 7];
+    const echo = () => { for (const n of notes.filter(n => n[0] < 8)) notes.push([n[0] + 16, n[1], n[2], n[3]]); };
+    if (given) echo();
+    for (const bar of bars) {
+      if (bar === 6) cur = notes.filter(n => n[0] < 24).sort((a, b) => a[0] - b[0]).pop()[1];
+      const cell = bar === 7 ? CADENCE : cells[[0, 1, 2, 3, 0, 1, 2][bar]], aim = LEAD_LOW + ARC[bar] * span;
+      cell.forEach(([b, d], index) => {
+        const t = bar * 4 + b, c = chordAt(spec, t), strong = Number.isInteger(b) && (b % 2 === 0 || d >= 1);
+        let s;
+        if (bar === 7 && index === cell.length - 1) s = nearest(cur, new Set([spec.home]));
+        else if (strong) {
+          let best = null, score = Infinity;
+          for (let x = LEAD_LOW; x <= LEAD_HIGH; x++) {
+            if (!tonesOf(c).has(((x % 7) + 7) % 7)) continue;
+            const leap = Math.abs(x - cur), value = (leap === 0 ? (x === last ? 6 : 2.5) : leap <= 2 ? 0 : leap <= 4 ? 0.7 * (leap - 2) : 2 * leap) + Math.abs(x - aim) * 0.5 + random() * 1.4;
+            if (value < score) { score = value; best = x; }
+          }
+          s = best;
+        } else {
+          const dir = aim > cur + 0.5 ? 1 : aim < cur - 0.5 ? -1 : (random() < 0.5 ? -1 : 1);
+          s = cur + dir; if (s > LEAD_HIGH || s < LEAD_LOW) s = cur - dir;
+        }
+        notes.push([t, s, d, b === 0 ? 1 : strong ? 0.88 : 0.72]); last = cur; cur = s;
+      });
+      if (!given && bar === 1) echo();
+    }
+    return notes.sort((a, b) => a[0] - b[0]);
+  }
+  const GROOVES = {};
+  for (const name of Object.keys(SOURCE)) {
+    const own = SOURCE[name], sections = {};
+    for (const label of ['A', 'B', 'boss']) {
+      const s = own[label], tonic = s.key + MAJOR[s.home];
+      // bars[b] = [{ at (beat), chord }]; tonic = the home note in semitones above C (any octave).
+      const spec = { ...s, label, tonic, bars: barsOf(s.chords), kit: s.kit || own.kit, bed: s.bed || 'pad', fever: barsOf(FEVER_WALK[s.home]) };
+      spec.tune = melody(spec, hashName(name + label), label === 'A' ? TUNES[name] : null);
+      sections[label] = spec;
+    }
+    // beat: seconds a beat, a whole number of grid steps.
+    GROOVES[name] = { name, bpm: own.bpm, swing: own.swing, beat: Math.round(60 / own.bpm * BEAT_GRID) / BEAT_GRID, sections };
+  }
+  // Which rendered loop a layer of a section plays: the bed, pulse and lead are the section's own; the kit is shared by
+  // A and B; the fever groove by sections in the same key and mode; the danger drums by sections on the same home note.
+  function stemTag(spec, layer) {
+    if (layer === 'kit') return (spec.label === 'boss' ? 'boss' : 'AB') + spec.key + '.' + spec.home;
+    if (layer === 'fever') return 'F' + spec.key + '.' + spec.home;
+    if (layer === 'danger') return 'D' + ((spec.tonic % 12) + 12) % 12;
+    return spec.label;
+  }
+  const keyOf = (name, section, layer) => name + '/' + stemTag(GROOVES[name].sections[section], layer) + ':' + layer;
   // Chord tones from a root placed in the octave starting at `low`, rising: root, third, fifth (seventh), octave...
   function arpeggio(current, low, count) {
     const root = place(current.degree, low), shape = current.tones.map(n => n - current.degree).sort((a, b) => a - b), out = [];
@@ -1404,31 +1504,32 @@
     return out;
   }
   // The home note in the octave from C2 up (65-123 Hz), in semitones above middle C, for kicks, toms and drones.
-  const homeLow = g => ((g.tonic % 12) + 12) % 12 - 24;
-  function seeded(seed) { let s = seed >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
-  function hashName(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h >>> 0; }
-  // The notes of one layer: { t (beats), p (semitones above middle C, already in the level's key), d (beats), v, i (instrument) }.
-  function score(name, layer) {
-    const g = GROOVES[name], notes = [], random = seeded(hashName(name + layer)), key = g.key, low = homeLow(g);
+  const homeLow = spec => ((spec.tonic % 12) + 12) % 12 - 24;
+  // The notes of one layer of one section: { t (beats), p (semitones above middle C, already in the key), d (beats),
+  // v, i (instrument), pan (for stereo loops) }.
+  function score(name, section, layer) {
+    const groove = GROOVES[name], g = groove.sections[section], notes = [], random = seeded(hashName(name + keyOf(name, section, layer))), key = g.key, low = homeLow(g);
+    const beats = STEMS[layer].beats;
     // Swing delays the off-beat eighths (and half as much the off sixteenths); a few laid-back milliseconds humanize.
-    const swing = t => { const frac = t % 1; return t + (Math.abs(frac - 0.5) < 1e-6 ? g.swing : Math.abs(frac - 0.25) < 1e-6 || Math.abs(frac - 0.75) < 1e-6 ? g.swing / 2 : 0); };
-    const push = (t, p, d, v, i, human) => { while (p < -27) p += 12; notes.push({ t: swing(t) + (human ? random() * 0.012 : 0), p, d, v: v * (human ? 0.92 + random() * 0.08 : 1), i }); };
+    const swing = t => { const frac = t % 1; return t + (Math.abs(frac - 0.5) < 1e-6 ? groove.swing : Math.abs(frac - 0.25) < 1e-6 || Math.abs(frac - 0.75) < 1e-6 ? groove.swing / 2 : 0); };
+    const push = (t, p, d, v, i, human, pan = 0) => { while (p < -27) p += 12; notes.push({ t: swing(t) + (human ? random() * 0.012 : 0), p, d, v: v * (human ? 0.92 + random() * 0.08 : 1), i, pan }); };
     // add: a scale step in the C-major writing, moved into the key; raw: semitones from the home note's low octave.
-    const add = (t, s, d, v, i, human = true) => push(t, semis(s) + key, d, v, i, human);
+    const add = (t, s, d, v, i, human = true, pan = 0) => push(t, semis(s) + key, d, v, i, human, pan);
     const raw = (t, p, d, v, i, human = true) => push(t, low + p, d, v, i, human);
+    const bars = beats / 4;
     if (layer === 'bed') {
       for (const bar of g.bars) bar.forEach((part, index) => {
         const length = (index + 1 < bar.length ? bar[index + 1].at : bar[0].at + 4) - part.at, c = part.chord;
         add(part.at, place(c.degree, -10), length, 1, 'root', false);
         const upper = c.tones.length > 3 ? c.tones.slice(1) : [c.tones[1], c.tones[2], c.degree + 7];
-        for (const tone of upper) add(part.at, place(tone, 1), length, 1, g.bed, false);
+        upper.forEach((tone, k) => add(part.at, place(tone, 1), length, 1, g.bed, false, [-0.5, 0.5, 0][k % 3]));
       });
-    } else if (layer === 'pulse' || layer === 'bossPulse') {
-      const [instrument, kind] = layer === 'bossPulse' ? g.boss.pulse : g.pulse, style = PULSES[kind];
-      for (let bar = 0; bar < 4; bar++) {
+    } else if (layer === 'pulse') {
+      const [instrument, kind] = g.pulse, style = PULSES[kind];
+      for (let bar = 0; bar < bars; bar++) {
         if (style.bass) for (const [beat, tone, length, velocity] of style.bass) {
-          const t = bar * 4 + beat, c = chordAt(g, t), root = place(c.degree, -12);
-          add(t, root + [0, 2, 4, 7][tone], length, velocity, instrument);
+          const t = bar * 4 + beat, c = chordAt(g, t), base = place(c.degree, -12);
+          add(t, base + [0, 2, 4, 7][tone], length, velocity, instrument);
         } else style.slots.forEach((slot, index) => {
           if (slot === null) return;
           const t = bar * 4 + index / style.per, c = chordAt(g, t), tones = arpeggio(c, -1, 6);
@@ -1436,11 +1537,11 @@
           add(t, tones[slot], 1 / style.per, accent, instrument);
         });
       }
-    } else if (layer === 'kit' || layer === 'bossKit') {
-      const style = KITS[layer === 'bossKit' ? g.boss.kit : g.kit];
-      for (let bar = 0; bar < 4; bar++) for (let sixteenth = 0; sixteenth < 16; sixteenth++) {
+    } else if (layer === 'kit') {
+      const style = KITS[g.kit];
+      for (let bar = 0; bar < bars; bar++) for (let sixteenth = 0; sixteenth < 16; sixteenth++) {
         const t = bar * 4 + sixteenth / 4, accent = sixteenth % 4 === 0 ? 1 : sixteenth % 2 === 0 ? 0.72 : 0.45;
-        if (bar === 3 && sixteenth >= 12) {
+        if (bar === bars - 1 && sixteenth >= 12) {
           // The fill: four toms down the home chord (octave, fifth, third, home) into the top of the loop.
           const tones = arpeggio(chord([g.home]), -10, 4);
           add(t, tones[3 - (sixteenth - 12)], 0.25, 0.9 - (sixteenth - 12) * 0.06, 'tom');
@@ -1460,13 +1561,20 @@
         if (double && semis(s + 7) + key < 26) add(t, s + 7, d, v * 0.32, double);
       }
     } else if (layer === 'fever') {
-      const order = [0, 1, 2, 3, 2, 1];
-      for (let k = 0; k < BEATS * 4; k++) {
-        const t = k / 4, c = chordAt(g, t), tones = arpeggio(c, 5, 4);
-        add(t, tones[order[k % order.length]], 0.25, (k % 4 === 0 ? 1 : 0.6) * (0.75 + 0.25 * ((k % 16) / 16)), 'glass');
+      // Super Bloom's own groove, on its own four bars: pumping octave bass, chord stabs on the off-beats swapping
+      // sides, and a glass sparkle running up and down the chord in sixteenths.
+      const walk = { bars: g.fever }, order = [0, 1, 2, 3, 2, 1];
+      for (let k = 0; k < beats * 2; k++) {
+        const t = k / 2, c = chordAt(walk, t), base = place(c.degree, -12);
+        add(t, base + (k % 2 ? 7 : 0), 0.45, k % 2 ? 0.7 : 1, 'bass');
+        if (k % 2) arpeggio(c, 2, 3).forEach(s => add(t, s, 0.4, 0.75, 'pluck', true, (k % 4 === 1 ? -0.55 : 0.55)));
+      }
+      for (let k = 0; k < beats * 4; k++) {
+        const t = k / 4, c = chordAt(walk, t), tones = arpeggio(c, 5, 4);
+        add(t, tones[order[k % order.length]], 0.25, (k % 4 === 0 ? 1 : 0.6) * (0.75 + 0.25 * ((k % 16) / 16)), 'glass', true, k % 2 ? 0.6 : -0.6);
       }
     } else if (layer === 'danger') {
-      for (let bar = 0; bar < 4; bar++) {
+      for (let bar = 0; bar < bars; bar++) {
         for (const [beat, up, velocity] of TOMS) raw(bar * 4 + beat, 12 + up, 0.5, velocity, 'tom');
         raw(bar * 4, 12, 4, 1, 'drone', false); raw(bar * 4, 19, 4, 0.8, 'drone', false);
       }
@@ -1479,20 +1587,20 @@
   // Lays out one layer's notes in an offline context as a list of small jobs, so the graph can be built a slice at a
   // time between frames instead of in one long task. Every pitched note is an envelope fed directly by its
   // fundamental (and, for some instruments, overtones through their own decaying gains).
-  function compose(ox, name, layer, beat) {
+  function compose(ox, name, section, layer, beat) {
     const out = ox.createGain(); out.gain.value = 1;
     // The bed and the low layers are warmed by a gentle lowpass; the rest go straight out.
-    const g = GROOVES[name], low = ['bass', 'sub'].includes(g.pulse[0]);
-    const warmth = { bed: 1500, pulse: low ? 1100 : 0, bossPulse: 1100, danger: 1000 }[layer];
+    const g = GROOVES[name].sections[section], low = ['bass', 'sub'].includes(g.pulse[0]);
+    const warmth = { bed: 1500, pulse: low ? 1100 : 0, danger: 1000 }[layer];
     if (warmth) { const filter = ox.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = warmth; filter.Q.value = 0.5; out.connect(filter); filter.connect(ox.destination); }
     else out.connect(ox.destination);
     const waves = periodicWaves(ox), lanes = {}, jobs = [];
-    for (const n of score(name, layer)) {
+    for (const n of score(name, section, layer)) {
       const t = n.t * beat, d = n.d * beat, v = n.v * VOICE_LEVEL[n.i], f = hz(n.p);
       if (n.i === 'tap' || n.i === 'swish' || n.i === 'clap') { (lanes[n.i] = lanes[n.i] || []).push({ t, v }); continue; }
       jobs.push(() => INSTRUMENTS[n.i](ox, out, waves, t, f, d, v));
     }
-    for (const kind of Object.keys(lanes)) jobs.push(() => brushes(ox, out, kind, lanes[kind], BEATS * beat + MUSIC_TAIL));
+    for (const kind of Object.keys(lanes)) jobs.push(() => brushes(ox, out, kind, lanes[kind], STEMS[layer].beats * beat + MUSIC_TAIL));
     return jobs;
   }
   // Graph building runs in slices of about two milliseconds, each in its own task, so a level start never drops
@@ -1684,20 +1792,20 @@
     });
     source.start(0); source.stop(total);
   }
-  // Renders one layer: sixteen beats plus a tail, with the tail folded back onto the start so notes that ring
-  // across the loop point carry on seamlessly. Resolves to an AudioBuffer exactly one loop long.
-  function render(name, layer) {
+  // Renders one layer of one section: its beats plus a tail, with the tail folded back onto the start so notes that
+  // ring across the loop point carry on seamlessly. Resolves to an AudioBuffer exactly one loop long.
+  function render(name, section, layer) {
     const Offline = root.OfflineAudioContext || root.webkitOfflineAudioContext;
     if (!Offline || !context) return Promise.resolve(null);
-    const beat = 60 / GROOVES[name].bpm;
+    const beat = GROOVES[name].beat, stem = STEMS[layer], beats = stem.beats;
     let ox = null, rate = 0;
-    for (const candidate of [MUSIC_RATE, 22050, 44100]) {
-      try { ox = new Offline(1, Math.ceil((BEATS * beat + MUSIC_TAIL) * candidate), candidate); rate = candidate; break; } catch (_) { ox = null; }
+    for (const candidate of [stem.rate, 24000, 16000, 32000, 48000, 22050, 44100]) {
+      try { ox = new Offline(stem.channels, Math.ceil((beats * beat + MUSIC_TAIL) * candidate), candidate); rate = candidate; break; } catch (_) { ox = null; }
     }
     if (!ox) return Promise.resolve(null);
-    const length = Math.round(BEATS * beat * rate), owner = context;
+    const length = Math.round(beats * beat * rate), owner = context;
     let jobs;
-    try { jobs = compose(ox, name, layer, beat); } catch (error) { return Promise.reject(error); }
+    try { jobs = compose(ox, name, section, layer, beat); } catch (error) { return Promise.reject(error); }
     return new Promise((resolve, reject) => {
       let settled = false, next = 0;
       const done = buffer => { if (!settled) { settled = true; resolve(buffer); } };
@@ -1717,11 +1825,13 @@
       build();
     }).then(rendered => {
       if (!rendered || context !== owner) return null;
-      const data = rendered.getChannelData(0);
-      for (let i = length; i < data.length; i++) data[i - length] += data[i];
-      const buffer = context.createBuffer(1, length, rendered.sampleRate);
-      if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(data.subarray(0, length), 0);
-      else buffer.getChannelData(0).set(data.subarray(0, length));
+      const channels = rendered.numberOfChannels || 1, buffer = context.createBuffer(channels, length, rendered.sampleRate);
+      for (let channel = 0; channel < channels; channel++) {
+        const data = rendered.getChannelData(channel);
+        for (let i = length; i < data.length; i++) data[i - length] += data[i];
+        if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(data.subarray(0, length), channel);
+        else buffer.getChannelData(channel).set(data.subarray(0, length));
+      }
       return buffer;
     });
   }
@@ -1773,12 +1883,14 @@
     level.connect(filter); filter.connect(bus); bus.connect(master);
     return mixer;
   }
-  const keyOf = (name, layer) => name + ':' + layer;
   function touch(key) { const entry = cache.get(key); if (entry) { cache.delete(key); cache.set(key, entry); } return entry; }
-  // Only the playing groove's loops are protected; a groove fading out keeps its buffers through its sources
-  // for those last moments, so the cache can already let them go.
+  // The loops the playing section uses (and the section it hands over from, until it has), and the loops a pending
+  // change of section is waiting for, are never evicted.
+  let pendingKeys = new Set();
   function inUse(key) {
-    return Boolean(band) && key.startsWith(band.name + ':') && Boolean(band.layers[key.slice(band.name.length + 1)]);
+    if (pendingKeys.has(key)) return true;
+    for (const playing of [band, band && band.prev]) if (playing && !playing.gone) for (const layer of Object.values(playing.layers)) if (layer.key === key) return true;
+    return false;
   }
   function store(key, buffer) {
     const old = cache.get(key); if (old) { cacheBytes -= old.bytes; cache.delete(key); }
@@ -1795,12 +1907,12 @@
     }
   }
   // Renders run one at a time, most wanted first: the bed, then the layers that are on, then the rest.
-  function want(name, layer, priority) {
-    const key = keyOf(name, layer);
+  function want(name, section, layer, priority) {
+    const key = keyOf(name, section, layer);
     if (cache.has(key) || failed.has(key) || renderingKey === key) return;
     const queued = queue.find(job => job.key === key);
     if (queued) { queued.priority = Math.min(queued.priority, priority); }
-    else queue.push({ key, name, layer, priority, order: queue.length });
+    else queue.push({ key, name, section, layer, priority, order: queue.length });
     queue.sort((a, b) => a.priority - b.priority || a.order - b.order);
     pump();
   }
@@ -1813,7 +1925,7 @@
     const run = () => {
       if (context !== owner) return;
       let promise;
-      try { promise = render(job.name, job.layer); } catch (_) { promise = Promise.resolve(null); }
+      try { promise = render(job.name, job.section, job.layer); } catch (_) { promise = Promise.resolve(null); }
       Promise.resolve(promise).then(buffer => {
         if (context !== owner) return;
         renderingKey = null;
@@ -1827,23 +1939,27 @@
     };
     if (!later(run)) run();
   }
-  function nextBeat(playing, time) {
+  // The next point on the playing section's grid of `beats` (1 a beat, 4 a bar, 16 the chord loop) at or after `time`.
+  function nextBeat(playing, time, beats = 1) {
     if (playing.origin === null) return time;
-    return playing.origin + Math.ceil((time - playing.origin) / playing.beat - 1e-6) * playing.beat;
+    const step = playing.beat * beats;
+    return playing.origin + Math.max(0, Math.ceil((time - playing.origin) / step - 1e-6)) * step;
   }
-  // Starts each rendered layer of the playing groove, phase-locked to the groove's origin. The bed comes first.
+  // A layer's loop length on the clock right now (the Super Bloom lift plays every loop faster).
+  const spanOf = (playing, layer) => STEMS[layer].beats * playing.beat;
+  // Starts each rendered layer of the playing section, phase-locked to the section's origin. The bed comes first.
   function attachReady(playing) {
     if (!context || context.state !== 'running' || !mixer) return;
     for (const layer of LAYERS) {
       if (playing.layers[layer] || (playing.origin === null && layer !== 'bed')) continue;
-      const entry = touch(keyOf(playing.name, layer));
+      const key = keyOf(playing.name, playing.section, layer), entry = touch(key);
       if (!entry) continue;
       const now = context.currentTime, buffer = entry.buffer;
       if (playing.origin === null) {
-        playing.origin = now + 0.05; playing.span = buffer.duration / playing.rate; playing.beat = playing.span / BEATS;
+        playing.origin = now + 0.05;
         laneHold(playing.lane, now); laneSet(playing.lane, playing.origin, 0); laneRamp(playing.lane, playing.origin + 0.9, 1);
       }
-      const when = layer === 'bed' && now < playing.origin ? playing.origin : nextBeat(playing, now + 0.03);
+      const when = layer === 'bed' && now < playing.origin ? playing.origin : Math.max(playing.origin, nextBeat(playing, now + 0.03));
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer; source.loop = true;
       if (playing.rate !== 1 && source.playbackRate) setParam(source.playbackRate, playing.rate);
@@ -1853,13 +1969,14 @@
         const panner = context.createStereoPanner(); panner.pan.value = PLACE[layer]; gain.connect(panner); panner.connect(playing.gain); nodes.push(panner);
       } else gain.connect(playing.gain);
       const track = lane(gain.gain, 0);
-      playing.layers[layer] = { source, gain, track, nodes, level: 0 };
+      playing.layers[layer] = { source, gain, track, nodes, level: 0, key };
       playing.live++;
       source.onended = () => {
         for (const node of nodes) { try { node.disconnect(); } catch (_) {} }
         if (--playing.live <= 0 && playing.gone) finish(playing);
       };
-      source.start(when, (((when - playing.origin) % playing.span + playing.span) % playing.span) * playing.rate);
+      const span = spanOf(playing, layer);
+      source.start(when, (((when - playing.origin) % span + span) % span) * playing.rate);
       setLayer(playing, layer, playing.targets[layer] || 0, when);
     }
   }
@@ -1871,61 +1988,85 @@
     laneHold(live.track, now); laneSet(live.track, when, laneValue(live.track, now)); laneRamp(live.track, when + 0.12, value);
     live.level = value;
   }
-  function newBand(name) {
-    const gain = context.createGain();
+  function newBand(name, section) {
+    const gain = context.createGain(), spec = GROOVES[name].sections[section];
     gain.connect(mixer.input);
-    return { name, origin: null, span: 0, beat: 60 / GROOVES[name].bpm, rate: 1, rateAt: 0, gain, lane: lane(gain.gain, 0), layers: {}, targets: {}, wanted: {}, live: 0, gone: false };
+    return { name, section, key: spec.key, origin: null, beat: GROOVES[name].beat, rate: 1, rateAt: 0, gain, lane: lane(gain.gain, 0),
+      layers: {}, targets: {}, wanted: {}, live: 0, gone: false, prev: null };
   }
-  // Fades a groove out and lets its sources go; its last source to end disconnects the groove.
-  function leave(playing, seconds) {
+  // Fades a section out and lets its sources go; its last source to end disconnects it.
+  function leave(playing, seconds, at) {
     if (!playing || !context || playing.gone) return;
-    const now = context.currentTime, end = now + Math.max(0.02, seconds);
+    const now = context.currentTime, start = Math.max(now, at || now), end = start + Math.max(0.02, seconds);
     playing.gone = true;
-    laneHold(playing.lane, now); laneRamp(playing.lane, end, 0);
+    laneHold(playing.lane, now); if (start > now) laneSet(playing.lane, start, laneValue(playing.lane, now)); laneRamp(playing.lane, end, 0);
     leaving.add(playing);
     for (const layer of Object.values(playing.layers)) { try { layer.source.stop(end + 0.05); } catch (_) {} }
     if (!playing.live) finish(playing);
   }
   function finish(playing) { leaving.delete(playing); try { playing.gain.disconnect(); } catch (_) {} evict(); }
+  // Hands the music from the playing section to another on a downbeat: the next bar for a guardian, the end of the
+  // four-bar chord loop otherwise (where the kit's own fill leads in). The new section starts from its top, already
+  // at the levels the layers had, and the old one fades over 120 ms from that moment, so nothing clicks.
+  const HANDOFF = 0.12;
+  function handOff(from, section) {
+    const now = context.currentTime, at = nextBeat(from, now + 0.08, section === 'boss' ? 4 : HARMONY);
+    const next = newBand(from.name, section);
+    next.origin = at; next.rate = from.rate; next.rateAt = at; next.beat = from.beat; next.prev = from; next.targets = { ...from.targets }; next.wanted = { ...from.wanted };
+    laneHold(next.lane, now); laneSet(next.lane, at, 1);
+    leave(from, HANDOFF, at);
+    band = next;
+    attachReady(next);
+    return next;
+  }
   // The engine threw (an odd browser): the music goes quiet for the session, so play and the cues never stall on it.
-  // The playing groove fades out, or failing that is cut from the mix, so no loop is left running.
+  // The playing section fades out, or failing that is cut from the mix, so no loop is left running.
   function giveUp() {
     const playing = band;
     broken = true; queue.length = 0; band = null;
     try { leave(playing, 0.1); } catch (_) { try { playing.gain.disconnect(); } catch (__) {} }
   }
   function stopMusic(seconds = 0.4) {
-    queue.length = 0; stopAmbience(seconds);
+    queue.length = 0; pendingKeys = new Set(); stopAmbience(seconds);
     if (band) { leave(band, seconds); band = null; }
   }
   // Super Bloom lifts the whole band a whole tone (and with it, a touch faster) on the next beat, and lets it back
-  // down when the fever ends. Every playing loop changes rate at the same instant and the groove's clock is re-anchored
-  // there, so the layers stay locked and later layers start in step. Cues that follow the music's chord (the seed
-  // ladder, a chain's last chord) move up with it. A browser whose loops cannot change rate simply stays in key.
+  // down when the fever ends. Every playing loop changes rate at the same instant and the section's clock is
+  // re-anchored there, so the layers stay locked and later layers start in step. Cues follow the lift (see cueRatio).
+  // A browser whose loops cannot change rate simply stays in key.
   const LIFT = Math.pow(2, 2 / 12);
   function liftBand(playing, rate) {
-    if (playing.origin === null || playing.rate === rate) return;
+    if (playing.origin === null || playing.rate === rate || context.currentTime < playing.origin) return;
     const live = Object.values(playing.layers);
     if (!live.length || !live.every(layer => layer.source.playbackRate && typeof layer.source.playbackRate.setValueAtTime === 'function')) return;
-    const at = nextBeat(playing, context.currentTime + 0.03), place = (((at - playing.origin) % playing.span) + playing.span) % playing.span * playing.rate;
-    const base = playing.span * playing.rate;
+    const at = nextBeat(playing, context.currentTime + 0.03), position = (((at - playing.origin) / playing.beat) % CYCLE + CYCLE) % CYCLE;
+    const beat = playing.beat * playing.rate / rate;
     for (const layer of live) { try { layer.source.playbackRate.setValueAtTime(rate, at); } catch (_) {} }
-    playing.rate = rate; playing.rateAt = at; playing.span = base / rate; playing.beat = playing.span / BEATS; playing.origin = at - place / rate;
+    playing.rate = rate; playing.rateAt = at; playing.beat = beat; playing.origin = at - position * beat;
   }
   // How far the band is lifted right now: LIFT while Super Bloom's lift is sounding, otherwise 1.
   function musicShift() {
-    return band && band.rate !== 1 && context && context.currentTime >= band.rateAt && musicOn && enabled ? band.rate : 1;
+    const playing = sounding();
+    return playing && playing.rate !== 1 && context.currentTime >= playing.rateAt && musicOn && enabled ? playing.rate : 1;
   }
-  // The key the cues play in: the level's (set by the music frame, or by a level's intro cue), or the playing band's
-  // own once it sounds, times the Super Bloom lift. With the Music switch off the cues still follow the level's key.
+  // The section the listener hears right now: the playing one, or during a hand-off the one it is taking over from.
+  function sounding() {
+    if (!band || !context) return null;
+    const now = context.currentTime;
+    if (band.origin !== null && now >= band.origin) return band;
+    return band.prev && band.prev.origin !== null && now >= band.prev.origin ? band.prev : null;
+  }
+  // The key the cues play in: the level's (set by the music frame, or by a level's intro cue), or the sounding
+  // section's own, times the Super Bloom lift. With the Music switch off the cues still follow the level's key.
   let keyHint = { groove: null, key: 0 };
   function hintKey(groove, section) {
     const g = GROOVES[groove];
-    keyHint = { groove: g ? groove : null, key: g ? g.key : 0 };
+    keyHint = { groove: g ? groove : null, key: g ? g.sections[section].key : 0 };
   }
   function cueRatio() {
     let key = keyHint.key;
-    if (band && band.origin !== null && band.name === keyHint.groove && musicOn && enabled && context && context.currentTime >= band.origin) key = GROOVES[band.name].key;
+    const playing = sounding();
+    if (playing && playing.name === keyHint.groove && musicOn && enabled) key = playing.key;
     return Math.pow(2, key / 12) * musicShift();
   }
   // Ambience: a quiet bed of each level's own air under its groove, made in code (seeded, so it is the same every
@@ -1988,7 +2129,7 @@
     if (ambience && ambience.name === name) return;
     if (ambience) stopAmbience();
     if (typeof context.createBuffer !== 'function' || typeof context.createBufferSource !== 'function' || !mixer) return;
-    const g = GROOVES[name], data = ambienceData(name, g ? g.key : 0, g ? g.tonic : 0), buffer = context.createBuffer(1, data.length, AMBIENCE_RATE);
+    const g = GROOVES[name] && GROOVES[name].sections.A, data = ambienceData(name, g ? g.key : 0, g ? g.tonic : 0), buffer = context.createBuffer(1, data.length, AMBIENCE_RATE);
     if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(data, 0); else buffer.getChannelData(0).set(data);
     const source = context.createBufferSource(), gain = context.createGain(), now = context.currentTime;
     source.buffer = buffer; source.loop = true; source.ambience = true;
@@ -1998,15 +2139,22 @@
     source.start(now);
     ambience = { name, source, gain };
   }
+  // Super Bloom swaps the band's harmony (bed, pulse, lead) for the fever groove; the kit and danger drums carry on.
+  const HARMONY_LAYERS = ['bed', 'pulse', 'lead'];
   function layersFor(menus, heat, threat, superBloom, boss) {
     const on = { bed: true };
     if (menus) return on;
-    // A boss wave swaps in its own pulse and kit; its driving pulse plays from the start of the showdown.
-    if (boss) { on.bossPulse = true; on.bossKit = heat >= 0.45; } else { on.pulse = heat >= 0.2; on.kit = heat >= 0.45; }
-    on.lead = heat >= 0.7 || superBloom;
-    on.fever = superBloom;
+    // A guardian's section drives its pulse from the start of the showdown.
+    on.pulse = boss || heat >= 0.2; on.kit = heat >= 0.45; on.lead = heat >= 0.7;
     on.danger = threat >= 0.5;
+    if (superBloom) { for (const layer of HARMONY_LAYERS) on[layer] = false; on.fever = true; on.kit = true; }
     return on;
+  }
+  // The section a board wants: the guardian's for a boss wave, B from wave 5, A before that and in the menus.
+  function sectionFor(menus, state) {
+    if (menus) return 'A';
+    if (state.boss) return 'boss';
+    return num(state.wave) >= B_WAVE ? 'B' : 'A';
   }
   // The level and filter follow the screen: menus a little quieter, pause quieter and muffled.
   function setLevel(value) {
@@ -2051,59 +2199,68 @@
   }
   // The chord the music is playing right now, or null when no music is sounding.
   function musicChord() {
-    if (!band || band.origin === null || !musicOn || !enabled || !context) return null;
-    const now = context.currentTime;
-    if (now < band.origin) return null;
-    return chordAt(GROOVES[band.name], ((now - band.origin) / band.beat) % BEATS);
+    const playing = sounding();
+    if (!playing || !musicOn || !enabled) return null;
+    return chordAt(GROOVES[playing.name].sections[playing.section], (context.currentTime - playing.origin) / playing.beat);
   }
   function snapshot() {
-    return { playing: Boolean(band && band.origin !== null), groove: band ? band.name : null, origin: band ? band.origin : null, beat: band ? band.beat : 0,
-      layers: band ? { ...band.targets } : {}, level: mixer ? mixer.levelTarget : 0, heat: warm.heat, threat: warm.threat,
-      cacheBytes, cached: cache.size, rendering: renderingKey, queued: queue.length };
+    return { playing: Boolean(band && band.origin !== null), groove: band ? band.name : null, section: band ? band.section : null, key: band ? band.key : null,
+      origin: band ? band.origin : null, beat: band ? band.beat : 0, layers: band ? { ...band.targets } : {}, level: mixer ? mixer.levelTarget : 0,
+      heat: warm.heat, threat: warm.threat, cacheBytes, cached: cache.size, rendering: renderingKey, queued: queue.length, waiting: pendingKeys.size };
   }
   // Called by the app about ten times a second (and at once when the screen changes). state: route ('game' or a
-  // menu), groove, boss, heat, threat, paused, superBloom, result, over, hidden. Returns what the mix is doing.
+  // menu), groove, wave, boss, bossSoon, heat, threat, paused, superBloom, result, over, hidden. Returns what the mix is doing.
   function musicFrame(state) {
     state = state && typeof state === 'object' ? state : {};
     if (typeof state.hidden === 'boolean') sleep(state.hidden);
-    if (!state.hidden) hintKey(state.route === 'game' && GROOVES[state.groove] ? state.groove : 'home', 'A');
+    const menus = state.route !== 'game', name = menus || !GROOVES[state.groove] ? 'home' : state.groove, section = sectionFor(menus, state);
+    if (!state.hidden) hintKey(name, section);
     if (state.hidden || broken || !context || context.state === 'closed' || !(root.OfflineAudioContext || root.webkitOfflineAudioContext)) return snapshot();
     if (!musicOn || !enabled) { stopMusic(0.4); return snapshot(); }
     if (context.state !== 'running') return snapshot();
     ensureMixer();
     if (sends && !mixer.sent) { mixer.out.connect(sends.mid); mixer.sent = true; }
     const now = context.currentTime, dt = clamp(now - warm.at, 0, 0.5); warm.at = now;
-    const menus = state.route !== 'game', ended = !menus && Boolean(state.result || state.over);
-    const name = menus || !GROOVES[state.groove] ? 'home' : state.groove;
+    const ended = !menus && Boolean(state.result || state.over), superBloom = Boolean(state.superBloom) && !menus;
     warm.heat = Math.max(menus ? 0 : clamp(num(state.heat), 0, 2), warm.heat - dt * HEAT_FALL);
     warm.threat = Math.max(menus ? 0 : clamp(num(state.threat), 0, 2), warm.threat - dt * THREAT_FALL);
+    pendingKeys = new Set();
     if (ended) {
-      // The result card plays its own music: the groove fades out over .6 s, and the next board starts fresh.
+      // The result card plays its own music: the section fades out over .6 s, and the next board starts fresh.
       if (band) { leave(band, 0.6); band = null; }
       queue.length = 0;
     } else {
-      if (!band || band.name !== name) {
+      // A new groove (or a board that has not started its music yet) starts straight on the section it wants.
+      if (!band || band.name !== name || (band.origin === null && band.section !== section)) {
         if (band) leave(band, 0.6);
-        band = newBand(name);
+        band = newBand(name, section);
         for (let i = queue.length - 1; i >= 0; i--) if (queue[i].name !== name) queue.splice(i, 1);
       }
-      const on = layersFor(menus, warm.heat, warm.threat, Boolean(state.superBloom), Boolean(state.boss));
-      const swapped = state.boss ? ['pulse', 'kit'] : ['bossPulse', 'bossKit'];
+      if (band.prev && now >= band.origin + HANDOFF) band.prev = null;
+      const on = layersFor(menus, warm.heat, warm.threat, superBloom, Boolean(state.boss));
       for (const layer of LAYERS) {
         if (on[layer]) band.wanted[layer] = now;
-        else if (!menus && layer !== 'fever' && !swapped.includes(layer) && band.targets[layer] > 0 && now - band.wanted[layer] < RELEASE_BEATS * band.beat) on[layer] = true;
+        else if (!menus && layer !== 'fever' && !(superBloom && HARMONY_LAYERS.includes(layer)) && band.targets[layer] > 0 && now - band.wanted[layer] < RELEASE_BEATS * band.beat) on[layer] = true;
       }
-      want(name, 'bed', 0);
-      LAYERS.forEach((layer, index) => {
-        if (on[layer]) want(name, layer, 1 + index);
-        // The boss pair renders ahead once the boss is near (state.bossSoon), so its groove is ready when it lands.
-        else if (!menus && (!layer.startsWith('boss') || state.bossSoon)) want(name, layer, 20 + index);
-      });
+      want(name, band.section, 'bed', 0);
+      LAYERS.forEach((layer, index) => want(name, band.section, layer, (on[layer] ? 1 : 20) + index));
+      // A change of section waits until every loop it needs is ready, then hands over on the next downbeat; until
+      // then the music stays on the section it has.
+      if (band.section !== section && band.origin !== null && now >= band.origin) {
+        const needed = LAYERS.filter(layer => layer === 'bed' || on[layer]).map(layer => keyOf(name, section, layer));
+        pendingKeys = new Set(needed);
+        LAYERS.forEach((layer, index) => { if (layer === 'bed' || on[layer]) want(name, section, layer, 10 + index); });
+        if (needed.every(key => cache.has(key))) { pendingKeys = new Set(); handOff(band, section); }
+      }
+      // The next sections render lazily, ahead of need: B from two waves before it arrives, the guardian's once the
+      // boss is near (state.bossSoon).
+      if (!menus && band.section === 'A' && num(state.wave) >= B_WAVE - B_AHEAD) LAYERS.forEach((layer, index) => want(name, 'B', layer, 40 + index));
+      if (!menus && band.section !== 'boss' && state.bossSoon) LAYERS.forEach((layer, index) => want(name, 'boss', layer, 30 + index));
       for (const layer of LAYERS) band.targets[layer] = on[layer] ? MIX[layer] : 0;
       attachReady(band);
-      liftBand(band, state.superBloom && !menus ? LIFT : 1);
+      liftBand(band, superBloom ? LIFT : 1);
       for (const layer of LAYERS) setLayer(band, layer, band.targets[layer]);
-      for (const layer of Object.keys(band.layers)) touch(keyOf(name, layer));
+      for (const layer of Object.values(band.layers)) touch(layer.key);
     }
     ambienceFrame(name, !menus && !ended);
     setLevel(menus ? MENU_LEVEL : state.paused ? PAUSE_LEVEL : 1);
@@ -2140,7 +2297,7 @@
       },
       stop() { if (context && context.state !== 'closed') stopMusic(0.4); return snapshot(); },
       // For QA tools only (listening excerpts, render timing): renders one loop on its own and resolves to its buffer.
-      debug: { render: (name, layer) => { wake(); return render(name, layer); }, layers: LAYERS, mix: MIX, place: PLACE }
+      debug: { render: (name, section, layer) => { wake(); return render(name, section, layer); }, layers: LAYERS, stems: STEMS, mix: MIX, place: PLACE, grooves: GROOVES }
     },
     play
   };
