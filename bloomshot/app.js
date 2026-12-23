@@ -254,7 +254,7 @@
   // The toast is aria-hidden, so #announcement is the one live region and a pop-up is read once.
   // speak: false when the caller has already said it (a guardian's mood line carries its new rule).
   const TOAST_LIFE = 2800, TIP_HELD = 1500;
-  let toastAt = -Infinity, tipTimer = null, tipQueue = [], tipShown = null;
+  let toastAt = -Infinity, tipTimer = null, tipQueue = [], tipShown = null, scoreDigits = 0;
   // A guardian's entrance is its own: while its name card is up, plain pop-ups (a gift bubble, a foe's first hint) and
   // headlines other than the card wait, and show once it has gone. Chain praise is dropped instead, since a late
   // "Lovely!" reads wrong. A guardian's own tip (a 'guard:' level tip) still shows.
@@ -279,6 +279,14 @@
     if (bossCardUp()) { if (!heldPopups.some(held => held.text === text && held.run === game)) holdPopup({ text, speak }); return; }
     toast(text, speak);
   }
+  // In play the note sits beside the score: it ends where the score box starts, however many digits the score has
+  // grown. Measured when a note shows and when the score gains a digit, never every frame.
+  function toastRoom() {
+    try {
+      const box = $('score-display').getBoundingClientRect();
+      if (box.width > 0) putVar($('toast'), '--toast-right', `${Math.max(96, Math.round(window.innerWidth - box.left + 8))}px`);
+    } catch (_) { /* no layout (tests): the stylesheet's own margin stands */ }
+  }
   function toast(text, speak = true, tip = null) {
     // A plain toast (a gift bubble, a foe's first hint) that lands on a tip barely read puts the tip back to show next.
     if (!tip && tipShown && tipShown.tip.run === game && performance.now() - tipShown.at < TIP_HELD && !tipQueue.some(t => t.key === tipShown.tip.key)) {
@@ -287,6 +295,7 @@
     tipShown = tip ? { tip, at: performance.now() } : null;
     toastAt = performance.now();
     $('toast').textContent = text; $('toast').classList.add('visible');
+    toastRoom();
     clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), TOAST_LIFE);
     if (speak) say(text);
     if (tipQueue.length) pumpTips(); // a tip that was waiting goes after this toast, never instead of it
@@ -642,6 +651,7 @@
     }
     // A rematch is timed, not scored: its headline is the running clock, over the best time.
     put($('score-value'), 'textContent', isHall() ? clock(hallSeconds(), false) : fmt(displayScore));
+    if ($('score-value').textContent.length !== scoreDigits) { scoreDigits = $('score-value').textContent.length; if ($('toast').classList.contains('visible')) toastRoom(); }
     putClass($('score-value'), 'record', game.bestState > 0);
     put($('pause-btn'), 'hidden', !(rush && !isTutorial() && !preview && !game.over));
     putData(canvas, 'balls', game.balls.length);

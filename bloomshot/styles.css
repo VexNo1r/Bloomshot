@@ -994,7 +994,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   body[data-view="game"][data-mode="rush"] .game-hint{display:none}
   /* Tips in play slide down over the level's name for a moment as a cream note, leaving the score (and its heat
      meter) in view, and never cover the board, the pod or the powerups. */
-  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast{left:calc(env(safe-area-inset-left) + 12px);right:max(calc(env(safe-area-inset-right) + 112px),44%);bottom:auto;top:calc(env(safe-area-inset-top) + 60px);display:grid;place-items:center;min-height:48px;width:auto;max-width:none;padding:5px 12px;border-radius:15px;background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge),0 3px 0 var(--edge-dark);font-size:13px;line-height:1.25;transform:translateY(-8px)}
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast{left:calc(env(safe-area-inset-left) + 12px);right:var(--toast-right,calc(env(safe-area-inset-right) + 96px));bottom:auto;top:calc(env(safe-area-inset-top) + 60px);display:grid;place-items:center;min-height:48px;width:auto;max-width:none;padding:5px 12px;border-radius:15px;background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge),0 3px 0 var(--edge-dark);font-size:13px;line-height:1.25;transform:translateY(-8px)}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast.visible{transform:none}
   /* The pod shows lives and refilling; Split carries its own charge. Give those duplicate rows to play. */
   body[data-view="game"][data-mode="rush"] .play-strip{display:none}
