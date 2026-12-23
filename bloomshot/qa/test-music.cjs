@@ -13,7 +13,9 @@ const SECTIONS = ['A', 'B', 'boss'];
 // Each layer's loop length in beats.
 const BEATS = { bed: 16, pulse: 16, kit: 16, lead: 32, fever: 16, danger: 8 };
 const GROOVES = ['home', 'meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'];
-const MUSIC_BUS = 0.2, CAP = 12 * 1024 * 1024, RATE = 24000;
+const MUSIC_BUS = 0.2, CAP = 12 * 1024 * 1024;
+// How each loop renders: rate and channels (the bed and the fever groove in stereo; the lead and kit above the old 24 kHz).
+const RENDER = { bed: [12000, 2], pulse: [16000, 1], kit: [32000, 1], lead: [32000, 1], fever: [24000, 2], danger: [12000, 1] };
 // Each groove's key (semitones its scale sits above C major) and home step (0 major ... 5 minor): its own place.
 const KEYS = { home: [0, 0], meadow: [2, 0], roots: [-5, 5], grotto: [4, 1], crystal: [5, 3], lake: [-4, 0], fossil: [3, 5], ember: [-2, 4], geode: [-1, 2], briar: [-6, 1], core: [1, 5] };
 const MIX = { bed: 0.85, pulse: 0.8, kit: 0.75, lead: 0.72, fever: 0.8, danger: 0.8 };
@@ -51,6 +53,7 @@ function fixture(options = {}) {
       n.stop = time => { n.stopAt = time; };
       return n;
     }
+    createStereoPanner() { const n = new Node(this, 'pan'); n.pan = new Parameter(0); return n; }
     createPeriodicWave(real, imag) { assert(real.length === imag.length && real.length > 1); return { kind: 'wave', real, imag }; }
     createBuffer(channels, length, rate) {
       assert(Number.isInteger(channels) && channels > 0 && Number.isInteger(length) && length > 0 && rate > 0);
@@ -107,6 +110,8 @@ function fixture(options = {}) {
     startRendering() {
       assert(!this.rendered, 'each offline context renders once'); this.rendered = true;
       const buffer = this.createBuffer(this.channels, this.length, this.sampleRate);
+      // options.paint: each channel's samples are its channel number + 1 plus their index, so the tail fold can be checked.
+      if (options.paint) for (let c = 0; c < this.channels; c++) { const data = buffer.getChannelData(c); for (let i = 0; i < data.length; i++) data[i] = (c + 1) * 1e6 + i; }
       if (!options.manual) return Promise.resolve(buffer);
       return new Promise(resolve => { this.finish = () => resolve(buffer); });
     }
@@ -198,7 +203,8 @@ async function main() {
         assert(Math.abs(snap.beat * 4000 - Math.round(snap.beat * 4000)) < 1e-6, 'a beat is a whole number of quarter-milliseconds');
         assert.equal(renders.length, LAYERS.length, `${groove} ${section} renders bed, pulse, kit, lead, fever and danger`);
         for (const ox of renders) {
-          const beats = Math.round((ox.length / ox.sampleRate - 2) / snap.beat);
+          const beats = Math.round((ox.length / ox.sampleRate - 2) / snap.beat), layer = Object.keys(BEATS).find(name => BEATS[name] === beats && RENDER[name][0] === ox.sampleRate && RENDER[name][1] === ox.channels);
+          assert(layer, `${groove} ${section}: a ${beats}-beat loop at ${ox.sampleRate} Hz, ${ox.channels} channel(s), matches a layer`);
           assert([8, 16, 32].includes(beats), `${groove} ${section}: ${beats}-beat loop plus a two-second tail that folds back over the loop point`);
           assert(Math.abs(ox.length - (beats * snap.beat + 2) * ox.sampleRate) < 1.5);
           assert(notesOf(ox).length + ox.nodes.filter(n => n.kind === 'source').length > 0, 'every layer has something to play');
@@ -642,6 +648,62 @@ async function main() {
     h.frame({ route: 'game', groove: 'meadow', result: true }); h.tick(1);
     const old = h.offline.length; await renderSection(h, 'grotto', 'A');
     assert.equal(h.offline.length - old, LAYERS.length, 'grotto was the least recently used, so it was evicted');
+  });
+
+  await test('Stereo where it counts: the bed\'s pads and the fever groove\'s stabs and sparkle are spread left and right; the lead and kit render at 32 kHz', async () => {
+    for (const groove of ['meadow', 'core']) {
+      const h = fixture(); h.sound.wake(); h.tick(1);
+      const renders = await renderSection(h, groove, 'A'), byRate = (rate, channels) => renders.filter(ox => ox.sampleRate === rate && ox.channels === channels);
+      const [bed] = byRate(12000, 2), [fever] = byRate(24000, 2);
+      assert(bed && fever, 'a stereo bed and a stereo fever groove');
+      const places = ox => new Set(ox.nodes.filter(n => n.kind === 'pan').map(n => n.pan.value));
+      assert(places(bed).has(-0.5) && places(bed).has(0.5), 'pads to both sides');
+      assert([...places(fever)].some(v => v < -0.5) && [...places(fever)].some(v => v > 0.5), 'stabs and sparkle swap sides');
+      assert.equal(byRate(32000, 1).length, 2, 'the lead and the kit at 32 kHz');
+      // The stereo loops reach the live mix as two-channel buffers.
+      assert(h.sources().some(loop => loop.buffer.numberOfChannels === 2));
+    }
+  });
+
+  await test('Loops are seamless: the rendered tail folds back over the top of the loop in every channel', async () => {
+    const h = fixture({ paint: true }); h.sound.wake(); h.tick(1);
+    await renderSection(h, 'crystal', 'A');
+    const beat = h.frame({ route: 'game', groove: 'crystal', wave: 1 }).beat;
+    let checked = 0;
+    for (const loop of h.sources()) {
+      const buffer = loop.buffer, length = buffer.length, rendered = length + Math.ceil(2 * buffer.sampleRate);
+      assert(Math.abs(length - Math.round(length / (beat * buffer.sampleRate)) * beat * buffer.sampleRate) < 1e-6, 'exactly a whole number of beats');
+      for (let c = 0; c < buffer.numberOfChannels; c++) {
+        const data = buffer.getChannelData(c), base = (c + 1) * 1e6;
+        // Sample i of the loop = the render at i plus the render at i + length (the tail) while there is tail.
+        for (const i of [0, 1, 777, Math.ceil(2 * buffer.sampleRate) - 2]) assert.equal(data[i], (base + i) + (i + length < rendered ? base + i + length : 0));
+        assert.equal(data[length - 1], base + length - 1, 'past the tail the loop is the render itself');
+        checked++;
+      }
+    }
+    assert(checked >= 8, `${checked} channels checked`);
+  });
+
+  await test('Memory: for every level, the section playing and the one taking over (shared loops once) fit under the 12 MB cap together', async () => {
+    let worst = 0, worstName = '';
+    for (const groove of GROOVES) {
+      const h = fixture(); h.sound.wake(); h.tick(1);
+      const step = async (state, until) => { for (let i = 0; i < 80; i++) { const snap = h.frame(state); await settle(); h.tick(0.2); assert(snap.cacheBytes <= CAP); if (until(snap)) return snap; } assert.fail(`${groove}: ${JSON.stringify(state)} never settled`); };
+      const all = { route: 'game', groove, heat: 1, threat: 1 };
+      await step({ ...all, wave: 1 }, snap => snap.section === 'A' && !snap.rendering && !snap.queued);
+      for (const [from, to, state] of [['A', 'B', { ...all, wave: 5 }], ['B', 'boss', { ...all, wave: 10, boss: true }]]) {
+        if (to === 'boss') await step({ ...all, wave: 8, bossSoon: true }, snap => !snap.rendering && !snap.queued);
+        await step(state, snap => snap.section === to);
+        // At the hand-off both sections' loops are alive: every distinct buffer counted once.
+        const buffers = new Set(h.sources().filter(loop => !loop.ended && !loop.disconnected).map(loop => loop.buffer));
+        const bytes = [...buffers].reduce((sum, buffer) => sum + buffer.length * buffer.numberOfChannels * 4, 0);
+        assert(bytes <= CAP, `${groove} ${from} -> ${to}: ${(bytes / 1048576).toFixed(2)} MB`);
+        if (bytes > worst) { worst = bytes; worstName = `${groove} ${from} -> ${to}`; }
+        await step(state, snap => h.context.currentTime > snap.origin + 0.2);
+      }
+    }
+    if (process.env.SOUND_TEST_TIMING) console.error(`worst hand-off: ${worstName} ${(worst / 1048576).toFixed(2)} MB`);
+    assert(worst > 6 * 1048576, 'the check counts real loops');
   });
 
   await test('Without an offline renderer the music is silently off; cues and other states still work', async () => {
