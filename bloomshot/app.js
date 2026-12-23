@@ -3475,6 +3475,11 @@
         // flower art draws its own), and after the finale's impact only a whisper as the cascade opens.
         burst(event.bud, held ? 5 : golden ? 8 : Math.min(14, 8 + Math.floor(combo / 2)), game.particles, currentKeepsake(), false);
         if (!held) chainBurst(event.bud, combo);
+        // A colour link lands with a ring in its flower's colour that widens a little more at every step of the cascade.
+        if (event.linkStep && !held && save.settings.motion && (game.quality || 0) < 2) {
+          const tint = BURST_TINTS[event.bud.type] || BURST_TINTS.coral;
+          game.particles.push({ x: event.bud.x, y: event.bud.y, vx: 0, vy: 0, life: .38, maxLife: .38, kind: 'ring', chain: true, color: tint[0], size: event.bud.r || 13, grow: 16 + Math.min(30, event.linkStep * 5), gravity: 0, drag: 0 });
+        }
         if (save.settings.motion && event.gain && !held && !(isTutorial() && tutorial.quiet())) scorePop(event, golden);
         // From 5 in a row each chain step lands with a blink of hit-stop (30 to 50 ms, inside feel.js's shared budget of
         // .09 s a second). The stop holds the whole board for that blink, the same as a dropped frame: no game timer

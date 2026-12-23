@@ -913,6 +913,8 @@
       const flower = flowerOf(data), [style, level] = flower ? FLOWER_VOICES[flower] : ['bell', 1];
       const volume = (data.chain ? 0.1 : 0.15) * level, length = data.chain ? 0.3 : 0.42;
       note(pitch, 0, length, volume, pan, style, 1, { bright });
+      // A colour link adds a bright glassy tick a fifth above its note, so a cascade sparkles as it climbs.
+      if (data.linkStep > 0 && allowed('link', 0.04)) note(pitch * 1.5, 0, 0.12, 0.028, pan, 'chime', 0, { space: 'high' });
       // From 25 in a row a soft sine an octave up rides on each bloom note, at well under half its level. It shares the
       // bloom's own rate limit above and asks for no reserved room, so a fast chain never crowds out other cues.
       if (combo >= OCTAVE_FROM) note(pitch * 2, 0, length * .85, volume * OCTAVE_LEVEL, pan, 'pad', 0, { space: 'high' });

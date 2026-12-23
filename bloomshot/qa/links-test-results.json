@@ -1,0 +1,46 @@
+{
+  "passed": 10,
+  "failed": 0,
+  "results": [
+    {
+      "name": "A bloom sets off touching buds of its own colour only, a step at a time",
+      "passed": true
+    },
+    {
+      "name": "A cascade stops after LINK_DEPTH steps",
+      "passed": true
+    },
+    {
+      "name": "Each link refunds half what a touched flower does, once per bud",
+      "passed": true
+    },
+    {
+      "name": "Links feed the chain, the score and the sun like any credited chain bloom",
+      "passed": true
+    },
+    {
+      "name": "Guardians, their parts, kit summons, foes, puffcaps, geodes, gems and gifts neither take nor send links",
+      "passed": true
+    },
+    {
+      "name": "A guardian blooming does not send colour links (its own gold sweep blooms the wave)",
+      "passed": true
+    },
+    {
+      "name": "A ringed bud only cracks from a link and holds the cascade; a cupped bud blooms",
+      "passed": true
+    },
+    {
+      "name": "A shelled bud takes a link only through its opening",
+      "passed": true
+    },
+    {
+      "name": "A briar link counts toward its patch, and a whole patch linked in time stays bloomed",
+      "passed": true
+    },
+    {
+      "name": "An uncredited strike (a script or a test) still links but earns nothing",
+      "passed": true
+    }
+  ]
+}

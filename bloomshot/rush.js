@@ -18,6 +18,19 @@
   // dropped and says so ('dry'); a kept tap that still cannot fire in time says why ('dropped').
   const BOSS_BODY = new Set(['bubble', 'heart', 'lantern', 'plate', 'satellite']);
   const POD = 4, POD_GAP = .15, POD_REGROW = 6, REFUND = .5, GLANCE = .25, KEEP = .15, HELD = .2, AIM_KEEP = .6;
+  // Colour links. When a plain bud blooms, every plain bud of the same colour touching it (centres at most
+  // r + r + LINK_TOUCH apart) blooms LINK_GAP seconds later as a chain step credited to the seed that started it, and
+  // so on outward, at most LINK_DEPTH steps from the bloom that began the run, so a planned shot cascades through a
+  // colour patch but one stray seed never sweeps the board. A link refunds LINK_REFUND (half a touched flower's
+  // REFUND), once per bud per seed like any credit, so cascades never keep a mashed pod full. A link is a hit like any
+  // chain hit: a ringed bud only cracks (it stops the link until it is cracked open), a cupped bud blooms (cups only
+  // turn shots from below), a briar counts toward its patch, and a shelled bud only lets a link in through its
+  // opening (the direction back to the bud that sent it). Guardians and their parts, the kits' summons, foes (decoys
+  // included), puffcaps, geodes, gems and gifts neither send nor take links: each keeps its own rule.
+  const LINK_TOUCH = 6, LINK_GAP = .085, LINK_DEPTH = 6, LINK_REFUND = REFUND / 2;
+  const linkable = bud => Boolean(bud) && !bud.boss && !bud.bossPart && !bud.bossSummon && !bud.sunnySprout && !bud.carried && !bud.foe && !bud.decoy
+    && !bud.inert && !bud.gift && !bud.puff && !bud.geode && !bud.gem && !bud.popped && typeof bud.type === 'string';
+  const touching = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= (a.r || 11) + (b.r || 11) + LINK_TOUCH;
   // A turning shell lets a shot through only near its opening: within shellGap radians either side of shellAngle
   // (each level sets its own, depths.js SHELLS; a shell without one opens about 140 degrees). art.js draws the
   // opening from the same shellGap, and the finale/dip slow-motion predictor (app.js guardedHit) and the practice bot
@@ -345,7 +358,7 @@
       const record = this._record(credit.by);
       if (record.refundEligible === undefined && credit.ball) record.refundEligible = (credit.ball.age || 0) <= BANK_TIME;
       if (!record.refundEligible || credit.ball && (credit.ball.age || 0) > BANK_TIME || record.refundedBuds.has(bud.id)) return;
-      record.refundedBuds.add(bud.id); this._refund(REFUND, bud);
+      record.refundedBuds.add(bud.id); this._refund(credit.color ? LINK_REFUND : REFUND, bud);
     }
     _refundGlance(ball, bud) {
       if (!ball || ball.glanced) return;
@@ -552,7 +565,7 @@
     _credit(chain) {
       if (this.scripted) return null;
       if (!chain && this.striker) return { by: this.striker.id, ball: this.striker };
-      if (chain && this.due && this.due.by != null) return { by: this.due.by, ball: null };
+      if (chain && this.due && this.due.by != null) return { by: this.due.by, ball: null, color: this.due.via === 'color' };
       return null;
     }
     // A chain link waiting to bloom: who earned it, where it came from and how, for the sun, the art and the sound.
@@ -612,6 +625,8 @@
       if (this.time - this.lastHitAt > COMBO_WINDOW) this.combo = 0;
       this.lastHitAt = this.time;
       bud.bloomed = true; bud.bloomAt = this.time;
+      // A colour link still on its way to a bud that bloomed some other way has nothing left to do.
+      if (this.pending.length) this.pending = this.pending.filter(item => item.id !== bud.id || item.via !== 'color');
       this.totalBlooms++; this.lastShotBlooms++; this.combo++; this.waveBlooms++;
       this.bestCombo = Math.max(this.bestCombo, this.combo); this.waveBestChain = Math.max(this.waveBestChain, this.combo);
       // During Super Bloom a seed-earned bloom pays double.
@@ -625,7 +640,7 @@
       const ball = !chain && credit ? credit.ball : null;
       if (ball && ball.touches === ball.streak && !queuedBefore) ball.streak++;
       this.event('bloom', { bud, gain, combo: this.combo, chain, mult, seed: credit ? credit.by : null, seedStep,
-        via: link ? link.via || null : null, cascade: link ? link.depth || 1 : 0, from: link && link.from ? link.from : null, super: this.superBloom > 0 });
+        via: link ? link.via || null : null, cascade: link ? link.depth || 1 : 0, linkStep: link && link.via === 'color' ? link.steps || 1 : 0, from: link && link.from ? link.from : null, super: this.superBloom > 0 });
       if (this.combo > 1 && mult > multFor(this.combo - 1)) { this.multAt = this.time; this.event('mult', { mult }); }
       const queued = other => this.pending.some(item => item.id === other.id);
       // A geode cracks open into gems that still have to be bloomed (unless a big bloom sweeps it up).
@@ -660,6 +675,7 @@
         this.buds.filter(other => other.group === bud.group && !other.bloomed && !this.pending.some(item => item.id === other.id))
           .slice(0, 2).forEach((other, index) => this.pending.push(this._link(other.id, this.time + (index + 1) * 0.11, bud, 'relay')));
       }
+      if (!bud.boss) this._colorLinks(bud, link);
       if (!credit) return;
       // Tricks and the sun. Only blooms a seed earned count: a direct touch, or a chain that seed started.
       // A guardian part that pays "+1 sun" when shot (Sunny's portals, Lily's pads) carries sunBonus (spec 1.5).
@@ -669,6 +685,20 @@
       if (ball && ball.streak >= 3 && !record.hat) { record.hat = true; charge += this._trick('hat', bud, credit.by); }
       if (record.blooms >= 12 && !record.slam) { record.slam = true; charge += this._trick('slam', bud, credit.by, true); }
       this._charge(charge, credit);
+    }
+    // Colour links (LINK_* above): the touching plain buds of this bud's colour bloom one step later. `link` is the chain
+    // item that bloomed this bud, if any; its colour steps count toward LINK_DEPTH.
+    _colorLinks(bud, link) {
+      if (!linkable(bud)) return;
+      const steps = (link && link.via === 'color' ? link.steps || 1 : 0) + 1;
+      if (steps > LINK_DEPTH) return;
+      for (const other of this.buds) {
+        if (other === bud || other.bloomed || other.type !== bud.type || !linkable(other) || other.hidden || !touching(bud, other)) continue;
+        if (this.pending.some(item => item.id === other.id)) continue;
+        const item = this._link(other.id, this.time + LINK_GAP, bud, 'color');
+        item.steps = steps; item.color = bud.type;
+        this.pending.push(item);
+      }
     }
     // A pop (a decoy, a burst) ends a piece without a bloom: no score, refund, sun, chain or split charge.
     // A guardian's popped part stays in its list (the art skips it); anything else leaves the board.
@@ -819,6 +849,11 @@
         if (bud && item.force) { bud.hp = 1; bud.quiet = true; }
         // A chained flower opens away from whatever set it off.
         if (bud && item.from && !bud.bloomed) bud.impactAngle = Math.atan2(bud.y - item.from.y, bud.x - item.from.x);
+        // A colour link reaches a shelled bud only through its opening, facing back the way the link came.
+        if (bud && item.via === 'color' && bud.shell && !bud.bloomed && item.from) {
+          const dx = item.from.x - bud.x, dy = item.from.y - bud.y, d = Math.hypot(dx, dy) || 1;
+          if (!shellOpen(bud, dx / d, dy / d)) { this.event('linkBlocked', { bud, x: bud.x, y: bud.y, from: item.from }); return; }
+        }
         this.due = item; this.strike(bud, true); this.due = null;
       });
       if (this.briarTimers && this.briarTimers.size && !this.bossDown) this._regrow();
@@ -981,6 +1016,7 @@
     }
   }
   return { RushGame, endlessRush, dayKey, dayName, visitFor, VISIT_EVERY, VISIT_HP, tempoFor, fireDelayFor, descentFor, SUN_REACH, LULLABY, GIFT_EVERY, SHOT_POWERS,
+    LINK_TOUCH, LINK_GAP, LINK_DEPTH, LINK_REFUND, linkable, touching,
     COMBO_WINDOW, SUN_FULL, FIRST_FILL, SUPER_TIME, SUPER_DELAY, PIERCE, CLOSE_BAND, TRICKS, POD, POD_GAP, POD_REGROW, REFUND, GLANCE, KEEP, HELD, AIM_KEEP, bossMotion,
     SHELL_GAP, shellGap, shellOpen };
 });

@@ -1111,8 +1111,9 @@
   // first (up to the budget) and then drawn kind by kind, so each stroke style is one call for all links of a kind;
   // every lit head is then added in one pass.
   const LINK_ITEM = [], LINK_TARGET = [], LINK_SLOT = [], HEADS = [], RINGS = [];
-  const KIND_PUFF = 1, KIND_BOSS = 2, KIND_SUN = 4, KIND_RELAY = 8;
-  const kindOf = item => item.via === 'puff' ? KIND_PUFF : item.via === 'boss' ? KIND_BOSS : item.via === 'sun' ? KIND_SUN : KIND_RELAY;
+  const KIND_PUFF = 1, KIND_BOSS = 2, KIND_SUN = 4, KIND_RELAY = 8, KIND_COLOR = 16;
+  const kindOf = item => item.via === 'color' ? KIND_COLOR : item.via === 'puff' ? KIND_PUFF : item.via === 'boss' ? KIND_BOSS : item.via === 'sun' ? KIND_SUN : KIND_RELAY;
+  const LINK_COLORS = Object.keys(FLOWERS);
   // Where link i stands: its ends (L.fx, L.fy, L.tx, L.ty) and its eased progress k from item.at to item.when.
   const L = { fx: 0, fy: 0, tx: 0, ty: 0, k: 0, n: 0 };
   function linkAt(i, time) {
@@ -1204,6 +1205,26 @@
             beadPath(ctx, p.x, p.y, 2.7 - j * .45);
           }
           ctx.globalAlpha = 1 - j * .2; ctx.fill(); ctx.stroke();
+        }
+      }
+      if (kinds & KIND_COLOR) {
+        // A colour link: a spark in the flower's own colour leaps straight to the touching bud, a white core inside it,
+        // one stroke per colour for all links of that colour.
+        for (const color of LINK_COLORS) {
+          let any = false;
+          ctx.beginPath();
+          for (let i = 0; i < count; i++) {
+            const item = LINK_ITEM[i];
+            if (kindOf(item) !== KIND_COLOR || (item.color || LINK_TARGET[i].type) !== color) continue;
+            const l = linkAt(i, time), e = ease(l.k), tail = Math.max(0, e - .65), dx = l.tx - l.fx, dy = l.ty - l.fy;
+            ctx.moveTo(l.fx + dx * tail, l.fy + dy * tail); ctx.lineTo(l.fx + dx * e, l.fy + dy * e);
+            HEADS.push(l.fx + dx * e, l.fy + dy * e, 13, 1, l.n); any = true;
+          }
+          if (!any) continue;
+          const tone = FLOWERS[color];
+          ctx.globalAlpha = .55; ctx.strokeStyle = tone.base; ctx.lineWidth = 7; ctx.stroke();
+          ctx.globalAlpha = 1; ctx.strokeStyle = tone.light; ctx.lineWidth = 3.2; ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3; ctx.stroke();
         }
       }
       if (kinds & KIND_PUFF) {
