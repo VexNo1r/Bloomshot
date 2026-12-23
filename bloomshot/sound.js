@@ -856,16 +856,18 @@
   BOSS_ACTS['core:starfall:land'] = [['wood', step(-1), 0, .1, .06], ['crunch', 'thock', 0, .8], ['bell', step(4), .06, .25, .035]];
   BOSS_ACTS['core:supernova:start'] = [['bell', step(0), 0, .4, .06], ['bell', step(4), .1, .4, .055], ['bell', step(7), .2, .5, .05], ['crunch', 'burst', 0, .8], ['chime', step(14), .3, .5, .04]];
 
-  // How many scale steps a wave's chord sits above home. Rush climbs one step a wave from wave `first` and stops at
-  // a fifth (4 steps), so its endless run never gets shrill. A level knows its last wave: waves 2 to finalWave - 1
+  // How many scale steps a wave's chord sits above home. Rush climbs one step a wave from wave `first` to an octave,
+  // then a step every five waves to RUSH_LIFT, so its endless run keeps climbing but never gets shrill. A level knows its last wave: waves 2 to finalWave - 1
   // are spread evenly over 0 to 7 steps, so every wave up to the last starts (and clears) higher than the one before;
   // each clear sits where the next wave will start.
-  const LEVEL_LIFT = 7;
+  const LEVEL_LIFT = 7, RUSH_LIFT = 9;
   // The long-chain octave on the bloom note: from this chain length, at this share of the note's level.
   const OCTAVE_FROM = 25, OCTAVE_LEVEL = 0.35;
   function waveLift(data, first) {
     const wave = Number(data.wave) || 1, last = Math.floor(Number(data.finalWave));
-    if (!(Number.isFinite(last) && last >= 2)) return Math.min(4, Math.max(0, wave - first));
+    // Endless Rush: one step a wave up to an octave (wave 9), then one more step every five waves up to nine steps, so
+    // a long run keeps rising without getting shrill.
+    if (!(Number.isFinite(last) && last >= 2)) { const d = Math.max(0, wave - first); return d <= 7 ? d : Math.min(RUSH_LIFT, 7 + Math.floor((d - 7) / 5)); }
     // A clear (first = 1) rings one wave ahead of that wave's start, so it keeps its one-step lead and can reach a step
     // past the starts' top.
     const span = Math.max(1, last - 3), lead = 2 - first;
@@ -944,7 +946,7 @@
       if (!(Number(data.stars) < 3)) note(hz(24), wait + 0.4, 0.5, 0.04, 0, 'chime', 2);
     } else if ((type === 'burst' || type === 'split') && allowed('split', 0.16)) phrase([7, 12, 16].map(hz), 0.038, 0.32, 0.085, pan);
     else if (type === 'wave' && allowed('wave', 0.4)) {
-      // Each Rush wave starts one step higher up the C major scale, up to a fifth, so the run audibly climbs. A level
+      // Each Rush wave starts one step higher up the C major scale (waveLift), so the run audibly climbs. A level
       // (finalWave given) climbs through all its waves instead, up to an octave and a fifth's worth of steps.
       const lift = waveLift(data, 2);
       phrase([0, 4, 5].map(n => step(n + lift)), 0.075, 0.4, 0.1);

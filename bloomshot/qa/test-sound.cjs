@@ -539,16 +539,18 @@ async function main() {
     assert.notEqual(counts.bluebird, counts.cat, 'friends sound different');
     assert.equal(signatures.size, 6, 'every friend has its own melody');
   });
-  await test('Rush waves climb one C major scale step per wave up to a fifth, and a cleared wave rings a bounded rising chord', () => {
+  await test('Rush waves climb one C major scale step per wave to an octave, then keep rising slowly, and a cleared wave rings a bounded rising chord', () => {
     const lowest = wave => { const h = fixture(); h.sound.wake(); h.tick(1); h.sound.play('wave', { wave }); return Math.min(...h.voices().map(target)); };
     const base = lowest(2);
     assert(Math.abs(base - 261.6255653) < 0.01, 'Wave two starts on middle C');
     assert(Math.abs(lowest(1) - base) < 1e-6);
-    const climb = [2, 3, 4, 5, 6].map(lowest);
-    for (let i = 1; i < climb.length; i++) assert(climb[i] > climb[i - 1], 'Each wave starts higher');
+    const climb = [2, 3, 4, 5, 6, 7, 8, 9].map(lowest);
+    for (let i = 1; i < climb.length; i++) assert(climb[i] > climb[i - 1], 'Each wave to 9 starts higher (it used to stop at wave 6)');
     climb.forEach(f => assert(inKey(f)));
-    assert(Math.abs(lowest(6) / base - Math.pow(2, 7 / 12)) < 1e-6, 'Up to a fifth');
-    assert(Math.abs(lowest(9) - lowest(6)) < 1e-6); assert(Math.abs(lowest(40) - lowest(6)) < 1e-6);
+    assert(Math.abs(lowest(9) / base - 2) < 1e-6, 'An octave by wave 9');
+    assert(lowest(14) > lowest(9) && lowest(19) > lowest(14), 'then a step every five waves');
+    assert(Math.abs(lowest(40) - lowest(19)) < 1e-6, 'and it tops out');
+    for (const w of [9, 19, 40]) for (const type of ['wave', 'cleared']) { const h = fixture(); h.sound.wake(); h.tick(1); h.sound.play(type, { wave: w }); for (const v of h.voices()) { assert(inKey(target(v))); assert(h2(v) < 2400, `${type} ${w} never shrill`); } }
     const boss = fixture(); boss.sound.wake(); boss.tick(1); boss.sound.play('wave', { wave: 10, boss: true });
     assert.equal(boss.voices().length, 4, 'A boss wave adds a low root');
     const h = fixture(); h.sound.wake(); h.tick(1); h.sound.play('cleared', { wave: 4 });
