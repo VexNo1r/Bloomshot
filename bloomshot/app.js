@@ -624,10 +624,19 @@
     if (seen.get(name) !== value) { seen.set(name, value); el.style.setProperty(name, value); }
   }
   // The heat meter's colour: cool sky blue at 2 in a row warming to gold by 8, then the hot trail's ramp to violet at 40.
+  // Remembered per chain length, so the HUD builds no new colour string each frame.
+  const heatTints = new Map();
   function heatTint(combo) {
-    if (combo >= 8 && typeof BloomArt.heatColor === 'function') return BloomArt.heatColor(BloomArt.heatOf(combo));
-    const t = Math.max(0, Math.min(1, (combo - 2) / 6)), a = [69, 173, 255], b = [255, 201, 58];
-    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
+    const known = heatTints.get(combo);
+    if (known) return known;
+    let tint;
+    if (combo >= 8 && typeof BloomArt.heatColor === 'function') tint = BloomArt.heatColor(BloomArt.heatOf(combo));
+    else {
+      const t = Math.max(0, Math.min(1, (combo - 2) / 6)), a = [69, 173, 255], b = [255, 201, 58];
+      tint = `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
+    }
+    if (heatTints.size < 64) heatTints.set(combo, tint);
+    return tint;
   }
   function putClass(el, name, on) { if (el.classList.contains(name) !== Boolean(on)) el.classList.toggle(name, Boolean(on)); }
   function updateHud() {

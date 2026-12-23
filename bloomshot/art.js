@@ -3537,15 +3537,24 @@
   // gets its colour turned up through CSS (app.js sets body[data-fever]). It fades in over .35 s and out over the
   // last .6 s; with Animations off the rim shows still and the ribbons stay away.
   const FEVER_HUES = ['#ff4f8b', '#ffc81f', '#2fa2ff', '#9a6bff', '#ff6a1f'];
-  function drawGoldSky(ctx, state, time, still) {
-    const left = Number(state.superBloom) || 0, fade = Math.min(1, (6 - left) / .35, left / .6);
-    if (!(fade > 0)) return;
-    ctx.save(); ctx.globalAlpha = fade;
-    const shift = still ? 0 : (time * .3) % 1, rim = ctx.createLinearGradient(18, 18, 402, 542);
+  // The travelling rim's gradients, one per step of its loop, made once per canvas instead of every frame.
+  const FEVER_STEPS = 120, feverRims = new WeakMap();
+  function feverRim(ctx, step) {
+    let rims = feverRims.get(ctx);
+    if (!rims) { rims = []; feverRims.set(ctx, rims); }
+    if (rims[step]) return rims[step];
+    const shift = step / FEVER_STEPS, rim = ctx.createLinearGradient(18, 18, 402, 542);
     const stops = FEVER_HUES.map((c, i) => [((i / FEVER_HUES.length) + shift) % 1, c]).sort((p, q) => p[0] - q[0]);
     rim.addColorStop(0, stops[stops.length - 1][1]);
     for (const [at, c] of stops) rim.addColorStop(at, c);
     rim.addColorStop(1, stops[0][1]);
+    return (rims[step] = rim);
+  }
+  function drawGoldSky(ctx, state, time, still) {
+    const left = Number(state.superBloom) || 0, fade = Math.min(1, (6 - left) / .35, left / .6);
+    if (!(fade > 0)) return;
+    ctx.save(); ctx.globalAlpha = fade;
+    const rim = feverRim(ctx, still ? 0 : Math.floor(((time * .3) % 1) * FEVER_STEPS) % FEVER_STEPS);
     roundRect(ctx, 18, 18, 384, 524, 25); ctx.strokeStyle = rim; ctx.lineWidth = 5; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,253,236,.9)'; ctx.lineWidth = 1.2; roundRect(ctx, 20.5, 20.5, 379, 519, 23); ctx.stroke();
     if (!still && feelQuality < 2) {
