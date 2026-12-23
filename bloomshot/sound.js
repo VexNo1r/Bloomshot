@@ -232,6 +232,9 @@
     let budget = MAX_OSCILLATORS;
     for (const voice of voices) budget -= voice.oscillators.length;
     if (budget < 1) return null;
+    // Decoration (priority 0) never takes the last dozen oscillators, so a warning or a payoff always has room.
+    if (priority <= 0 && budget <= 12) return null;
+    if (priority === 1 && budget <= 4) return null; // and ordinary cues leave the last few for the result cues
     const timbre = TIMBRES[style] || TIMBRES.bell;
     const at = context.currentTime + delay, end = at + duration + 0.018;
     const touch = 1 - 0.1 * chance(), cents = (chance() - 0.5) * (style === 'wood' ? 16 : 8);
@@ -889,6 +892,20 @@
       // bloom's own rate limit above and asks for no reserved room, so a fast chain never crowds out other cues.
       if (combo >= OCTAVE_FROM) note(pitch * 2, 0, length * .85, volume * OCTAVE_LEVEL, pan, 'pad', 0, { space: 'high' });
       crunch('pop', 0, pan, data.chain ? 0.55 : 1);
+      // Layers that grow with the chain, each asking for no reserved room (priority 0), so they drop out first when
+      // things get busy: from 3 in a row a sub "thoomp" an octave or more under the note, heavier as the chain grows;
+      // from 5 a high shimmer (an FM bell, or a chime where the bell would ring too high) until the long-chain octave takes
+      // over at 25; and from 4 the combo riser,
+      // a short glassy glide whose target climbs the scale every two steps of the chain.
+      if (combo >= 3) {
+        let low = pitch; while (low >= 130.8) low /= 2; while (low < 65.4) low *= 2;
+        if (allowed('bloomSub', 0.06)) note(low, 0, 0.16, 0.035 + Math.min(0.05, combo * 0.0025), 0, 'sub', 0);
+      }
+      if (combo >= 5 && combo < OCTAVE_FROM) {
+        const high = pitch * 2, bell = high <= 1028;
+        if (allowed('bloomShine', 0.07)) note(high, 0, 0.36, 0.022 + Math.min(0.02, combo * 0.001), pan * 0.6, bell ? 'fmbell' : 'chime', 0);
+      }
+      if (combo >= 4 && allowed('riser', 0.09)) note(step(7 + Math.min(14, Math.floor(combo / 2))) * musicShift(), 0, 0.24, 0.02 + Math.min(0.015, combo * 0.0006), 0, 'glass', 0, { from: 0.86, bend: 0.2 });
     } else if (type === 'bounce') {
       if (!allowed('bounce', 0.075)) return;
       // Soft knocks: a rock sounds deeper than a wall, and the leaf answers with a small tuned tok.

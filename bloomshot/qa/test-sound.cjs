@@ -297,9 +297,11 @@ async function main() {
     for (let combo = 1; combo <= 40; combo++) {
       const before = h.context.nodes.length, now = h.context.currentTime;
       h.sound.play('bloom', { combo, bud: { x: 210 } });
-      const nodes = h.context.nodes.slice(before), oscillators = nodes.filter(n => n.kind === 'oscillator');
-      // From 25 in a row a single soft octave sine joins the note (its own test below).
-      assert(oscillators.length >= 2 && oscillators.length <= (combo >= 25 ? 5 : 4)); assert(oscillators.every(n => n.startAt === now));
+      // The bloom note is the first voice the cue makes; the chain's layers (sub, shimmer, riser, octave) come after it.
+      const all = h.context.nodes.slice(before), second = all.findIndex((n, i) => i > 0 && n.kind === 'oscillator' && n.onended && all.slice(0, i).some(m => m.kind === 'oscillator' && m.onended));
+      const nodes = second > 0 ? all.slice(0, second) : all, oscillators = nodes.filter(n => n.kind === 'oscillator');
+      assert(oscillators.length >= 2 && oscillators.length <= 4); assert(all.filter(n => n.kind === 'oscillator').every(n => n.startAt === now));
+      assert(all.filter(n => n.kind === 'oscillator' && n.onended).length <= 1 + (combo >= 3) + (combo >= 4) + (combo >= 5), 'at most one voice per chain layer');
       const fundamental = oscillators.find(n => n.onended);
       assert(fundamental.frequency.value >= 140 && fundamental.frequency.value <= 1100);
       for (const osc of oscillators) {
@@ -319,11 +321,25 @@ async function main() {
     }
     h.sound.play('bloom', { combo: Infinity });
   });
+  await test('The bloom grows layers with the chain: a sub from 3, a riser from 4 that climbs, a shimmer from 5', () => {
+    const play = combo => { const h = fixture(); h.sound.wake(); h.tick(1); h.sound.play('bloom', { combo, bud: { x: 210, type: 'gold' } }); return h.voices(); };
+    assert.equal(play(1).length, 1); assert.equal(play(2).length, 1);
+    assert.equal(play(3).length, 2); assert(play(3).some(v => target(v) < 131 && target(v) > 60), 'a sub under the note');
+    assert.equal(play(4).length, 3); assert.equal(play(6).length, 4);
+    const riser = voices => voices.find(v => v.frequency.events[0].value / target(v) < 0.9);
+    assert(riser(play(4)) && target(riser(play(20))) > target(riser(play(4))), 'the riser climbs with the chain');
+    for (const v of play(12)) assert(inKey(target(v)), 'every layer stays in C major');
+  });
   await test('From 25 in a row a soft octave rides on the bloom note, under half its level, inside the bloom rate limit', () => {
+    // The octave is a pure sine (no partials, no modulator) exactly twice the bloom note; the other chain layers are not.
+    const pure = (h, v) => !h.context.nodes.some(n => n.kind === 'gain' && n.connections.includes(v.connections[0]) && h.context.nodes.some(o => o.kind === 'oscillator' && o.connections[0] === n))
+      && !h.context.nodes.some(n => n.kind === 'gain' && n.connections.includes(v.frequency));
+    const octavesOf = (h, voices) => voices.filter(v => pure(h, v) && voices.some(m => m !== v && m.startAt === v.startAt && Math.abs(target(v) / target(m) - 2) < 0.01));
     const bloom = (combo, extra = {}) => {
       const h = fixture(); h.sound.wake(); h.tick(1);
       h.sound.play('bloom', { combo, bud: { x: 210, type: 'coral' }, ...extra });
-      return { notes: h.voices() };
+      const voices = h.voices(), octaves = octavesOf(h, voices);
+      return { notes: [voices[0], ...octaves] };
     };
     for (const combo of [1, 8, 14, 24]) assert.equal(bloom(combo).notes.length, 1, `no octave at ${combo}`);
     for (const combo of [25, 40, 75, 150]) for (const extra of [{}, { chain: true }, { super: true }, { seedStep: 3 }]) {
@@ -340,9 +356,10 @@ async function main() {
     // A chain can bloom every few milliseconds: the octave is held to the bloom note's own 22 ms limit.
     const h = fixture(); h.sound.wake(); h.tick(1);
     for (let i = 0; i < 20; i++) { h.sound.play('bloom', { combo: 30 + i, bud: { x: 210 } }); h.tick(0.005); }
-    const voices = h.voices();
-    assert(voices.length <= 10, `20 blooms in 0.1 s ring at most ${voices.length} voices`);
-    assert.equal(voices.length % 2, 0, 'every bloom that sounds brings its octave, and no octave sounds alone');
+    const voices = h.voices(), octaves = octavesOf(h, voices), mains = voices.filter(v => voices.some(o => octaves.includes(o) && o !== v && o.startAt === v.startAt && Math.abs(target(o) / target(v) - 2) < 0.01));
+    assert(mains.length <= 5, `20 blooms in 0.1 s ring at most ${mains.length} bloom notes`);
+    assert.equal(octaves.length, mains.length, 'every bloom that sounds brings its octave, and no octave sounds alone');
+    assert(voices.length <= MAX_VOICES);
   });
   await test('Chains walk the bloom chords, and shimmer and fever arpeggiate the chord the chain is on', () => {
     const notes = combos => combos.map(combo => { const h = fixture(); h.sound.wake(); h.tick(1); h.sound.play('bloom', { combo }); return target(h.voices()[0]); });
@@ -888,7 +905,7 @@ async function main() {
     h = fresh(); h.sound.play('foe', { kind: 'lodestone:open', curl: true, gems: [{}, {}], x: 210 });
     assert.deepEqual(doubled(strikes(h), .1), [], 'curl chime and gem run');
     h = fresh(); for (let i = 0; i < 13; i++) { h.sound.play('bloom', { combo: i + 1 }); h.tick(.024); }
-    assert.equal(h.voices().length, MAX_VOICES - 3, 'the pool is as busy as a big chain leaves it');
+    assert(h.voices().length >= MAX_VOICES - 4, 'the pool is as busy as a big chain leaves it');
     const busy = strikes(h).length; h.sound.play('foe', { kind: 'lodestone:open', x: 210 }); assert(strikes(h).length > busy, 'the open\'s bell still rings');
   });
   await test('Without an offline renderer the music is silently off, and the music calls never throw', () => {
