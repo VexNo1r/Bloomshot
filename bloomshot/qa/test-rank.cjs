@@ -224,6 +224,22 @@ test('A won level pays its XP and the result card counts it up into the rank bar
   assert.equal(app.draws.at(-1).cosmetic.trail.id, 'sunbeam', 'the board draws the worn trail');
 });
 
+test('One more go: a clear leads with Next level, a loss with Try again, both show the XP and the next unlock, and neither sells anything', () => {
+  let app = boot(player({}, 2));
+  winLevel(app, 3, 3);
+  assert.equal(app.$('next-btn').hidden, false); assert.equal(app.$('next-btn').textContent, 'Next level');
+  assert(app.$('next-btn').classList.contains('button-primary'), 'Next level is the big button');
+  assert.match(app.$('next-btn').getAttribute('aria-label'), /^Next level: level 4, /);
+  assert.equal(app.$('retry-btn').textContent, 'Replay'); assert.equal(app.$('retry-btn').classList.contains('primary'), false);
+  assert.equal(app.$('result-offer').hidden, true, 'no store offer after a win');
+  app = boot(player({}, 2));
+  loseLevel(app, 3, 4);
+  assert.equal(app.$('retry-btn').textContent, 'Try again'); assert(app.$('retry-btn').classList.contains('primary'), 'Try again is the big button');
+  assert.equal(app.$('next-btn').hidden, true); assert.equal(app.$('result-offer').hidden, true, 'no store offer after a loss');
+  assert.equal(app.$('result-rank').hidden, false); assert.match(app.$('result-xp').textContent, /^\+\d+ XP$/);
+  assert.match(app.$('result-rank-next').textContent, /^\d+ XP to Sunbeam trail$/, 'the distance to the next unlock');
+});
+
 test('Animations off: the card shows the XP at rest, with the rank-up and its chime at once', () => {
   const app = boot(player({ settings: { sound: true, haptics: true, motion: false } }, 2));
   winLevel(app, 3, 3);

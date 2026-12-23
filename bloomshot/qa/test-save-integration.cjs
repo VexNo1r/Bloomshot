@@ -1229,7 +1229,7 @@ test('Clearing a level saves its stars, pays run and first-clear seeds once, ope
   assert.deepEqual(saved.badges, { 1: ['guardian', 'climb'] });
   assert.equal(app.$('result-dialog').open, true); assert.equal(app.$('result-eyebrow').textContent, 'Level 1 clear!');
   assert.equal(app.$('result-stars').hidden, false); assert.match(app.$('result-message').textContent, /Level 2, Root Tunnels, is open!/);
-  assert.equal(app.$('next-btn').hidden, false); assert.equal(app.$('next-btn').textContent, 'Level 2'); assert.equal(app.$('result-garden-btn').textContent, 'All levels');
+  assert.equal(app.$('next-btn').hidden, false); assert.equal(app.$('next-btn').textContent, 'Next level'); assert.match(app.$('next-btn').getAttribute('aria-label'), /^Next level: level 2, /); assert.equal(app.$('result-garden-btn').textContent, 'All levels');
   app.click('retry-btn'); game = depthGame(app); assert.equal(game.plan.id, 1);
   game.started = true; game.wave = 10; game.totalBlooms = 200; game.lives = 2; game._clearLevel(); settleLevel(app);
   assert.equal(app.saved().garden.seeds, saved.garden.seeds + 24, 'the same stars and badges pay only the run');
@@ -1308,7 +1308,7 @@ test('Clearing level 4 offers a free taste of level 5; with the levels owned, Ne
   free.frame(); assert.equal(free.$('level-label').textContent, 'Level 5 · Wave 1/3');
   const owner = boot(cleared(1, 2, 3), { store: fakeStore({ owned: [Depths.entitlement] }) }); owner.click('depth-map', { depth: '4' });
   game = depthGame(owner); game.started = true; game.wave = 10; game.lives = 3; game._clearLevel(); settleLevel(owner);
-  assert.match(owner.$('result-message').textContent, /Level 5, Glowworm Lake, is open!/); assert.equal(owner.$('next-btn').textContent, 'Level 5');
+  assert.match(owner.$('result-message').textContent, /Level 5, Glowworm Lake, is open!/); assert.equal(owner.$('next-btn').textContent, 'Next level');
   assert(owner.$('next-btn').classList.contains('button-primary'));
   owner.click('next-btn'); assert.equal(depthGame(owner).plan.id, 5);
 });

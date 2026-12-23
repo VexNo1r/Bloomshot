@@ -3994,6 +3994,7 @@
     $('result-dialog').classList.toggle('lost', isDepth() ? !won : isRush() ? !rushRecordBroken : !won);
     $('result-garden-btn').textContent = isRush() ? 'All levels' : isChapter() ? isKoi() ? 'All pools' : 'All trials' : 'Back to the meadow';
     $('result-garden-btn').hidden = false; $('result-dialog').classList.remove('hall-result');
+    $('next-btn').removeAttribute('aria-label');
     if (isHall()) { showHallResult(won); return; }
     if (isTaste()) { showTasteResult(won); return; }
     if (isDepth()) {
@@ -4017,7 +4018,9 @@
       if (depthNews?.best) { scoreLabel.textContent = 'New best!'; scoreLabel.classList.add('best'); }
       else if (depthNews?.previousBest > 0) scoreLabel.textContent = `Score · best ${fmt(depthNews.previousBest)}`;
       $('reward-flower').hidden = true;
-      $('next-btn').hidden = !won || !(nextOpen || next && !nextPaid); $('next-btn').textContent = nextPaid ? `Level ${id + 1}` : taste ? 'Try it free' : `See levels ${Depths.free + 1} to ${Depths.total}`;
+      $('next-btn').hidden = !won || !(nextOpen || next && !nextPaid); $('next-btn').textContent = nextPaid ? 'Next level' : taste ? 'Try it free' : `See levels ${Depths.free + 1} to ${Depths.total}`;
+      // One more go: a clear leads straight on to the next level, named for screen readers.
+      if (nextPaid && next) $('next-btn').setAttribute('aria-label', `Next level: level ${id + 1}, ${next.name}`);
       // Pointing at the unlock is a quiet button under Replay, never the big one. The free taste is play, so it can be.
       $('next-btn').classList.toggle('button-primary', nextPaid || taste); $('next-btn').classList.toggle('button-secondary', !nextPaid && !taste);
       $('retry-btn').textContent = won ? 'Replay' : 'Try again'; $('retry-btn').classList.toggle('primary', !won || !nextOpen && !taste);
