@@ -40,7 +40,14 @@
   //   pan: a steel pan; its octave blooms a moment after the strike.
   //   timp: a kettle drum's modes (1, 1.5, 2) for rolls and landings.
   //   thump: a low felt drum that drops into its pitch, with a knock on top so phones still hear it.
+  //   pluck: a bright plucked string, saw-like: the first harmonics strike hard and die within a tenth of a second.
+  //   fmbell: an FM bell, a modulator at 3.5x whose depth falls away, so the strike shimmers and settles to a pure tone.
+  //   sub: a deep sine that drops into its pitch with one soft octave, the weight under a big hit (callers add a click).
+  //   (The clap is a noise voice: CRUNCH.clap struck three times in quick succession by clap() below.)
   const TIMBRES = {
+    pluck: { attack: 0.003, body: [0.03, 0.32], bend: [1.002, 0.02], space: 'mid', partials: [[2, 0.5, 0.11], [3, 0.34, 0.065], [4, 0.22, 0.04]] },
+    fmbell: { attack: 0.003, body: [0.05, 0.45], bend: [1, 0], space: 'high', partials: [[4.01, 0.06, 0.12]], fm: [3.5, 2.4, 0.22] },
+    sub: { attack: 0.004, body: null, bend: [1.5, 0.05], space: 'low', partials: [[2, 0.22, 0.05]] },
     bell: { attack: 0.005, body: [0.07, 0.5], bend: [1.003, 0.05], space: 'mid', partials: [[2, 0.24, 0.24], [4.07, 0.07, 0.045]] },
     marimba: { attack: 0.004, body: [0.05, 0.42], bend: [1.006, 0.03], space: 'mid', partials: [[3.98, 0.26, 0.07], [9.2, 0.05, 0.02]] },
     wood: { attack: 0.004, body: [0.03, 0.35], bend: [1.045, 0.022], space: 'low', partials: [[2.76, 0.36, 0.045], [5.4, 0.12, 0.016]] },
@@ -56,7 +63,7 @@
   // Each flower has its own instrument for its bloom note: [timbre, level].
   const FLOWER_VOICES = { gold: ['bell', 1], coral: ['marimba', 1], lilac: ['harp', 0.88], sky: ['glass', 0.8], poppy: ['pan', 0.9] };
   // Short noise transients under the notes: [bandpass Hz, seconds, level]. Every band stays at or under 3.6 kHz.
-  const CRUNCH = { crack: [1200, 0.03, 0.09], pop: [2000, 0.025, 0.07], thock: [300, 0.02, 0.12], click: [2400, 0.012, 0.06], burst: [1800, 0.16, 0.11] };
+  const CRUNCH = { clap: [1500, 0.05, 0.1], crack: [1200, 0.03, 0.09], pop: [2000, 0.025, 0.07], thock: [300, 0.02, 0.12], click: [2400, 0.012, 0.06], burst: [1800, 0.16, 0.11] };
   let context, master, cueBus = null, sends = null, enabled = true, resuming = null, suspending = null;
   // The master fade is tracked here, so every new fade starts exactly where the last one is now.
   // (A ramp with no anchor before it would start from the context's time zero and jump: a click.)
@@ -251,6 +258,15 @@
     };
     tune(oscillator, 1);
     oscillator.connect(gain);
+    // FM: a modulator whose depth (in Hz) falls away over `decay`, wired into the carrier's frequency.
+    if (timbre.fm && !options.chord && budget > 1 && frequency * timbre.fm[0] <= 3600) {
+      const [ratio, index, decay] = timbre.fm, modulator = context.createOscillator(), depth = context.createGain();
+      tune(modulator, ratio);
+      depth.gain.setValueAtTime(frequency * index * bright, at);
+      depth.gain.exponentialRampToValueAtTime(Math.max(1e-3, frequency * index * 0.01), at + Math.min(decay, duration));
+      modulator.connect(depth); depth.connect(oscillator.frequency);
+      voice.nodes.push(modulator, depth); voice.oscillators.push(modulator);
+    }
     if (options.chord) {
       // Pad notes share the envelope at equal level, gently detuned against each other for warmth.
       options.chord.slice(0, Math.min(3, budget - 1)).forEach((pitch, index) => {
@@ -331,6 +347,10 @@
       source.start(at, crunchCursor, length + 0.008);
       source.stop(at + length + 0.008);
     } catch (_) { /* A transient is decoration; never let it interrupt a cue. */ }
+  }
+  // A hand clap: three quick noise strikes a hair apart, the way several palms never land at once.
+  function clap(delay = 0, pan = 0, scale = 1) {
+    crunch('clap', delay, pan, scale * 0.8); crunch('clap', delay + 0.011, pan, scale * 0.7); crunch('clap', delay + 0.024, pan, scale);
   }
   // A snare roll: the seeded noise looping through a band, struck faster and louder until the impact,
   // over a timpani swell on G that the finale resolves to C. The finale cuts it; otherwise it fades.
@@ -878,7 +898,9 @@
     } else if (type === 'launch') {
       if (!allowed('launch', 0.065)) return;
       // A soft thump that dips into its pitch, then a quiet kalimba ping as the seed leaves.
-      note(hz(-3), 0, 0.12, 0.09, pan, 'marimba', 1, { from: 1.12, bend: 0.03, space: 'low' }); note(hz(4), 0.025, 0.16, 0.055, pan);
+      note(hz(-3), 0, 0.12, 0.09, pan, 'marimba', 1, { from: 1.12, bend: 0.03, space: 'low' }); note(hz(4), 0.025, 0.16, 0.055, pan, 'pluck');
+      // A soft sub thump under the shot, so a phone's speaker feels it.
+      note(hz(-24), 0, 0.12, 0.07, 0, 'sub', 0);
     } else if (type === 'rotate' || type === 'tap') {
       if (allowed('touch', 0.05)) note(hz(9), 0, 0.1, 0.075, pan, 'marimba', 0, { space: 'low' });
     } else if (type === 'crack') {
@@ -1043,6 +1065,8 @@
       pad([0, 2, 4], 0, 1.0, 0.032);
       phrase([12, 16, 19, 24].map(hz), 0.065, 0.55, 0.1);
       [28, 31, 36].forEach((n, i) => note(hz(n), 0.27 + i * 0.06, 0.5, 0.028, (i - 1) * 0.3, 'chime', 2));
+      // The fever kicks off with a deep hit, a clap and an FM bell sparkle on top.
+      note(hz(-24), 0, 0.4, 0.09, 0, 'sub', 2); clap(0.26, 0, 1); note(hz(19), 0.26, 0.6, 0.035, 0.2, 'fmbell', 2);
     }
     // It ends on a soft falling fifth, home again.
     else if (type === 'superBloomEnd' && allowed('superBloomEnd', 0.5)) { note(hz(7), 0, 0.32, 0.07, 0, 'bell', 1); note(hz(0), 0.15, 0.55, 0.065, 0, 'bell', 1); }

@@ -155,8 +155,8 @@ async function main() {
   await test('The first gesture cue survives async resume without duplicate resume calls', async () => {
     const h = fixture({ suspended: true }); h.sound.wake(); h.sound.wake(); h.sound.play('launch');
     assert.equal(h.context.resumeCalls, 1); assert.equal(h.voices().length, 0);
-    await h.resume(); assert.equal(h.voices().length, 2);
-    h.sound.wake(); assert.equal(h.voices().length, 2);
+    await h.resume(); assert.equal(h.voices().length, 3, "the launch: knock, pluck and sub");
+    h.sound.wake(); assert.equal(h.voices().length, 3);
     const powered = fixture({ suspended: true }); powered.sound.wake(); powered.sound.play('power', { power: 'lullaby' });
     await powered.resume(); assert(powered.voices().length >= 4, 'A queued cue keeps the data that picks its sound');
   });
@@ -688,7 +688,7 @@ async function main() {
   await test('The room is built just after the first gesture, so the first sound never waits on it', () => {
     const h = fixture({ timers: true }); h.sound.wake(); h.sound.play('launch');
     assert.equal(h.context.nodes.filter(n => n.kind === 'convolver').length, 0, 'Not built during the gesture');
-    assert.equal(h.voices().length, 2, 'The first sound plays at once, dry');
+    assert.equal(h.voices().length, 3, 'The first sound plays at once, dry');
     assert.equal(h.timers.length, 1); assert(h.timers[0].delay > 0 && h.timers[0].delay <= 100);
     h.runTimers(); h.tick(0.1);
     assert.equal(h.context.nodes.filter(n => n.kind === 'convolver').length, 1);
@@ -748,6 +748,20 @@ async function main() {
     // Without buffer sources (older browsers and the default fixture) the notes still play and nothing throws.
     const plain = fixture(); plain.sound.wake(); plain.tick(1); plain.sound.play('bloom'); plain.sound.play('crack', { bud: { x: 1 } });
     assert.equal(plain.voices().length, 2); assert.equal(plain.context.nodes.filter(n => n.kind === 'source').length, 0);
+  });
+  await test('New voices: a bright pluck, an FM bell wired into its carrier, a sub thump and a three-strike clap', () => {
+    const h = fixture({ buffers: true }); h.sound.wake(); h.tick(1);
+    const before = h.context.nodes.length; h.sound.play('launch');
+    const fresh = h.context.nodes.slice(before), osc = fresh.filter(n => n.kind === 'oscillator');
+    assert(osc.some(o => target(o) < 70 && target(o) > 60), 'a sub under the shot (above the 60 Hz floor)');
+    const s = fixture({ buffers: true }); s.sound.wake(); s.tick(1);
+    const from = s.context.nodes.length; s.sound.play('superBloom', { time: 6 });
+    const nodes = s.context.nodes.slice(from), fm = nodes.filter(n => n.kind === 'gain' && n.connections.some(c => c && c.events && nodes.some(o => o.kind === 'oscillator' && o.frequency === c)));
+    assert(fm.length >= 1, 'an FM modulator drives a carrier frequency');
+    const claps = nodes.filter(n => n.kind === 'filter' && n.frequency.value === 1500);
+    assert.equal(claps.length, 3, 'the clap strikes three times');
+    for (const o of nodes.filter(n => n.kind === 'oscillator')) assert(o.frequency.events.every(e => e.value > 60 && e.value <= 3600), 'every oscillator stays between 60 Hz and 3.6 kHz');
+    s.tick(3); assert.equal(s.voices().length, 0);
   });
   await test('A new best cuts the tail of the losing phrase and plays its sparkle fanfare', () => {
     const h = fixture(); h.sound.wake(); h.tick(1); h.sound.play('lost', {});
