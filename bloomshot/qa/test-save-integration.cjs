@@ -1716,6 +1716,14 @@ test('A bloom throws its own colour\'s shapes, more of them down a chain, with l
   frames(app, .3); game.floaters = []; game.event('bloom', { bud, gain: 10, combo: 1, mult: 1, chain: false }); app.frame();
   const pop = game.floaters.find(f => f.kind === 'pop'); assert(pop && pop.fly && !pop.guard, 'score pops fly to the score');
 });
+test('Super Bloom turns up the scene\'s colour while it lasts', () => {
+  const app = boot(moving()); app.click('depth-map', { depth: '1' });
+  const game = depthGame(app); settleLevel(app); game.started = true; app.frame();
+  const body = app.context.document.body;
+  assert.equal(body.dataset.fever || '', '', 'calm before');
+  game.superBloom = 3; app.frame(); assert.equal(body.dataset.fever, 'on', 'on during Super Bloom');
+  game.superBloom = 0; app.frame(); assert.equal(body.dataset.fever, '', 'and off after');
+});
 test('Chain milestones past 50 open wider rings around the flower each time', () => {
   const app = boot(moving()); app.click('depth-map', { depth: '1' });
   const game = depthGame(app); settleLevel(app); game.started = true; game.status = 'flying'; app.frame();

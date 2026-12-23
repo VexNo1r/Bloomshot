@@ -640,6 +640,8 @@
     putData(canvas, 'world', isChapter() ? game.level.worldId : 'meadow');
     putData(canvas, 'gatePasses', game.gatePasses || 0);
     putData(document.body, 'boss', rush && game.bossWave && !game.over ? 'on' : '');
+    // Super Bloom turns up the scene's colour behind the board (styles.css), unless the phone is on the lightest preset.
+    putData(document.body, 'fever', rush && game.superBloom > 0 && !game.over && (game.quality || 0) < 2 ? 'on' : '');
     // A new wave's number rides the top edge where the Super Bloom banner sits; the banner steps aside while it shows.
     putData(document.body, 'ribbon', rush && game.floaters.some(item => item.kind === 'title' && item.size === 'small' && item.life > 0) ? 'on' : '');
     if (!isChapter() && $('combo-meter').getAttribute('aria-valuetext') !== null) $('combo-meter').removeAttribute('aria-valuetext');

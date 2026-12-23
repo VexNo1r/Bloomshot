@@ -3531,54 +3531,38 @@
     ctx.fillStyle = color; ctx.fill(); ctx.restore();
   }
 
-  // Super Bloom gilds the frame, never the play area: a warm glow along the edges and a lit rim, painted once, and a
-  // thin shimmer of light that climbs through the garden. Gold laid over a teal lake or a blue cave greys it, so the
-  // middle of the board keeps its own colors. A frame draws both with an alpha that fades in over .35 s and out over
-  // the last .6 s.
-  function paintGoldSky(c) {
-    // Narrow and rich rather than wide and pale: a thin strong glow stays gold, a wide faint one only greys.
-    const edge = (x0, y0, x1, y1, a) => {
-      const g = c.createLinearGradient(x0, y0, x1, y1);
-      g.addColorStop(0, `rgba(255,186,40,${a})`); g.addColorStop(.5, `rgba(255,200,70,${a * .32})`); g.addColorStop(1, 'rgba(255,210,90,0)');
-      return g;
-    };
-    // Inside the rim only, so the board's dark frame keeps its own color instead of going muddy.
-    c.save(); roundRect(c, 18, 18, 384, 524, 25); c.clip();
-    c.fillStyle = edge(0, 18, 0, 52, .7); c.fillRect(18, 18, 384, 34);
-    c.fillStyle = edge(0, 542, 0, 512, .6); c.fillRect(18, 512, 384, 30);
-    c.fillStyle = edge(18, 0, 38, 0, .6); c.fillRect(18, 18, 20, 524);
-    c.fillStyle = edge(402, 0, 382, 0, .6); c.fillRect(382, 18, 20, 524);
-    c.restore();
-    c.save(); c.shadowColor = '#ffa810'; c.shadowBlur = 8; c.strokeStyle = '#ffd95c'; c.lineWidth = 3.4; c.globalAlpha = .95;
-    roundRect(c, 18, 18, 384, 524, 25); c.stroke(); c.restore();
-    c.strokeStyle = 'rgba(255,253,236,.8)'; c.lineWidth = 1.2; roundRect(c, 18, 18, 384, 524, 25); c.stroke();
-  }
-  function paintGoldBand(c) {
-    // A slim tilted ribbon of warm light, brightest along its spine, with a hairline of white through the middle.
-    c.save(); c.translate(210, 120); c.rotate(-.16);
-    const g = c.createLinearGradient(0, -24, 0, 24);
-    g.addColorStop(0, 'rgba(255,214,110,0)'); g.addColorStop(.4, 'rgba(255,214,110,.18)'); g.addColorStop(.5, 'rgba(255,244,200,.32)');
-    g.addColorStop(.6, 'rgba(255,214,110,.18)'); g.addColorStop(1, 'rgba(255,214,110,0)');
-    c.fillStyle = g; c.fillRect(-260, -24, 520, 48);
-    c.restore();
-  }
+  // Super Bloom is a fever, painted in the pieces' own colours rather than laid over them: the board's rim glows in a
+  // band of all five flower colours that slowly travels round, and two ribbons in flower colours wave up through the
+  // garden. No wash crosses the play area (a pale veil over a blue cave only greyed it), and the scene behind the board
+  // gets its colour turned up through CSS (app.js sets body[data-fever]). It fades in over .35 s and out over the
+  // last .6 s; with Animations off the rim shows still and the ribbons stay away.
+  const FEVER_HUES = ['#ff4f8b', '#ffc81f', '#2fa2ff', '#9a6bff', '#ff6a1f'];
   function drawGoldSky(ctx, state, time, still) {
     const left = Number(state.superBloom) || 0, fade = Math.min(1, (6 - left) / .35, left / .6);
     if (!(fade > 0)) return;
-    const sky = hudSprite('sky:gold', 420, 560, paintGoldSky, 1), band = hudSprite('sky:band', 420, 240, paintGoldBand, 1);
     ctx.save(); ctx.globalAlpha = fade;
-    if (sky) ctx.drawImage(sky.surface, 0, 0, 420, 560);
-    else { ctx.strokeStyle = '#ffe28a'; ctx.lineWidth = 3.2; roundRect(ctx, 18, 18, 384, 524, 25); ctx.stroke(); }
-    if (band) {
-      // The band climbs from below the pod to above the top in about five seconds, then starts again.
-      const y = still ? 120 : 560 - ((time * 150) % 800);
-      ctx.globalAlpha = fade * (still ? .7 : .9); ctx.drawImage(band.surface, 0, y - 120, 420, 240);
+    const shift = still ? 0 : (time * .3) % 1, rim = ctx.createLinearGradient(18, 18, 402, 542);
+    const stops = FEVER_HUES.map((c, i) => [((i / FEVER_HUES.length) + shift) % 1, c]).sort((p, q) => p[0] - q[0]);
+    rim.addColorStop(0, stops[stops.length - 1][1]);
+    for (const [at, c] of stops) rim.addColorStop(at, c);
+    rim.addColorStop(1, stops[0][1]);
+    roundRect(ctx, 18, 18, 384, 524, 25); ctx.strokeStyle = rim; ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,253,236,.9)'; ctx.lineWidth = 1.2; roundRect(ctx, 20.5, 20.5, 379, 519, 23); ctx.stroke();
+    if (!still && feelQuality < 2) {
+      ctx.save(); roundRect(ctx, 18, 18, 384, 524, 25); ctx.clip(); ctx.lineCap = 'round';
+      for (let r = 0; r < 2; r++) {
+        const y0 = 600 - ((time * 110 + r * 330) % 700), c = FEVER_HUES[(Math.floor(time * .5) + r * 2) % FEVER_HUES.length];
+        ctx.beginPath();
+        for (let x = 18; x <= 402; x += 16) { const y = y0 + Math.sin(x * .021 + time * 2.4 + r * 2) * 20 - (x - 210) * .12 * (r ? -1 : 1); x === 18 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        ctx.globalAlpha = fade * .8; ctx.strokeStyle = c; ctx.lineWidth = 6.5; ctx.stroke();
+        ctx.globalAlpha = fade * .75; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      ctx.restore();
     }
     ctx.restore();
   }
   function drawAtmosphere(ctx, state, time, options) {
-    const golden = state.mode === 'rush' && state.superBloom > 0;
-    if (golden) drawGoldSky(ctx, state, time, options.reducedMotion);
+    const golden = state.mode === 'rush' && state.superBloom > 0; // its rim and ribbons are drawn on the board itself (draw)
     if (options.reducedMotion) return;
     ctx.save();
     const fever = state.feverTime > 0 && !golden;
@@ -3976,6 +3960,8 @@
       // chain grows) under the flower-coloured comet, with a few embers shed along it.
       const heat = warm ? heatColor(Number(ball.heat) || 0) : null;
       if (warm) { cometTrail(ctx, trail, x, y, r * 2.1, heat, .42); cometTrail(ctx, trail, x, y, r * 1.45, c.light, .5); }
+      // Super Bloom's rainbow ribbon: a wide band a third of the way round the colour wheel under the turning hue.
+      if (fever) cometTrail(ctx, trail, x, y, r * 1.7, `hsl(${(Math.round(time * 240) + 140) % 360},95%,64%)`, .4);
       cometTrail(ctx, trail, x, y, r * .95, hot ? `hsl(${Math.round(time * 240) % 360},95%,66%)` : c.base, warm ? .75 : .55);
       if (warm && feelQuality < 2) {
         ctx.fillStyle = heat;
@@ -5122,6 +5108,9 @@
       drawAtmosphere(light, state, time, options);
       if (rush && !options.reducedMotion) drawTempo(light, state, time);
     });
+    // Super Bloom's rim and ribbons go straight onto the board at full resolution: through the board-light layer
+    // (1x, faded at the edges) they came out as a pale grey veil.
+    if (rush && state.superBloom > 0) drawGoldSky(ctx, state, time, options.reducedMotion);
     const shake = options.shake;
     if (shake && !options.reducedMotion) { ctx.translate(210 + shake.x, 280 + shake.y); ctx.rotate(shake.r || 0); ctx.translate(-210, -280); }
 

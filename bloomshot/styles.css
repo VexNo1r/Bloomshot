@@ -99,6 +99,11 @@ body[data-view="game"] .back-button{display:grid}
 /* ---------- Play screen ---------- */
 .game-view{display:flex;flex-direction:column;flex:1;padding:0 12px}
 #scene-canvas,#life-canvas{display:none;pointer-events:none}
+/* Super Bloom: the painted scene behind the board gets its colour turned up while the fever lasts. */
+#scene-canvas,#life-canvas{transition:filter .35s ease-out}
+body[data-fever="on"] #scene-canvas,body[data-fever="on"] #life-canvas{filter:saturate(1.55) brightness(1.06) contrast(1.04)}
+body[data-graphics="performance"] #scene-canvas,body[data-graphics="performance"] #life-canvas{filter:none}
+@media (prefers-reduced-motion:reduce){#scene-canvas,#life-canvas{transition:none}}
 .game-hud{flex:0 0 auto;padding:9px 14px 8px;border-radius:20px;background:var(--cream);box-shadow:var(--tile)}
 .game-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .level-title-group{min-width:0}
