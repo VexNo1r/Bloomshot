@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <!-- Bloomshot playtest bundle of db47d459f0b0f787eb21a2518492930cd54e0e49, built from bloomshot/ -->
+  <!-- Bloomshot playtest bundle of 6aa03cbe0111e98cca9cda64c173cd4058de3c0a, built from bloomshot/ -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d7f0df">
@@ -308,6 +308,24 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .decor-card.ready .decor-art{box-shadow:0 0 0 2px var(--cream),0 0 0 4px var(--gold)}
 .decor-card.built{background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
 .decor-card.built .decor-price{background:var(--green-soft);color:var(--green-deep);box-shadow:none}
+/* The Hedge Garden: a second lawn under Decorate, locked (dimmed, with a note) until the meadow is complete. */
+.hedge-panel{margin-bottom:14px}
+.hedge-panel #hedge-count,.hedge-panel .decor-card:not(.ready):not(.built) .decor-price{color:var(--ink)}
+.hedge-map{position:relative;aspect-ratio:420/260;margin-bottom:12px;padding:4px;border-radius:20px;background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
+.hedge-map canvas{display:block;width:100%;height:100%;border-radius:16px}
+.hedge-lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 28px);margin:0;padding:9px 14px 10px;border-radius:16px;background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);font:600 14px/1.25 var(--display);color:var(--ink);text-align:left}
+.hedge-lock-icon{flex:0 0 18px;height:20px;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxOCI+PHBhdGggZD0iTTQuNCA4VjUuNmEzLjYgMy42IDAgMCAxIDcuMiAwVjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzlhNmExMCIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxyZWN0IHg9IjEuNSIgeT0iNy40IiB3aWR0aD0iMTMiIGhlaWdodD0iOS42IiByeD0iMi42IiBmaWxsPSIjZmZjOTNjIiBzdHJva2U9IiNjOThhMGMiIHN0cm9rZS13aWR0aD0iMS40Ii8+PGNpcmNsZSBjeD0iOCIgY3k9IjEyIiByPSIxLjUiIGZpbGw9IiM4YTVhMDYiLz48L3N2Zz4K") center/contain no-repeat}
+.hedge-panel.locked .hedge-map canvas{filter:saturate(.45) brightness(.92)}
+.hedge-panel:not(.locked) .hedge-lock{display:none}
+.hedge-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hedge-grid .decor-card{padding:8px 2px 9px}
+.hedge-grid .decor-art{width:54px;height:54px}
+.hedge-grid .decor-card strong{font-size:12px}
+.hedge-panel.locked .hedge-grid .decor-card{background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
+.hedge-grid .decor-card.trimmed .decor-art{animation:hedge-pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hedge-pop{from{transform:scale(.6)}to{transform:scale(1)}}
+@media(max-width:420px){.hedge-grid .decor-price{max-width:100%;padding:3px 6px 4px;font-size:11.5px}}
+@media(max-width:350px){.hedge-grid{gap:6px}.hedge-grid .decor-art{width:48px;height:48px}.hedge-grid .decor-card strong{font-size:11.5px}.hedge-grid .decor-price{font-size:11px}}
 .goals-card{margin-bottom:14px}
 .goals-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .goal{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);text-align:left;transition:transform .12s var(--press),box-shadow .12s}
@@ -353,6 +371,28 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .result-goals{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:8px 12px;border-radius:14px;background:var(--green-soft);font:600 14px/1.25 var(--display);color:var(--green-deep);text-align:left}
 .result-goals .goal-check{flex:0 0 20px;height:20px}
 .goal-today{margin-left:auto;flex:0 0 auto;font:600 12px/1 var(--display);color:var(--ink-soft)}
+/* The bloom wreath: a slim line under the Today strip, and a line on the result card when a run adds a flower. */
+.wreath-strip{display:flex;align-items:center;gap:8px;margin:-6px 0 12px;padding:2px 6px 2px 6px;min-height:36px;border-radius:16px;background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
+.wreath-art{flex:0 0 auto;width:34px;height:34px;overflow:visible}
+.wreath-strip .wreath-copy{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+.wreath-strip .wreath-copy strong{font:600 14px/1.1 var(--display);color:var(--ink)}
+.wreath-count{font:600 13px/1.1 var(--display);color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis}
+.wreath-next{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 5px;border-radius:999px;background:var(--cream-2);box-shadow:inset 0 0 0 2px var(--edge);font:600 13px/1 var(--display);color:var(--ink)}
+.wreath-next .purse-leaf{width:7px;height:11px}
+.wreath-next .today-tick{width:13px;height:13px}
+.wreath-next.done{background:var(--green-soft);box-shadow:none;color:var(--green-deep)}
+.result-wreath{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px 12px 6px 8px;border-radius:14px;background:var(--gold-soft);font:600 14px/1.25 var(--display);color:var(--gold-ink);text-align:left}
+.result-wreath .wreath-art{width:40px;height:40px}
+.result-wreath .wreath-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.result-wreath .wreath-copy span{font:500 12px/1.2 var(--body);color:var(--gold-ink)}
+.wreath-gift{flex:0 0 auto;font:600 14px/1 var(--display);white-space:nowrap}
+.result-wreath .wreath-flower.fresh{animation:wreath-pop .6s .35s cubic-bezier(.3,1.6,.5,1) both}
+.result-wreath.complete .wreath-flower{animation:wreath-pop .45s calc(.25s + var(--i) * .09s) cubic-bezier(.3,1.6,.5,1) both}
+.result-wreath.complete .wreath-art{animation:wreath-spin 1.1s .9s ease-in-out both}
+.result-wreath.complete{animation:wreath-glow 1.4s 1s ease-out both}
+@keyframes wreath-pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes wreath-spin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.18)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes wreath-glow{0%{box-shadow:0 0 0 0 #ffc83aaa}40%{box-shadow:0 0 0 8px #ffc83a55}100%{box-shadow:0 0 0 0 #ffc83a00}}
 .daily-card{display:flex;align-items:center;gap:13px;margin-bottom:14px}
 .daily-board{flex:0 0 70px;width:70px;height:94px;border-radius:12px;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--edge)}
 .daily-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
@@ -374,6 +414,7 @@ button.rush-card:active{box-shadow:inset 0 0 0 2px var(--green-edge),0 1px 0 var
 .rush-card-icon svg{width:28px;height:28px;margin-left:3px}
 .rush-card-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .rush-card-copy strong{font:700 21px/1.15 var(--display);text-shadow:0 2px 0 var(--green-edge)}
+.rush-day{font-size:13px;font-weight:700;opacity:.95}
 #rush-best{font-size:13px;line-height:1.3;color:#f2fff6}
 .puzzle-section{padding:0}
 .puzzle-section>summary{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;cursor:pointer;list-style:none;font:600 19px/1.2 var(--display)}
@@ -997,6 +1038,15 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
 .hall-entry-copy span{font-size:13.5px;line-height:1.3;color:#4d675b}
 .hall-entry-go{flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-edge)}
 .hall-entry-go svg{width:18px;height:18px}
+/* Short phones (320 x 568): with the Today strip and the bloom wreath above it, the Hall card slims to one row so the
+   first level still sits whole above the bottom bar. Its subtitle stays in the button for screen readers. */
+@media(max-height:600px){
+  .hall-entry{min-height:52px;gap:12px;padding-block:6px;margin-bottom:12px}
+  .hall-entry-icon{flex-basis:40px;height:40px}
+  .hall-entry-icon svg{width:26px;height:32px;margin-top:3px}
+  .hall-entry-copy strong{font-size:18px}
+  .hall-entry-copy span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+}
 /* The Hall itself: a back pill, the ribbon title, then ten guardian cards in level order. */
 .hall-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 6px;padding:0 16px 0 10px;border-radius:999px;color:var(--ink);font:600 15.5px/1 var(--display);
   background:linear-gradient(180deg,#fffef8,var(--cream-2));box-shadow:inset 0 0 0 2px var(--edge-dark),0 4px 0 var(--edge-dark);transition:transform .12s var(--press)}
@@ -1039,6 +1089,66 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
 .result-dialog[open] .hall-rosette.fresh{animation:ribbon-pop .72s var(--press) .3s both}
 .result-dialog[open] .hall-rosette.fresh::after{content:"";position:absolute;left:50%;top:36%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid #ffd45c;opacity:0;pointer-events:none;animation:star-ring .6s ease-out .62s}
 @keyframes ribbon-pop{0%{opacity:0;transform:scale(.2) rotate(-28deg)}60%{opacity:1;transform:scale(1.22) rotate(8deg)}100%{opacity:1;transform:none}}
+
+/* Near-miss track on a lost level's card: ten wave nodes on a line, the guardian's crown last, the wave that ended the
+   run ringed in pink and a pin over the furthest wave ever reached. */
+.result-track{margin:8px 2px 2px;padding:22px 12px 9px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--edge)}
+.track-nodes{position:relative;display:flex;justify-content:space-between;align-items:center;margin:0;padding:0;list-style:none}
+.track-nodes::before{content:"";position:absolute;left:6px;right:10px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#eadcb8}
+.track-node{position:relative;z-index:1;flex:none;width:14px;height:14px;border-radius:50%;background:#fffaf0;box-shadow:inset 0 0 0 2.5px #cdbf9f}
+.track-node.done{background:var(--green);box-shadow:inset 0 0 0 2.5px var(--green-edge)}
+.track-node.here{width:18px;height:18px;background:var(--pink);box-shadow:inset 0 0 0 2.5px var(--pink-edge),0 0 0 3px var(--pink-soft)}
+.track-node.boss{width:24px;height:24px;display:grid;place-items:center;color:#e2d6bb;background:#fffaf0;box-shadow:inset 0 0 0 2.5px #cdbf9f}
+.track-node.boss svg{width:16px;height:16px}
+.track-node.boss.here{color:#ffc83a;background:var(--pink-soft);box-shadow:inset 0 0 0 2.5px var(--pink-edge),0 0 0 3px var(--pink-soft)}
+.track-pin{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);padding:1px 6px 2px;border-radius:7px;white-space:nowrap;font:700 10.5px/1.2 var(--display);color:var(--gold-ink);background:var(--gold-top);box-shadow:inset 0 0 0 1.5px var(--gold-edge)}
+.track-pin::after{content:"";position:absolute;left:50%;top:100%;margin-left:-3px;border:3px solid transparent;border-top-color:var(--gold-edge)}
+.track-node:first-child .track-pin{left:0;transform:none}
+.track-node:last-child .track-pin{left:auto;right:0;transform:none}
+.track-note{margin:8px 0 0;font:600 14px/1.25 var(--display);color:#c2365f}
+.result-dialog[open] .track-node.done{animation:track-fill .3s ease-out both;animation-delay:calc(.15s + var(--n,0) * .04s)}
+.result-dialog[open] .track-node.here{animation:star-off .35s var(--press) .45s both}
+@keyframes track-fill{from{transform:scale(.4);opacity:.3}to{transform:none;opacity:1}}
+
+/* "Badge earned!" lines on the result card: each medallion pops in after the one before it, with a ring of light. */
+.result-badges{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.badge-earned{display:flex;align-items:center;gap:10px;padding:7px 12px 7px 8px;border-radius:14px;background:var(--gold-soft);box-shadow:inset 0 0 0 2px #f1d27e;text-align:left}
+.badge-earned svg{position:relative;flex:0 0 34px;width:34px;height:34px}
+.badge-line{flex:1;min-width:0;font:600 14.5px/1.2 var(--display);color:var(--ink)}
+.badge-line strong{display:block;font-weight:700;color:#a3284f}
+.badge-seeds{flex:none;display:flex;align-items:center;gap:3px;font:700 14px/1 var(--display);color:var(--green-deep)}
+.badge-seeds .purse-leaf{width:16px;height:16px}
+.result-dialog[open] .badge-earned{animation:banner-in .45s var(--press) both;animation-delay:calc(.35s + var(--i,0) * .18s)}
+.result-dialog[open] .badge-earned svg{animation:ribbon-pop .6s var(--press) both;animation-delay:calc(.42s + var(--i,0) * .18s)}
+
+/* Badge slots on a level card: a cream pill over the scene's top right with the three medallions. */
+.lvl-badges{position:absolute;right:10px;top:10px;display:flex;gap:3px;padding:4px 6px;border-radius:999px;background:var(--cream);box-shadow:inset 0 0 0 2px var(--depth-line),0 3px 0 var(--depth-edge)}
+.lvl-badge{display:block;width:22px;height:22px}
+.lvl-badge svg{display:block;width:22px;height:22px}
+
+/* Bloom Master: the long goal after Level 10, at the foot of the Levels map. */
+.master-card{margin:18px 0 6px;padding:14px 16px 16px}
+.master-head{display:flex;align-items:center;gap:12px}
+.master-icon{flex:0 0 52px;width:52px;height:40px}
+.master-icon svg{display:block;width:52px;height:40px}
+.master-card.teaser .master-icon svg,.master-card:not(.complete) .master-icon svg{filter:saturate(.25) brightness(1.05);opacity:.75}
+.master-card.complete .master-icon svg{filter:none;opacity:1}
+.master-copy h2{font:700 20px/1.15 var(--display);color:var(--ink)}
+.master-copy p{margin-top:2px;font:700 13px/1.3 var(--body);color:#52695e}
+.master-rows{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.master-row{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:10px}
+.master-name{font:600 14px/1.2 var(--display);color:var(--ink)}
+.master-bar{height:10px;border-radius:5px;background:#efe4cb;box-shadow:inset 0 0 0 1.5px var(--edge);overflow:hidden}
+.master-bar i{display:block;height:100%;border-radius:inherit;background:var(--gold)}
+.master-row.badge .master-bar i{background:var(--pink)}
+.master-row.gold .master-bar i{background:linear-gradient(180deg,#ffe680,#f6bb2e)}
+.master-count{min-width:42px;text-align:right;font:700 14px/1 var(--display);font-variant-numeric:tabular-nums;color:#52695e}
+.master-row.full .master-count{color:var(--green-deep)}
+.master-card.teaser .master-bar{opacity:.7}
+/* The crown on the Levels title once everything is won. */
+.master-crown{position:absolute;left:50%;top:-24px;width:44px;height:33px;margin-left:-22px;pointer-events:none}
+.master-crown svg{display:block;width:44px;height:33px;filter:drop-shadow(0 2px 0 #93600a55)}
+#levels-view.crowned .screen-head{margin-top:28px}
 
 </style>
 </head>
@@ -1126,7 +1236,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
 
       <section id="levels-view" class="view browse-view" aria-labelledby="levels-title" hidden>
         <div class="screen-head">
-          <h1 id="levels-title" class="screen-title">Levels</h1>
+          <h1 id="levels-title" class="screen-title">Levels<span id="master-crown" class="master-crown" role="img" aria-label="Bloom Master" hidden><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M5 24 3 8l9 7 8-12 8 12 9-7-2 16Z" fill="#ffc83a" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 24h28v4H6Z" fill="#f6bb2e" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="17" r="2.6" fill="#ff6f91" stroke="#93600a" stroke-width="1.4"/><circle cx="11.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/><circle cx="28.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/></svg></span></h1>
           <p id="levels-summary" class="screen-sub">Start at the top and dig down.</p>
         </div>
         <div id="today-strip" class="today-strip panel" role="group" aria-label="Today's goals">
@@ -1134,6 +1244,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           <ol id="today-goals" class="today-goals"></ol>
           <span id="today-bonus" class="today-bonus" aria-hidden="true"><span class="purse-leaf"></span>+6</span>
         </div>
+        <div id="wreath" class="wreath-strip" role="img" aria-label="Bloom wreath: 0 of 7 days"></div>
         <button id="resume-btn" class="rush-card resume-card panel" type="button" hidden>
           <span class="rush-card-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M10 7.8c0-1 1.1-1.6 1.9-1.1l7 4.4c.8.5.8 1.6 0 2.1l-7 4.4c-.8.5-1.9-.1-1.9-1.1Z" fill="currentColor"/></svg></span>
           <span class="rush-card-copy"><strong id="resume-title">Resume</strong><span id="resume-sub"></span></span>
@@ -1144,10 +1255,14 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           <span class="hall-entry-go" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
         <ol id="depth-map" class="depth-map" aria-label="Levels"></ol>
+        <section id="master-card" class="master-card panel" aria-labelledby="master-title" hidden>
+          <div class="master-head"><span id="master-icon" class="master-icon" aria-hidden="true"></span><div class="master-copy"><h2 id="master-title">Bloom Master</h2><p id="master-sub"></p></div></div>
+          <ul id="master-rows" class="master-rows"></ul>
+        </section>
         <h2 class="section-title">Endless</h2>
         <button id="levels-rush-btn" class="rush-card panel" type="button">
           <span class="rush-card-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M10 7.8c0-1 1.1-1.6 1.9-1.1l7 4.4c.8.5.8 1.6 0 2.1l-7 4.4c-.8.5-1.9-.1-1.9-1.1Z" fill="currentColor"/></svg></span>
-          <span class="rush-card-copy"><strong>Meadow Rush</strong><span id="levels-rush-best">Endless waves. How far can you go?</span></span>
+          <span class="rush-card-copy"><strong>Meadow Rush</strong><span id="levels-rush-best">Endless waves. How far can you go?</span><span id="levels-rush-day" class="rush-day" hidden></span></span>
         </button>
         <h2 class="section-title">Powerups <small id="power-total" class="section-count"></small></h2>
         <div id="power-shelf" class="power-shelf"></div>
@@ -1160,7 +1275,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           <p id="hall-summary" class="screen-sub">Rematch the guardians you have beaten.</p>
         </div>
         <ol id="hall-list" class="hall-list" aria-label="Guardians"></ol>
-        <p class="hall-footnote">Ribbons only. Your stars, seeds and goals stay the same.</p>
+        <p class="hall-footnote">Ribbons only. Your stars and levels stay the same.</p>
       </section>
 
       <section id="garden-view" class="view browse-view" aria-labelledby="garden-title" hidden>
@@ -1183,6 +1298,14 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         <section class="decor-panel panel" aria-labelledby="decor-title">
           <div class="decor-head"><h2 id="decor-title">Decorate</h2><span id="decor-count" class="card-meta">0/6 built</span></div>
           <div id="decor-grid" class="decor-grid" role="group" aria-label="Things to build with seeds"></div>
+        </section>
+        <section id="hedge-panel" class="hedge-panel panel" aria-labelledby="hedge-title">
+          <div class="decor-head"><h2 id="hedge-title">Hedge Garden</h2><span id="hedge-count" class="card-meta">0/8 trimmed</span></div>
+          <div class="hedge-map">
+            <canvas id="hedge-canvas" width="840" height="520" role="img" aria-label="The Hedge Garden."></canvas>
+            <p id="hedge-lock" class="hedge-lock"><span class="hedge-lock-icon" aria-hidden="true"></span>Finish your meadow to open the Hedge Garden.</p>
+          </div>
+          <div id="hedge-grid" class="decor-grid hedge-grid" role="group" aria-label="Topiaries to trim with seeds"></div>
         </section>
         <section class="goals-card panel" aria-labelledby="goals-title">
           <div class="decor-head"><h2 id="goals-title">Today's goals</h2><span id="goals-count" class="card-meta">0/3 done</span></div>
@@ -1260,10 +1383,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     <div id="reward-flower" class="reward-flower" aria-hidden="true"></div>
     <h2 id="result-title">Great!</h2>
     <div id="result-stars" class="result-stars" aria-label="Stars earned"></div>
+    <div id="result-track" class="result-track" role="img" hidden></div>
     <p id="result-message" class="dialog-copy">Every flower in bloom.</p>
     <div class="result-score-box"><span class="score-label">Score</span><strong id="result-score">0</strong></div>
     <button id="share-btn" class="share-btn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13"/></svg>Share</button>
+    <ul id="result-badges" class="result-badges" hidden></ul>
     <p id="result-goals" class="result-goals" hidden></p>
+    <p id="result-wreath" class="result-wreath" hidden></p>
     <div id="garden-reward" class="garden-reward" hidden><span class="purse-leaf" aria-hidden="true"></span><p><strong id="reward-seeds"></strong><span id="reward-goal">For your meadow</span></p><button id="grow-garden-btn" type="button">Garden <span aria-hidden="true">›</span></button></div>
     <div id="result-offer" class="result-offer" hidden></div>
     <button id="next-btn" class="button-primary" type="button">Next garden</button>
@@ -1361,7 +1487,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     <div class="dialog-heading"><h2 id="help-title">How to play</h2><button id="close-help" class="close-button" type="button" aria-label="Close how to play">×</button></div>
     <details id="levels-help" class="help-mode" open>
       <summary><span>Levels</span><small>Ten waves</small></summary>
-      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">4</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">5</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">6</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Lose at wave 6 or later and you can try again from wave 6, free, for up to ★★.</p></div></li><li><span class="help-number">7</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or seeds.</p></div></li></ol>
+      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">4</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">5</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">6</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Lose at wave 6 or later and you can try again from wave 6, free, for up to ★★. Lose to a guardian and you can try the boss on its own, free, for ★.</p></div></li><li><span class="help-number">7</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or levels.</p></div></li><li><span class="help-number">8</span><div><h3>Badges</h3><p>Each level has three badges: beat its guardian without losing a life on that wave, make a chain of 25, and clear it from wave 1 with no checkpoint restart.</p></div></li><li><span class="help-number">9</span><div><h3>Goals and the bloom wreath</h3><p>Three new goals sit at the top of the map each day, 4 seeds each. Finish any game on a day to add a flower to your bloom wreath. Missed days just wait. The seventh flower brings a free powerup.</p></div></li><li><span class="help-number">10</span><div><h3>Seeds</h3><p>Every level run pays seeds for its blooms, and deeper levels pay more. Grow your meadow with them. Once it is complete, the Hedge Garden opens with eight topiaries to trim.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your shots.</p>
     </details>
     <details id="guide-help" class="help-mode guide-help">
@@ -1371,7 +1497,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     </details>
     <details id="rush-help" class="help-mode">
       <summary><span>Meadow Rush</span><small>Endless</small></summary>
-      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Aim and fire</h3><p>Drag up from the seed, then let go. Your pod holds 4 seeds, and every flower you hit wins seeds back.</p></div></li><li><span class="help-number">2</span><div><h3>Split</h3><p>Six direct hits charge Split. Tap it while a seed is flying for two more.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun. When it is full, you get 6 seconds of golden seeds for double points. Quick blooms raise the &times;N badge, and Super Bloom doubles it.</p></div></li><li><span class="help-number">4</span><div><h3>Hold the line</h3><p>A crowned flower blooms its whole bunch. Each wave falls a little faster and scores a little more, up to double. A free gift floats down every other wave. Three clusters over the line ends the run.</p></div></li></ol>
+      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Aim and fire</h3><p>Drag up from the seed, then let go. Your pod holds 4 seeds, and every flower you hit wins seeds back.</p></div></li><li><span class="help-number">2</span><div><h3>Split</h3><p>Six direct hits charge Split. Tap it while a seed is flying for two more.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun. When it is full, you get 6 seconds of golden seeds for double points. Quick blooms raise the &times;N badge, and Super Bloom doubles it.</p></div></li><li><span class="help-number">4</span><div><h3>Hold the line</h3><p>A crowned flower blooms its whole bunch. Each wave falls a little faster and scores a little more, up to double. A free gift floats down every other wave. Three clusters over the line ends the run.</p></div></li><li><span class="help-number">5</span><div><h3>Today's meadow</h3><p>The board changes every day<span class="rush-help-today">: today it is <strong id="rush-help-day">a new one</strong></span>. Clear levels and their foes visit on waves 5, 15 and 25, and a guardian drops in on waves 10, 20 and 30. Reach waves 10, 20 and 30 for a one-time seed gift.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your next shots.</p>
     </details>
     <details id="campaign-help" class="help-mode">
@@ -2492,8 +2618,20 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   var DAILY_LIMIT = 21, BOUQUET_GOAL = 4, BOUQUET_SEEDS = 12, BOUQUET_LIMIT = 8;
   // Each of the day's three goals (goals.js) pays once, and finishing all three pays a bonus.
   var GOAL_SEEDS = 4, GOAL_BONUS = 6;
-  // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds.
-  var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24;
+  // The bloom wreath (goals.js): the first six flowers of each seven-day wreath bring these seeds; the seventh brings a
+  // powerup instead (powers.js), so it pays no seeds here.
+  var WREATH_SEEDS = Object.freeze([4, 5, 6, 7, 8, 10]);
+  // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds. Levels 1 to
+  // 4 cap at 24; each deeper level caps 4 higher (level 5 at 28, level 10 at 48), so deeper play pays more.
+  var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24, DEPTH_CAP_STEP = 4, DEPTH_CAP_FROM = 4;
+  function depthRunCap(levelId) { return DEPTH_RUN_CAP + DEPTH_CAP_STEP * Math.max(0, Math.min(DEPTH_LEVELS, levelId) - DEPTH_CAP_FROM); }
+  // Each level badge (depths.js) pays once, ever: its id is kept in badgePaid ('3-chain'), absent until the first.
+  var BADGE_SEEDS = 5, BADGE_KINDS = ['guardian', 'chain', 'climb'];
+  function badgeKey(levelId, badge) {
+    return Number.isInteger(levelId) && levelId >= 1 && levelId <= DEPTH_LEVELS && BADGE_KINDS.indexOf(badge) >= 0 ? levelId + '-' + badge : '';
+  }
+  // Meadow Rush milestones: the first time a run reaches each of these waves pays its gift once, ever (rushMilestones).
+  var RUSH_MILESTONES = Object.freeze({ 10: 10, 20: 15, 30: 20 });
   var DAY = 86400000;
   var STAGES = Object.freeze([
     Object.freeze({ stage: 1, name: 'First shoots', cost: COSTS[0] }),
@@ -2539,6 +2677,20 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     Object.freeze({ id: 'bramble', cost: 250 }),
     Object.freeze({ id: 'maple', cost: 400 })
   ]);
+  // The Hedge Garden opens once the meadow is complete (every bed in full bloom and every decoration built). Eight
+  // topiaries to trim with earned seeds, once each, in any order, at rising prices: 3,120 seeds in all, so with the
+  // meadow (476) and the seed styles (800) seeds have about a month of things to save for. Never sold.
+  function topiary(id, name, cost, description) { return Object.freeze({ id: id, name: name, cost: cost, description: description }); }
+  var hedges = Object.freeze([
+    topiary('bunny', 'Hedge bunny', 180, 'Long leafy ears and a round tail.'),
+    topiary('swan', 'Hedge swan', 240, 'A graceful neck curled over the lawn.'),
+    topiary('teapot', 'Teapot hedge', 300, 'Spout, handle and a little lid.'),
+    topiary('spiral', 'Spiral hedge', 360, 'Round and round to a pointy top.'),
+    topiary('star', 'Star hedge', 420, 'Five neat points, trimmed by hand.'),
+    topiary('snail', 'Hedge snail', 480, 'Slow, steady and very green.'),
+    topiary('arch', 'Rose arch', 540, 'A leafy arch with roses to walk under.'),
+    topiary('castle', 'Hedge castle', 600, 'Towers, a gate and a flag on top.')
+  ]);
   function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
   function record(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
   function integer(value, maximum) {
@@ -2546,6 +2698,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   }
   function validPlot(id) { return typeof id === 'string' && plots.some(function (p) { return p.id === id; }); }
   function findDecor(id) { return typeof id === 'string' ? decor.filter(function (d) { return d.id === id; })[0] || null : null; }
+  function findHedge(id) { return typeof id === 'string' ? hedges.filter(function (h) { return h.id === id; })[0] || null : null; }
   function findStyle(id) { return typeof id === 'string' ? seedStyles.filter(function (s) { return s.id === id; })[0] || null : null; }
   // 'daily-YYYY-MM-DD' to a UTC day number, or null for anything that is not a real calendar date.
   function dailyDay(id) {
@@ -2623,14 +2776,28 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     // them has none.
     var savedGrown = own(source, 'grown') && Array.isArray(source.grown) ? source.grown : [];
     var grown = seedStyles.filter(function (s) { return savedGrown.indexOf(s.id) >= 0; }).map(function (s) { return s.id; });
-    return { version: 1,
+    var badgePaid = [];
+    if (own(source, 'badgePaid') && Array.isArray(source.badgePaid)) source.badgePaid.forEach(function (key) {
+      var m = typeof key === 'string' && /^(\d+)-([a-z]+)$/.exec(key);
+      if (m && badgeKey(Number(m[1]), m[2]) === key && badgePaid.indexOf(key) < 0) badgePaid.push(key);
+    });
+    // Trimmed topiaries in the Hedge Garden, cleaned and kept in catalog order. A save from before it has none.
+    var savedHedges = own(source, 'hedges') && Array.isArray(source.hedges) ? source.hedges : [];
+    var trimmed = hedges.filter(function (h) { return savedHedges.indexOf(h.id) >= 0; }).map(function (h) { return h.id; });
+    // Rush milestones already paid: wave numbers, a save from before them has none.
+    var savedMilestones = own(source, 'rushMilestones') && Array.isArray(source.rushMilestones) ? source.rushMilestones : [];
+    var rushMilestones = Object.keys(RUSH_MILESTONES).map(Number).filter(function (w) { return savedMilestones.indexOf(w) >= 0; });
+    var out = { version: 1,
       seeds: isNew ? 4 : (own(source, 'seeds') ? integer(source.seeds, MAX_SEEDS) : 0),
       selectedId: own(source, 'selectedId') && validPlot(source.selectedId) ? source.selectedId : 'sunbell',
       levels: levels, receipts: receipts, campaignBest: campaignBest, moonBest: moonBest, koiBest: koiBest, depthBest: depthBest,
-      dailyBest: dailyBest, bouquets: bouquets, decor: built, grown: grown,
+      dailyBest: dailyBest, bouquets: bouquets, decor: built, grown: grown, hedges: trimmed, rushMilestones: rushMilestones,
       starterSeeds: isNew ? 4 : (own(source, 'starterSeeds') ? integer(source.starterSeeds, 4) : 0),
       totalSeedsEarned: own(source, 'totalSeedsEarned') ? integer(source.totalSeedsEarned, MAX_TOTAL) : 0,
       totalSeedsSpent: own(source, 'totalSeedsSpent') ? integer(source.totalSeedsSpent, MAX_TOTAL) : 0 };
+    // Additive: a garden that never earned a badge keeps the exact shape it had.
+    if (badgePaid.length) out.badgePaid = badgePaid.sort();
+    return out;
   }
   function grant(state, reward) {
     var next = normalize(state);
@@ -2664,7 +2831,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       if (!Number.isInteger(reward.levelId) || reward.levelId < 1 || reward.levelId > DEPTH_LEVELS || !Number.isInteger(reward.stars) || reward.stars < 0 || reward.stars > 3 ||
         !Number.isInteger(reward.blooms) || reward.blooms < 0 || !Number.isInteger(reward.wave) || reward.wave < 1 || reward.wave > 10) return result(0, 'invalid-reward');
       // Every finished level run pays for the flowers it bloomed, won or not; new stars pay like a garden's.
-      earned = Math.min(DEPTH_RUN_CAP, Math.floor(reward.blooms / 10) + reward.wave - 1);
+      earned = Math.min(depthRunCap(reward.levelId), Math.floor(reward.blooms / 10) + reward.wave - 1);
       if (reward.blooms > 0) earned = Math.max(1, earned);
       if (reward.stars > 0) {
         var had = Math.max(next.depthBest[reward.levelId] || 0, integer(reward.previousStars, 3));
@@ -2686,9 +2853,24 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         bouquet = { week: thisWeek.id, seeds: BOUQUET_SEEDS };
         earned += BOUQUET_SEEDS;
       }
+    } else if (reward.mode === 'rush-milestone') {
+      if (!Number.isInteger(reward.wave) || !own(RUSH_MILESTONES, reward.wave)) return result(0, 'invalid-reward');
+      if (next.rushMilestones.indexOf(reward.wave) >= 0) return result(0, 'duplicate', true);
+      earned = RUSH_MILESTONES[reward.wave];
+      next.rushMilestones = next.rushMilestones.concat(reward.wave).sort(function (a, b) { return a - b; });
     } else if (reward.mode === 'goal') {
       if (dailyDay('daily-' + reward.day) === null || [0, 1, 2, 'bonus'].indexOf(reward.slot) < 0) return result(0, 'invalid-reward');
       earned = reward.slot === 'bonus' ? GOAL_BONUS : GOAL_SEEDS;
+    } else if (reward.mode === 'badge') {
+      var key = badgeKey(reward.levelId, reward.badge);
+      if (!key) return result(0, 'invalid-reward');
+      var paid = next.badgePaid || [];
+      if (paid.indexOf(key) >= 0) return result(0, 'duplicate', true);
+      next.badgePaid = paid.concat(key).sort();
+      earned = BADGE_SEEDS;
+    } else if (reward.mode === 'wreath') {
+      if (dailyDay('daily-' + reward.day) === null || !Number.isInteger(reward.flower) || reward.flower < 1 || reward.flower > WREATH_SEEDS.length) return result(0, 'invalid-reward');
+      earned = WREATH_SEEDS[reward.flower - 1];
     } else return result(0, 'invalid-mode');
     // Record even valid zero-seed results: the same completion cannot later be edited and claimed.
     next.receipts.push(runId);
@@ -2750,6 +2932,23 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     next.totalSeedsSpent = Math.min(MAX_TOTAL, next.totalSeedsSpent + item.cost);
     return result(true, 'grown', item.cost);
   }
+  // Whether every bed is in full bloom and every decoration is built: what opens the Hedge Garden.
+  function meadowDone(current) {
+    return plots.every(function (p) { return current.levels[p.id] >= 3; }) && decor.every(function (d) { return current.decor.indexOf(d.id) >= 0; });
+  }
+  // Trims one topiary in the Hedge Garden with earned seeds, once, after the meadow is complete.
+  function trim(state, hedgeId) {
+    var next = normalize(state), item = findHedge(hedgeId);
+    function result(success, reason, cost) { return { state: next, success: success, reason: reason, cost: cost }; }
+    if (!item) return result(false, 'unknown-hedge', 0);
+    if (next.hedges.indexOf(item.id) >= 0) return result(false, 'trimmed', item.cost);
+    if (!meadowDone(next)) return result(false, 'locked', item.cost);
+    if (next.seeds < item.cost) return result(false, 'insufficient-seeds', item.cost);
+    next.seeds -= item.cost;
+    next.hedges = hedges.filter(function (h) { return h.id === item.id || next.hedges.indexOf(h.id) >= 0; }).map(function (h) { return h.id; });
+    next.totalSeedsSpent = Math.min(MAX_TOTAL, next.totalSeedsSpent + item.cost);
+    return result(true, 'trimmed', item.cost);
+  }
   function select(state, plotId) {
     var next = normalize(state);
     if (validPlot(plotId)) next.selectedId = plotId;
@@ -2779,7 +2978,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       var done = current.grown.indexOf(s.id) >= 0;
       return { id: s.id, cost: s.cost, grown: done, canGrow: !done && current.seeds >= s.cost };
     });
+    var open = meadowDone(current);
+    var topiaries = hedges.map(function (h) {
+      var done = current.hedges.indexOf(h.id) >= 0;
+      return { id: h.id, name: h.name, cost: h.cost, description: h.description, trimmed: done, canTrim: open && !done && current.seeds >= h.cost };
+    });
     return { seeds: current.seeds, selectedId: current.selectedId, styles: styles, grownStyles: current.grown.length,
+      hedgeOpen: open, hedges: topiaries, trimmedHedges: current.hedges.length, totalHedges: hedges.length,
       totalStages: totalStages, completedPlots: completedPlots, totalPlots: plots.length,
       decor: pieces, builtDecor: builtDecor, totalDecor: decor.length,
       complete: completedPlots === plots.length && builtDecor === decor.length,
@@ -2787,9 +2992,10 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       nextCost: current.levels[current.selectedId] < 3 ? COSTS[current.levels[current.selectedId]] : null,
       plots: beds };
   }
-  return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, select: select, summary: summary, week: week,
-    daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS }),
-    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }) });
+  return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, hedges: hedges, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, trim: trim, select: select, summary: summary, week: week,
+    daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS, wreathSeeds: WREATH_SEEDS }),
+    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP, capFor: depthRunCap }),
+    badge: Object.freeze({ seeds: BADGE_SEEDS, kinds: BADGE_KINDS.slice() }), rushMilestones: RUSH_MILESTONES });
 });
 
 </script>
@@ -2804,11 +3010,14 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
 
   // Three small goals a day: one in the levels or Rush, one puzzle, one somewhere else. Each pays seeds once, and all three
   // pay a bonus. A missed day costs nothing, nothing counts down, and tomorrow simply brings three new goals.
-  // short is the few words the Today strip on the Levels map shows under each goal's ring.
-  function goal(id, group, text, target, play, short) {
-    return Object.freeze({ id: id, group: group, text: text, target: target, play: play, short: short });
+  // short is the few words the Today strip on the Levels map shows under each goal's ring. needs names what a player must
+  // have before the goal is offered (context passed to forDay): 'hall', a guardian open in the Guardian Hall; 'friend',
+  // a meadow friend to say hi to.
+  function goal(id, group, text, target, play, short, needs) {
+    return Object.freeze({ id: id, group: group, text: text, target: target, play: play, short: short, needs: needs || null });
   }
   var catalog = Object.freeze([
+    // The first nine are the goals from before the pool grew; their order is what legacyForDay picks from.
     goal('rush-blooms', 'rush', 'Bloom 50 flowers', 50, 'rush', '50 blooms'),
     goal('rush-wave', 'rush', 'Reach wave 4', 4, 'rush', 'Wave 4'),
     goal('rush-chain', 'rush', 'Make an 8 chain', 8, 'rush', '8 chain'),
@@ -2818,8 +3027,28 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     goal('moon', 'explore', 'Clear a Moon trial', 1, 'moon', 'Moon trial'),
     goal('koi', 'explore', 'Clear a Koi pool', 1, 'koi', 'Koi pool'),
     // A finished meadow has nothing left to grow or build, so saying hi to a friend there counts too.
-    goal('meadow', 'explore', 'Grow, build or say hi in your meadow', 1, 'meadow', 'Meadow')
+    goal('meadow', 'explore', 'Grow, build or say hi in your meadow', 1, 'meadow', 'Meadow'),
+    // Level play: what a level run (or a Guardian Hall rematch, for the ribbon) reports at its end.
+    goal('level-clear', 'rush', 'Clear a level', 1, 'levels', '1 level'),
+    goal('levels-2', 'rush', 'Clear 2 levels', 2, 'levels', '2 levels'),
+    goal('guardian', 'rush', 'Beat a guardian', 1, 'levels', 'Guardian'),
+    goal('clean-wave', 'rush', 'Win a wave without losing a life', 1, 'levels', 'Clean wave'),
+    goal('level-chain', 'rush', 'Get a 15 chain in a level', 15, 'levels', '15 chain'),
+    goal('level-stars', 'rush', 'Get ★★★ on a level', 1, 'levels', '★★★ level'),
+    goal('hall-ribbon', 'rush', 'Earn a Hall ribbon', 1, 'hall', 'Ribbon', 'hall'),
+    goal('puzzle-1', 'puzzle', 'Clear a puzzle', 1, 'puzzles', '1 puzzle'),
+    goal('puzzles-3', 'puzzle', 'Clear 3 puzzles', 3, 'puzzles', '3 puzzles'),
+    goal('perfect-2', 'puzzle', 'Get ★★★ on 2 puzzles', 2, 'puzzles', '★★★ ×2'),
+    goal('daily-perfect', 'puzzle', "Get ★★★ on today's garden", 1, 'daily', '★★★ daily'),
+    goal('moon-2', 'explore', 'Clear 2 Moon trials', 2, 'moon', '2 trials'),
+    goal('moon-perfect', 'explore', 'Get ★★★ on a Moon trial', 1, 'moon', '★★★ Moon'),
+    goal('koi-2', 'explore', 'Clear 2 Koi pools', 2, 'koi', '2 pools'),
+    goal('koi-perfect', 'explore', 'Get ★★★ in a Koi pool', 1, 'koi', '★★★ Koi'),
+    goal('greet', 'explore', 'Say hi to a meadow friend', 1, 'meadow', 'Say hi', 'friend')
   ]);
+  var byId = {};
+  catalog.forEach(function (g) { byId[g.id] = g; });
+  var LEGACY = catalog.slice(0, 9);
   var GROUPS = ['rush', 'puzzle', 'explore'];
   var DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
   function validDate(date) {
@@ -2833,23 +3062,39 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
   }
-  // The same three goals for everyone on the same date, one from each group.
-  function forDay(date) {
-    if (!validDate(date)) throw new TypeError('forDay expects a date in YYYY-MM-DD format.');
+  function needDate(date, name) { if (!validDate(date)) throw new TypeError(name + ' expects a date in YYYY-MM-DD format.'); }
+  // A goal is offered only when the player has what it needs (context from the app: { hall, friend }).
+  function available(g, context) { return !g.needs || Boolean(context && context[g.needs]); }
+  // The three goals from before the pool grew: the same for everyone on a date. A goals save from then (no ids) keeps them.
+  function legacyForDay(date) {
+    needDate(date, 'legacyForDay');
     var h = hash('goals:' + date);
     return GROUPS.map(function (group, index) {
-      var options = catalog.filter(function (g) { return g.group === group; });
+      var options = LEGACY.filter(function (g) { return g.group === group; });
       return options[(h >>> (index * 5)) % options.length];
     });
   }
-  function fresh(date) { return { day: date, progress: [0, 0, 0], done: [false, false, false], bonus: false }; }
-  // A save from another day (or a damaged one) starts today's goals from zero.
-  function normalize(raw, date) {
-    if (!validDate(date)) throw new TypeError('normalize expects a date in YYYY-MM-DD format.');
-    var state = fresh(date);
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.day !== date) return state;
-    var list = forDay(date);
-    list.forEach(function (g, i) {
+  // One goal from each group, picked by the date from the goals this player can do. The app saves the ids it picks
+  // (state.ids), so something unlocked later in the day never swaps a goal out from under the player.
+  function forDay(date, context) {
+    needDate(date, 'forDay');
+    return GROUPS.map(function (group) {
+      var options = catalog.filter(function (g) { return g.group === group && available(g, context); });
+      return options[hash('goals2:' + date + ':' + group) % options.length];
+    });
+  }
+  function validIds(ids) {
+    return Array.isArray(ids) && ids.length === 3 && ids.every(function (id, i) { return typeof id === 'string' && byId[id] && byId[id].group === GROUPS[i]; });
+  }
+  function goalsOf(state) { return state.ids.map(function (id) { return byId[id]; }); }
+  function fresh(date, list) { return { day: date, ids: list.map(function (g) { return g.id; }), progress: [0, 0, 0], done: [false, false, false], bonus: false }; }
+  // A save from another day (or a damaged one) starts today's goals from zero. Today's save keeps its goals: the ids it
+  // holds, or, for a save from before ids were kept, the goals that day had then.
+  function normalize(raw, date, context) {
+    needDate(date, 'normalize');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.day !== date) return fresh(date, forDay(date, context));
+    var state = fresh(date, validIds(raw.ids) ? raw.ids.map(function (id) { return byId[id]; }) : legacyForDay(date));
+    goalsOf(state).forEach(function (g, i) {
       var value = Array.isArray(raw.progress) ? raw.progress[i] : 0;
       state.progress[i] = typeof value === 'number' && Number.isFinite(value) ? Math.min(g.target, Math.max(0, Math.floor(value))) : 0;
       state.done[i] = Array.isArray(raw.done) && raw.done[i] === true && state.progress[i] >= g.target;
@@ -2860,21 +3105,37 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   function count(value) { return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0; }
   // How far one finished run, clear, meadow action or friend greeting moves a goal. Returns [added, highest] where a goal
   // counts either a running total (added) or a best value (highest).
+  // Events: { type: 'rush', blooms, wave, chain, clean } for every Rush or level run, and for a level run also level: true,
+  // won (a full level cleared, guardian and all) and stars; { type: 'clear', mode, stars } for a cleared garden, daily,
+  // Moon trial or Koi pool; { type: 'hall', ribbon } for a won rematch; { type: 'meadow' }; { type: 'greet' }.
   function step(g, event) {
-    var type = event.type, mode = event.mode;
-    if (g.id === 'rush-blooms') return type === 'rush' ? [count(event.blooms), 0] : [0, 0];
-    if (g.id === 'rush-wave') return type === 'rush' ? [0, count(event.wave)] : [0, 0];
-    if (g.id === 'rush-chain') return type === 'rush' ? [0, count(event.chain)] : [0, 0];
-    if (type === 'clear' && ['campaign', 'daily', 'moon', 'koi'].indexOf(mode) >= 0) {
-      if (g.id === 'puzzles') return [1, 0];
-      if (g.id === 'perfect') return [event.stars === 3 ? 1 : 0, 0];
-      if (g.id === 'daily' || g.id === 'moon' || g.id === 'koi') return [mode === g.id ? 1 : 0, 0];
+    var type = event.type, mode = event.mode, id = g.id;
+    if (type === 'rush') {
+      var levelWin = event.level === true && event.won === true;
+      if (id === 'rush-blooms') return [count(event.blooms), 0];
+      if (id === 'rush-wave') return [0, count(event.wave)];
+      if (id === 'rush-chain') return [0, count(event.chain)];
+      if (id === 'clean-wave') return [count(event.clean), 0];
+      if (id === 'level-chain') return [0, event.level === true ? count(event.chain) : 0];
+      if (id === 'level-clear' || id === 'levels-2' || id === 'guardian') return [levelWin ? 1 : 0, 0];
+      if (id === 'level-stars') return [levelWin && event.stars === 3 ? 1 : 0, 0];
+      return [0, 0];
     }
-    if (g.id === 'meadow') return [type === 'meadow' || type === 'greet' ? 1 : 0, 0];
+    if (type === 'hall') return [id === 'hall-ribbon' && typeof event.ribbon === 'string' && event.ribbon ? 1 : 0, 0];
+    if (type === 'clear' && ['campaign', 'daily', 'moon', 'koi'].indexOf(mode) >= 0) {
+      var three = event.stars === 3 ? 1 : 0;
+      if (id === 'puzzles' || id === 'puzzle-1' || id === 'puzzles-3') return [1, 0];
+      if (id === 'perfect' || id === 'perfect-2') return [three, 0];
+      if (id === 'daily' || id === 'moon' || id === 'koi') return [mode === id ? 1 : 0, 0];
+      if (id === 'moon-2' || id === 'koi-2') return [mode === id.slice(0, -2) ? 1 : 0, 0];
+      if (id === 'daily-perfect' || id === 'moon-perfect' || id === 'koi-perfect') return [mode === id.split('-')[0] ? three : 0, 0];
+    }
+    if (id === 'meadow') return [type === 'meadow' || type === 'greet' ? 1 : 0, 0];
+    if (id === 'greet') return [type === 'greet' ? 1 : 0, 0];
     return [0, 0];
   }
-  function record(state, date, event) {
-    var next = normalize(state, date), list = forDay(date), done = [], bonus = false;
+  function record(state, date, event, context) {
+    var next = normalize(state, date, context), list = goalsOf(next), done = [], bonus = false;
     if (!event || typeof event !== 'object') return { state: next, done: done, bonus: bonus };
     list.forEach(function (g, i) {
       var change = step(g, event);
@@ -2884,14 +3145,50 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     if (!next.bonus && next.done.every(Boolean)) { next.bonus = true; bonus = true; }
     return { state: next, done: done, bonus: bonus };
   }
-  function summary(state, date) {
-    var current = normalize(state, date);
-    var list = forDay(date).map(function (g, i) {
+  function summary(state, date, context) {
+    var current = normalize(state, date, context);
+    var list = goalsOf(current).map(function (g, i) {
       return { id: g.id, text: g.text, short: g.short, target: g.target, play: g.play, slot: i, progress: current.progress[i], done: current.done[i] };
     });
     return { day: date, goals: list, done: current.done.filter(Boolean).length, bonus: current.bonus };
   }
-  return Object.freeze({ catalog: catalog, forDay: forDay, normalize: normalize, record: record, summary: summary });
+
+  // The bloom wreath: each local day with at least one finished run adds a flower, seven make a wreath, and a new one
+  // starts. A missed day only pauses it: flowers are never lost, nothing counts down. A date at or before the last
+  // flower's (a clock set back) adds nothing, so no day pays twice. Saved as { flowers, last, wreaths, seen }:
+  // flowers on the wreath now (0 to 6), the date of the last flower, wreaths completed, and the last flower date whose
+  // gift the player has been shown. The gifts themselves are paid by garden.js (seeds) and powers.js (the day-7 powerup).
+  var WREATH = 7;
+  function wreathNormalize(raw) {
+    var source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    var whole = function (value, max) { return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(0, Math.floor(value))) : 0; };
+    return { flowers: whole(source.flowers, WREATH - 1), last: validDate(source.last) ? source.last : '',
+      wreaths: whole(source.wreaths, 1000000), seen: validDate(source.seen) ? source.seen : '' };
+  }
+  // Adds today's flower if today has none yet. Returns { state, added, day, complete }: day is the flower's place on the
+  // wreath (1 to 7); on day 7 the wreath is complete and the next one starts empty.
+  function wreathMark(raw, date) {
+    needDate(date, 'wreath.mark');
+    var next = wreathNormalize(raw);
+    if (next.last && date <= next.last) return { state: next, added: false, day: 0, complete: false };
+    var day = next.flowers + 1;
+    next.last = date;
+    if (day >= WREATH) { next.flowers = 0; next.wreaths++; }
+    else next.flowers = day;
+    return { state: next, added: true, day: day, complete: day >= WREATH };
+  }
+  // What the map shows on a date: the flowers on the wreath (a wreath finished today still shows all seven), whether
+  // today already has its flower, and the wreaths made.
+  function wreathSummary(raw, date) {
+    var current = wreathNormalize(raw), today = Boolean(current.last) && current.last === date;
+    var full = today && current.flowers === 0 && current.wreaths > 0;
+    return { flowers: full ? WREATH : current.flowers, size: WREATH, today: today, complete: full, wreaths: current.wreaths,
+      next: full ? 1 : current.flowers + 1 };
+  }
+  var wreath = Object.freeze({ size: WREATH, normalize: wreathNormalize, mark: wreathMark, summary: wreathSummary });
+
+  return Object.freeze({ catalog: catalog, byId: Object.freeze(byId), groups: GROUPS.slice(), forDay: forDay, legacyForDay: legacyForDay,
+    normalize: normalize, record: record, summary: summary, wreath: wreath });
 });
 
 </script>
@@ -8189,20 +8486,104 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     return { hall: next, ribbon: ribbon, newRibbon: !before || ribbonRank(ribbon) > ribbonRank(before.ribbon), newBest: Boolean(before) && seconds < before.bestTime };
   }
 
-  return Object.freeze({ levels: LEVELS.map(function (level) { return { id: level.id, key: level.key, name: level.name, twist: level.twist, waves: WAVES }; }),
+  // Level badges: three per level beyond its stars, each won once and kept. Saved as badges: { [levelId]: [ids] } in
+  // catalog order, absent until the first badge. Only a level run earns them: never a Guardian Hall rematch, a free
+  // taste or Meadow Rush (app.js only asks from a level run).
+  //   guardian: the guardian bloomed with no life lost on its wave (any start, Try the boss too).
+  //   chain:    a chain of CHAIN_BADGE or more in one run of the level, won or lost.
+  //   climb:    the level cleared from wave 1, with no checkpoint restart (a run picked up after the app closed counts).
+  var BADGES = [
+    { id: 'guardian', name: 'Untouched guardian', how: 'Beat the guardian without losing a life on its wave.' },
+    { id: 'chain', name: 'Chain 25', how: 'Make a chain of 25 in one run.' },
+    { id: 'climb', name: 'Clean climb', how: 'Clear the level from wave 1 with no restart from a checkpoint.' }
+  ];
+  var BADGE_IDS = BADGES.map(function (b) { return b.id; }), CHAIN_BADGE = 25;
+  function badgesNormalize(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (var id = 1; id <= TOTAL; id++) {
+      var list = raw[id];
+      if (!Array.isArray(list)) continue;
+      var kept = BADGE_IDS.filter(function (b) { return list.indexOf(b) >= 0; });
+      if (kept.length) out[id] = kept;
+    }
+    return out;
+  }
+  // run: { won, startWave, bossBreaches (lives lost on the guardian's wave), chain (best chain of the run) }.
+  function badgesFor(run) {
+    if (!run || typeof run !== 'object') return [];
+    var out = [];
+    if (run.won && (Number(run.bossBreaches) || 0) === 0) out.push('guardian');
+    if ((Number(run.chain) || 0) >= CHAIN_BADGE) out.push('chain');
+    if (run.won && (run.startWave || 1) === 1) out.push('climb');
+    return out;
+  }
+  function badgesRecord(badges, id, run) {
+    var next = badgesNormalize(badges);
+    if (!byId(id)) return { badges: next, fresh: [] };
+    var had = next[id] || [], earned = badgesFor(run), fresh = earned.filter(function (b) { return had.indexOf(b) < 0; });
+    if (fresh.length) next[id] = BADGE_IDS.filter(function (b) { return had.indexOf(b) >= 0 || fresh.indexOf(b) >= 0; });
+    return { badges: next, fresh: fresh };
+  }
+  function badgeTotal(badges) {
+    var all = badgesNormalize(badges), n = 0;
+    for (var id in all) n += all[id].length;
+    return n;
+  }
+
+  // Bloom Master: every star, every badge and every gold Hall ribbon. It opens once level 10 is cleared; the Levels
+  // map teases it from level 4 on.
+  function master(progress, badges, hall) {
+    var p = normalize(progress), h = hallNormalize(hall), stars = 0, gold = 0;
+    for (var id = 1; id <= TOTAL; id++) { stars += p[id] ? p[id].stars : 0; if (h[id] && h[id].ribbon === 'gold') gold++; }
+    var out = { stars: stars, starsMax: TOTAL * 3, badges: badgeTotal(badges), badgesMax: TOTAL * BADGES.length, gold: gold, goldMax: TOTAL,
+      open: Boolean(p[TOTAL] && p[TOTAL].stars > 0), teaser: Boolean(p[FREE] && p[FREE].stars > 0) };
+    out.done = out.stars + out.badges + out.gold; out.max = out.starsMax + out.badgesMax + out.goldMax;
+    out.complete = out.done === out.max;
+    return out;
+  }
+
+  // The near-miss track on a lost level's card: waves 1 to 10 with the guardian as the last node. info: { wave (where
+  // the run ended), startWave, bestWave (the furthest reached before this run), bossHp, bossMax (when the guardian
+  // was reached) }. Each node is 'done' (cleared), 'here' (the wave that ended the run) or 'ahead'.
+  function lossTrack(info) {
+    var at = Math.max(1, Math.min(WAVES, Math.floor(Number(info && info.wave) || 1))), before = Math.max(0, Math.min(WAVES, Math.floor(Number(info && info.bestWave) || 0)));
+    var nodes = [];
+    for (var n = 1; n <= WAVES; n++) nodes.push({ wave: n, boss: n === WAVES, state: n < at ? 'done' : n === at ? 'here' : 'ahead' });
+    var max = Number(info && info.bossMax) || 0, hp = Math.max(0, Number(info && info.bossHp) || 0);
+    var bossLeft = at === WAVES && max > 0 ? Math.max(1, Math.min(100, Math.ceil(hp / max * 100))) : null;
+    return { nodes: nodes, wave: at, best: Math.max(before, at), previousBest: before, newBest: at > before && before > 0, bossLeft: bossLeft };
+  }
+
+  // Meadow Rush (rush.js endlessRush) borrows the level kit for its daily board and its visitors: the cluster builder, the
+  // layouts, and the foes each level's waves bring. Nothing here changes a level run.
+  function foeWaves(levelId) {
+    var level = byId(levelId);
+    if (!level) return [];
+    return level.waves.filter(function (spec) { return !spec.boss && spec.foes && spec.foes.length; }).map(function (spec) {
+      return { f: typeof spec.f === 'string' ? spec.f : spec.f.map(function (a) { return a.slice(); }), s: Array.isArray(spec.s) ? spec.s.slice() : spec.s,
+        foes: spec.foes.map(function (spot) { return spot.map(function (v) { return v && typeof v === 'object' ? Object.assign({}, v) : v; }); }) };
+    });
+  }
+  var formations = {};
+  Object.keys(FORMATIONS).forEach(function (key) { formations[key] = FORMATIONS[key].map(function (a) { return a.slice(); }); });
+
+  return Object.freeze({ build: group, formations: formations, foeWaves: foeWaves, levels: LEVELS.map(function (level) { return { id: level.id, key: level.key, name: level.name, twist: level.twist, waves: WAVES }; }),
     total: TOTAL, waveCount: WAVES, free: FREE, checkpoint: CHECKPOINT, puffReach: PUFF_REACH, shells: SHELLS, shellFor: shellFor, product: PRODUCT, entitlement: ENTITLEMENT,
     bosses: BOSSES.map(function (boss) { return Object.assign({}, boss); }),
     level: byId, wave: wave, starsFor: starsFor, normalize: normalize, unlocked: unlocked, record: record,
-    hall: Object.freeze({ ribbons: RIBBONS.slice(), par: Object.freeze(Object.assign({}, PAR)), normalize: hallNormalize, beaten: beaten, open: hallOpen, ribbonFor: ribbonFor, tenths: tenths, record: hallRecord, rank: ribbonRank }) });
+    hall: Object.freeze({ ribbons: RIBBONS.slice(), par: Object.freeze(Object.assign({}, PAR)), normalize: hallNormalize, beaten: beaten, open: hallOpen, ribbonFor: ribbonFor, tenths: tenths, record: hallRecord, rank: ribbonRank }),
+    badges: Object.freeze({ list: BADGES.map(function (b) { return Object.freeze(Object.assign({}, b)); }), ids: BADGE_IDS.slice(), chain: CHAIN_BADGE, normalize: badgesNormalize, earned: badgesFor, record: badgesRecord, total: badgeTotal }),
+    master: master, lossTrack: lossTrack });
 });
 
 </script>
 <script>/* rush.js */
 (function (root, factory) {
   'use strict';
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./bosses.js'), require('./foes.js'));
-  else root.BloomRush = factory(root.BloomEngine, root.BloomBosses, root.BloomFoes);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, Bosses, Foes) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./bosses.js'), require('./foes.js'), () => require('./depths.js'));
+  else root.BloomRush = factory(root.BloomEngine, root.BloomBosses, root.BloomFoes, () => root.BloomDepths);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Engine, Bosses, Foes, depthsKit) {
   'use strict';
   if (!Engine || !Engine.Game) throw new Error('Load engine.js before rush.js.');
   const { Game, RADIUS, BOUNDS } = Engine;
@@ -8302,20 +8683,111 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     return buds;
   }
 
+  // Meadow Rush's daily board and visitors. Endless Rush only: a level run (a plan) and a run made without `endless`
+  // (the tests, the bots, the tutorial) never read any of this and deal waveBuds as before.
+  //  - The board: each local day (YYYY-MM-DD) picks every wave's layout, cluster shape, colors, mirroring and the leaf's
+  //    lean from the level kit's layouts (depths.js formations), the same for everyone that day. Wave sizes follow the
+  //    old board (4 clusters on wave 1, 6 on waves 2-3, then 5 and 6 with two or three more arriving from the top),
+  //    and the same share of ringed buds and seed speed. The board falls BOARD_PACE faster than the old one, which keeps the
+  //    average practice bot reaching about the same wave (qa/rush-visit-measure.cjs board), so a day changes the shape, not the difficulty.
+  //  - Visitors: from wave 5, every tenth wave counting from 5 (5, 15, 25...) brings the falling pieces of a cleared
+  //    level (deepest cleared first, then the next one down the list), on that level's own layout for them, falling a
+  //    little slower. Every tenth wave (10, 20, 30...) a cleared level's guardian visits in a lighter form: VISIT_HP of
+  //    its health, its own escorts, no reinforcements, its own slower wave pace. Level 1 has no foes; its guardian visits.
+  const SMALL = ['square', 'diamond', 'cross', 'corners'], MID = ['wall', 'vee', 'arch', 'zigzag', 'stacks5'], BIG = ['grid', 'ring', 'columns'];
+  const VISIT_EVERY = 10, FOE_PACE = .85, BOARD_PACE = 1.06;
+  // Guardian health in a visit, as a share of its level fight, measured with the average practice bot (qa/rush-visit-measure.cjs).
+  const VISIT_HP = { 1: .6, 2: .55, 3: .5, 4: .35, 5: .4, 6: .3, 7: .25, 8: .25, 9: .3, 10: .2 };
+  const ADJECTIVES = ['Breezy', 'Sunny', 'Dewy', 'Misty', 'Golden', 'Clover', 'Honey', 'Rosy', 'Windy', 'Quiet', 'Bright', 'Mossy', 'Velvet', 'Buttercup', 'Lazy', 'Twinkly'];
+  const PLACES = ['Meadow', 'Hollow', 'Glade', 'Hill', 'Field', 'Patch', 'Bank', 'Green', 'Dell', 'Lane'];
+  function dayHash(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 13; h = Math.imul(h, 2246822507); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  const validDay = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day);
+  // The local calendar day, YYYY-MM-DD.
+  function dayKey(date = new Date()) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+  function dayName(day) {
+    if (!validDay(day)) return '';
+    return ADJECTIVES[Math.floor(dayHash(day + ':a') * ADJECTIVES.length)] + ' ' + PLACES[Math.floor(dayHash(day + ':p') * PLACES.length)];
+  }
+  // The old board's share of ringed (two-hit) buds, in sixths.
+  const layered = wave => wave < 3 ? 0 : wave === 3 ? 1 : wave < 6 ? 2 : wave < 9 ? 3 : 4;
+  // What visits wave n, given cleared level ids sorted deepest first: null, { kind: 'foes', level } or { kind: 'guardian', level }.
+  function visitFor(wave, cleared) {
+    if (wave % VISIT_EVERY === 0) {
+      if (!cleared.length) return null;
+      return { kind: 'guardian', level: cleared[(wave / VISIT_EVERY - 1) % cleared.length] };
+    }
+    if (wave >= 5 && wave % VISIT_EVERY === 5) {
+      const Depths = depthsKit();
+      const withFoes = cleared.filter(id => Depths.foeWaves(id).length);
+      if (!withFoes.length) return null;
+      return { kind: 'foes', level: withFoes[Math.floor(wave / VISIT_EVERY) % withFoes.length] };
+    }
+    return null;
+  }
+  // { day, cleared: [level ids] } -> the endless run's wave source, or null when the level kit is missing or the day is not a day.
+  function endlessRush(options) {
+    const Depths = depthsKit && depthsKit();
+    if (!Depths || !Depths.build || !options || !validDay(options.day)) return null;
+    const day = options.day;
+    const cleared = [...new Set((Array.isArray(options.cleared) ? options.cleared : []).filter(id => Number.isInteger(id) && Depths.level(id)))].sort((a, b) => b - a);
+    const roll = (key, n) => dayHash(`${day}:${key}:${n}`);
+    const pick = (list, key, n) => list[Math.floor(roll(key, n) * list.length)];
+    function board(wave) {
+      const pool = wave === 1 ? SMALL : wave < 4 ? BIG : wave < 6 ? MID : BIG, name = pick(pool, 'f', wave);
+      const mirror = roll('m', wave) < .5, shift = Math.floor(roll('c', wave) * PALETTES.length);
+      const anchors = Depths.formations[name].map(([x, y]) => [mirror ? 420 - x : x, y]);
+      const shape = name === 'stacks5' && wave >= 4 ? 'stack' : roll('s', wave) < .3 && name !== 'columns' && name !== 'ring' ? 'line' : 'tri';
+      const buds = Depths.build({ f: anchors, s: shape, hp: layered(wave) }, 'rush-' + wave, shift, wave);
+      const drops = wave >= 4 ? [{ at: 3, buds: Depths.build({ f: wave >= 6 ? Depths.formations.top3 : [[70, 66], [350, 66]], s: 'tri', hp: layered(wave) }, 'rush-' + wave + '-drop1', shift, wave + 1) }] : [];
+      return { buds, drops, layout: name };
+    }
+    function wave(n) {
+      const visit = visitFor(n, cleared), petal = { id: 'petal', x: 210, y: 350, length: 64, angle: (roll('leaf', 0) < .5 ? 45 : 135) * Math.PI / 180, oneWay: true };
+      const base = { bumpers: [petal], currents: [], gates: [], vents: [], regrow: 4, fireDelay: fireDelayFor(n), speed: Math.min(650, 460 + (n - 1) * 18), boss: false, hint: '', visit: null };
+      if (visit && visit.kind === 'guardian') {
+        const spec = Depths.wave(visit.level, Depths.waveCount), boss = spec.buds.find(bud => bud.boss);
+        boss.hp = boss.maxHp = Math.max(4, Math.round(boss.maxHp * (VISIT_HP[visit.level] || .4)));
+        return { ...base, buds: spec.buds.map(bud => ({ ...bud, id: 'rush-' + n + '-' + bud.id, group: 'rush-' + n + '-' + bud.group })), drops: [], bumpers: [petal, ...spec.bumpers.filter(item => item.id !== 'petal')],
+          currents: spec.currents, gates: spec.gates, descent: spec.descent, boss: true, hint: spec.hint, colorAhead: visit.level >= 4,
+          visit: { kind: 'guardian', level: visit.level, levelName: Depths.level(visit.level).name, name: boss.name } };
+      }
+      if (visit && visit.kind === 'foes') {
+        const options = Depths.foeWaves(visit.level), source = options[Math.floor(roll('v', n) * options.length)];
+        const buds = Depths.build({ f: source.f, s: source.s, hp: layered(n), foes: source.foes }, 'rush-' + n, visit.level, n);
+        return { ...base, buds, drops: [], descent: descentFor(n) * FOE_PACE, colorAhead: visit.level >= 4,
+          visit: { kind: 'foes', level: visit.level, levelName: Depths.level(visit.level).name } };
+      }
+      const { buds, drops } = board(n);
+      return { ...base, buds, drops, descent: descentFor(n) * BOARD_PACE };
+    }
+    return { day, name: dayName(day), cleared, wave, visit: n => { const v = visitFor(n, cleared); return v ? { ...v, levelName: Depths.level(v.level).name } : null; },
+      layout: n => visitFor(n, cleared) ? null : board(n).layout };
+  }
+
   class RushGame extends Game {
     // With a plan ({ id, name, waves, wave(n) }) the run is one campaign level: authored waves, a last
     // wave to clear, and stars for the lives kept. Without one it is endless Meadow Rush.
     constructor(options) {
       const plan = options && options.plan && typeof options.plan.wave === 'function' ? options.plan : null;
       // A checkpoint run starts a level part way down, with fresh lives and no score; it can earn at most two stars.
-      const startWave = plan ? Math.max(1, Math.min(plan.waves, Math.floor(Number(options.startWave) || 1))) : 1;
-      const first = plan ? plan.wave(startWave) : null;
+      // Endless Rush's daily board (endlessRush): its waves come from the day's source instead of waveBuds.
+      const endless = !plan && options && options.endless && typeof options.endless.wave === 'function' ? options.endless : null;
+      const startWave = plan ? Math.max(1, Math.min(plan.waves, Math.floor(Number(options.startWave) || 1))) : endless ? Math.max(1, Math.floor(Number(options.startWave) || 1)) : 1;
+      const first = plan ? plan.wave(startWave) : endless ? endless.wave(startWave) : null;
       super({ id: 'rush', name: plan ? plan.name : 'Meadow Rush', subtitle: 'Keep the glasshouse growing.',
         description: 'Tap to launch. Keep flowers above the line. Hit six buds to charge a manual split.',
         flowerId: null, par: 0, buds: first ? first.buds : waveBuds(1),
         bumpers: first ? first.bumpers : [{ id: 'petal', x: 210, y: 350, length: 64, angle: Math.PI / 4, oneWay: true }],
         launcher: { x: 210, y: 498 } });
-      this.plan = plan; this.finalWave = plan ? plan.waves : Infinity; this.waveStart = 0;
+      this.plan = plan; this.endless = endless; this.finalWave = plan ? plan.waves : Infinity; this.waveStart = 0;
       this.mode = 'rush'; this.wave = startWave; this.startWave = startWave; this.lives = 3; this.dangerY = DANGER_Y;
       this.started = false; this.elapsed = 0; this.fireCooldown = 0; this.rotateCooldown = 0;
       this.splitCharge = 0; this.directHits = 0; this.totalBlooms = 0;
@@ -8338,7 +8810,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       this.waveBlooms = 0; this.waveBestChain = 0; this.waveTricks = 0; this.waveKinds = new Set();
       // The foes' own clock (it stops during a Lullaby), Moon Jelly vents, and a guardian's nap on the aim guide.
       this.foeClock = 0; this.foeWave = false; this.vents = []; this.aimNapUntil = 0; this.colorAhead = false;
-      if (first) this._applyWave(first);
+      if (first) { this._applyWave(first); if (endless) this._endlessPace(first); }
       if (plan && options.resume && typeof options.resume === 'object') this._resume(options.resume);
       this._rollGift();
       this.waveFrom = { score: this.score, blooms: this.totalBlooms, chain: this.bestCombo };
@@ -8369,7 +8841,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       this.bossNextAt = this.time + 4.5;
       this.dangerY = DANGER_Y; this.aimNapUntil = 0;
       // From Level 4 the seed tray marks each seed's color, for the crystals that open only to their own color.
-      this.colorAhead = Boolean(this.plan && this.plan.id >= 4);
+      this.colorAhead = Boolean(this.plan && this.plan.id >= 4) || Boolean(this.endless && spec.colorAhead);
+      this.visit = this.endless ? spec.visit || null : null;
       if (Bosses) Bosses.init(this);
       // Most waves have no foes; the per-tick foe work only runs on a wave that has (or later gets) one.
       this.foeWave = Foes ? Foes.init(this, spec) : false;
@@ -8841,6 +9314,11 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         // The leaf keeps the turn the player gave it; only its spot changes with the wave.
         this.bumpers = spec.bumpers.map(item => item.id === 'petal' && petal ? { ...item, angle: petal.angle } : { ...item });
         this._applyWave(spec);
+      } else if (this.endless) {
+        const spec = this.endless.wave(this.wave), petal = this.bumpers.find(item => item.id === 'petal');
+        this.buds = spec.buds.map(bud => ({ ...bud, hitAt: -100, bloomed: false, bloomAt: -100 }));
+        this.bumpers = spec.bumpers.map(item => item.id === 'petal' && petal ? { ...item, angle: petal.angle } : { ...item });
+        this._applyWave(spec); this._endlessPace(spec);
       } else {
         this.buds = waveBuds(this.wave);
         this.speed = Math.min(650, 460 + (this.wave - 1) * 18);
@@ -8855,6 +9333,12 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       this.event('wave', { wave: this.wave, speed: this.speed, descentSpeed: this.descentSpeed, buds: this.buds.length, tempo: this.tempo, hint: this.waveHint, boss: Boolean(this.bossWave), bossName: boss && boss.name || null });
       // A sun that filled while the last wave was clearing opens this one in Super Bloom.
       if (this.superQueued) this._startSuper();
+    }
+    // Endless waves keep the old seed speed; the day's board falls at the old pace (visitors a little slower) and a
+    // visiting guardian's wave at its own level pace.
+    _endlessPace(spec) {
+      this.speed = Math.min(650, 460 + (this.wave - 1) * 18);
+      this.descentSpeed = Number.isFinite(spec.descent) ? spec.descent : descentFor(this.wave);
     }
     _lose() {
       if (this.over) return;
@@ -8933,7 +9417,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       if (foeWave) Foes.step(this, dt);
       this._bossStep(dt);
       for (const rock of this.bumpers) if (rock.slide) rock.x = rock.baseX + Math.sin(waveTime * rock.slideW) * rock.slide;
-      if (this.plan) this._dropIn(waveTime);
+      if (this.plan || this.endless) this._dropIn(waveTime);
 
       // In a scripted run flowers stop just above the line instead of costing a life.
       if (this.scripted) for (const bud of this.buds) if (!bud.bloomed) bud.y = Math.min(bud.y, this.dangerY - bud.r - 4);
@@ -9061,7 +9545,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         if (this.wave >= this.finalWave) { this._clearLevel(); return; }
         // Every fifth wave of endless Rush ends on the finale, so its gold sweep gets time to land before the next wave.
         this.nextWaveAt = this.time + (!this.plan && this.wave % 5 === 0 ? 1.4 : 0.7);
-        this.event('cleared', { wave: this.wave, tempo: this.tempo, next: tempoFor(this.wave + 1), blooms: this.waveBlooms, bestChain: this.waveBestChain, tricks: this.waveTricks });
+        this.event('cleared', { wave: this.wave, tempo: this.tempo, next: tempoFor(this.wave + 1), blooms: this.waveBlooms, bestChain: this.waveBestChain, tricks: this.waveTricks, breaches: this.waveBreaches });
       }
     }
     snapshot() {
@@ -9077,7 +9561,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         rocks: this.bumpers.filter(item => item.kind === 'rock').map(({ id, x, y, length, angle }) => ({ id, x, y, length, angle })) };
     }
   }
-  return { RushGame, tempoFor, fireDelayFor, descentFor, SUN_REACH, LULLABY, GIFT_EVERY, SHOT_POWERS,
+  return { RushGame, endlessRush, dayKey, dayName, visitFor, VISIT_EVERY, VISIT_HP, tempoFor, fireDelayFor, descentFor, SUN_REACH, LULLABY, GIFT_EVERY, SHOT_POWERS,
     COMBO_WINDOW, SUN_FULL, FIRST_FILL, SUPER_TIME, SUPER_DELAY, PIERCE, CLOSE_BAND, TRICKS, POD, POD_GAP, POD_REGROW, REFUND, GLANCE, KEEP, HELD, AIM_KEEP, bossMotion,
     SHELL_GAP, shellGap, shellOpen };
 });
@@ -26529,8 +27013,211 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       if (background) { const c = background.getContext('2d'); c.scale(3, 3); paintBackground(c); }
     }
   }
+  // ---------- The Hedge Garden ----------
+  // A second, smaller lawn that opens once the meadow is complete: eight places along a gravel walk, each with a
+  // scruffy bush until its topiary is trimmed with seeds. Topiaries are drawn from plain shapes, an ink outline first
+  // and leafy dots inside, so every one reads as clipped hedge. Units: a 420 x 260 scene; each topiary stands on its
+  // planter at (x, y) and rises about 90 units at scale 1.
+  const HW = 420, HH = 260;
+  const HEDGE_SPOTS = Object.freeze([
+    { id: 'bunny', x: 54, y: 112, s: .72 }, { id: 'swan', x: 142, y: 112, s: .72 }, { id: 'teapot', x: 278, y: 112, s: .72 }, { id: 'spiral', x: 366, y: 112, s: .72 },
+    { id: 'star', x: 56, y: 212, s: .95 }, { id: 'snail', x: 146, y: 212, s: .95 }, { id: 'arch', x: 278, y: 212, s: .95 }, { id: 'castle', x: 366, y: 212, s: .95 }
+  ].map(h => Object.freeze(h)));
+  const hedgeSpotById = Object.fromEntries(HEDGE_SPOTS.map(h => [h.id, h]));
+  const INK = '#2b5638', LEAF = '#4ea85a', LEAF_DARK = '#2f8447', LEAF_LIGHT = '#86d27e';
+  // Shapes: c circle [x, y, r], e ellipse [x, y, rx, ry, angle], p polygon [[x, y], ...], r rounded box [x, y, w, h, radius],
+  // t a thick leafy tube [x, y, r, start, end, width] along an arc, l a thick leafy line [x1, y1, x2, y2, width].
+  const starPoints = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r : R; return [cx + Math.cos(a) * k, cy + Math.sin(a) * k]; });
+  const TOPIARY = {
+    bunny: { pot: 30, shapes: [{ e: [-2, -22, 22, 19] }, { c: [-22, -18, 7] }, { c: [14, -48, 13] }, { e: [8, -72, 4.6, 14, -.22] }, { e: [20, -71, 4.6, 14, .25] }],
+      details: ctx => { dot(ctx, 19, -50, 1.8, INK); ellipse(ctx, 25, -45, 2.2, 1.6, 0, '#f6a5b7'); } },
+    swan: { pot: 32, shapes: [{ e: [-3, -18, 26, 14] }, { p: [[-26, -16], [-38, -38], [-10, -28]] }, { l: [15, -22, 18, -50, 9] }, { t: [8, -50, 10, Math.PI, Math.PI * 2, 9] }, { c: [-3, -46, 7.5] }],
+      details: ctx => { ctx.fillStyle = '#f0a23b'; ctx.beginPath(); ctx.moveTo(-9, -48); ctx.lineTo(-18, -44); ctx.lineTo(-9, -43); ctx.closePath(); ctx.fill(); dot(ctx, -4, -48, 1.5, INK); } },
+    teapot: { pot: 32, shapes: [{ e: [0, -26, 24, 21] }, { e: [0, -48, 13, 5] }, { c: [0, -55, 4.5] }, { p: [[18, -30], [35, -50], [40, -47], [26, -16]] }, { t: [-24, -27, 11, Math.PI * .5, Math.PI * 1.5, 6] }],
+      details: ctx => { ctx.strokeStyle = 'rgba(255,240,180,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -26, 15, Math.PI * 1.05, Math.PI * 1.45); ctx.stroke(); } },
+    spiral: { pot: 30, shapes: [{ e: [0, -11, 22, 10] }, { e: [0, -30, 18, 9] }, { e: [0, -48, 13.5, 8] }, { e: [0, -63, 9, 6.5] }, { c: [0, -75, 4.5] }],
+      details: ctx => { ctx.strokeStyle = LEAF_DARK; ctx.lineWidth = 1.6; for (const [y, rx] of [[-20, 20], [-39, 15.5], [-56, 11]]) { ctx.beginPath(); ctx.ellipse(0, y, rx, 3, 0, 0, Math.PI); ctx.stroke(); } } },
+    star: { pot: 30, trunk: 26, shapes: [{ p: starPoints(0, -56, 31, 14) }], details: ctx => { ellipse(ctx, -6, -64, 5, 3, -.5, 'rgba(255,250,200,.45)'); } },
+    snail: { pot: 46, shapes: [{ e: [4, -8, 30, 8] }, { e: [27, -19, 7, 12, .3] }, { l: [26, -28, 22, -42, 3] }, { l: [31, -28, 36, -41, 3] }, { c: [-4, -31, 21] }],
+      details: ctx => {
+        ctx.strokeStyle = LEAF_DARK; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let a = 0; a < Math.PI * 5; a += .2) { const r = 2 + a * 1.05, x = -4 + Math.cos(a) * r, y = -31 + Math.sin(a) * r; a ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke(); dot(ctx, 22, -42, 2.4, INK); dot(ctx, 36, -41, 2.4, INK); dot(ctx, 29, -20, 1.5, INK);
+      } },
+    arch: { pot: 76, shapes: [{ r: [-36, -64, 16, 64, 6] }, { r: [20, -64, 16, 64, 6] }, { t: [0, -60, 28, Math.PI, Math.PI * 2, 15] }],
+      details: ctx => { for (const [x, y] of [[-30, -30], [-26, -56], [-12, -84], [10, -86], [27, -60], [30, -24], [-29, -10], [27, -44]]) rose(ctx, x, y); } },
+    castle: { pot: 78, shapes: [{ r: [-26, -46, 52, 46, 3] }, { r: [-38, -72, 18, 72, 3] }, { r: [20, -72, 18, 72, 3] }, { r: [-38, -80, 6, 9, 1.5] }, { r: [-26, -80, 6, 9, 1.5] }, { r: [20, -80, 6, 9, 1.5] }, { r: [32, -80, 6, 9, 1.5] }, { r: [-20, -54, 6, 9, 1.5] }, { r: [-3, -54, 6, 9, 1.5] }, { r: [14, -54, 6, 9, 1.5] }],
+      details: ctx => {
+        ctx.fillStyle = '#5b3b28'; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-9, -16); ctx.arc(0, -16, 9, Math.PI, 0); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(29, -80); ctx.lineTo(29, -100); ctx.stroke();
+        ctx.fillStyle = '#ef6b73'; ctx.beginPath(); ctx.moveTo(29, -100); ctx.lineTo(44, -95); ctx.lineTo(29, -90); ctx.closePath(); ctx.fill();
+        for (const x of [-29, 29]) { ctx.fillStyle = '#2b4a33'; ctx.fillRect(x - 3, -58, 6, 9); }
+      } }
+  };
+  function dot(ctx, x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
+  function rose(ctx, x, y) { dot(ctx, x, y, 3.6, '#f27a9a'); dot(ctx, x - .6, y - .6, 1.6, '#ffc1d0'); }
+  // One shape's path, for outline, fill and texture.
+  function shapePath(ctx, s) {
+    ctx.beginPath();
+    if (s.c) ctx.arc(s.c[0], s.c[1], s.c[2], 0, TAU);
+    else if (s.e) ctx.ellipse(s.e[0], s.e[1], s.e[2], s.e[3], s.e[4] || 0, 0, TAU);
+    else if (s.p) { s.p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
+    else if (s.r) { const [x, y, w, h, r] = s.r; if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+  }
+  function tubePath(ctx, s) {
+    ctx.beginPath();
+    if (s.t) ctx.arc(s.t[0], s.t[1], s.t[2], s.t[3], s.t[4]);
+    else { ctx.moveTo(s.l[0], s.l[1]); ctx.lineTo(s.l[2], s.l[3]); }
+  }
+  const tubeWidth = s => s.t ? s.t[5] : s.l[4];
+  // Leaf dots on a fixed grid, so overlapping shapes share one texture: light on the sunny upper left, dark below.
+  function leafTexture(ctx, box) {
+    for (let gx = Math.floor(box[0] / 5) * 5; gx < box[2]; gx += 5) for (let gy = Math.floor(box[1] / 5) * 5; gy < box[3]; gy += 5) {
+      const h = Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453, f = h - Math.floor(h);
+      dot(ctx, gx + f * 4, gy + (f * 7 % 1) * 4, 1.3 + f * 1.2, f > .55 ? LEAF_LIGHT : LEAF_DARK);
+    }
+  }
+  function shapeBox(s) {
+    if (s.c) return [s.c[0] - s.c[2], s.c[1] - s.c[2], s.c[0] + s.c[2], s.c[1] + s.c[2]];
+    if (s.e) { const m = Math.max(s.e[2], s.e[3]); return [s.e[0] - m, s.e[1] - m, s.e[0] + m, s.e[1] + m]; }
+    if (s.p) { const xs = s.p.map(p => p[0]), ys = s.p.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+    if (s.r) return [s.r[0], s.r[1], s.r[0] + s.r[2], s.r[1] + s.r[3]];
+    return [-50, -110, 50, 10];
+  }
+  function planter(ctx, width) {
+    const w = width / 2;
+    ellipse(ctx, 0, 15, w + 5, 4, 0, 'rgba(40,70,40,.22)');
+    ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w - 4, 14); ctx.lineTo(-w + 4, 14); ctx.closePath();
+    ctx.fillStyle = '#d9875a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#7a4a3a'; ctx.stroke();
+    ctx.fillStyle = '#eaa070'; ctx.fillRect(-w + 1, 1, width - 2, 3.5);
+  }
+  // A topiary with its planter at the origin. grow (0 to 1) rises it from the planter with a springy overshoot;
+  // silhouette draws it as one flat shape, for a card not yet trimmed.
+  function paintTopiary(ctx, id, grow, silhouette) {
+    const t = TOPIARY[id]; if (!t) return;
+    const g = grow === undefined ? 1 : clamp(grow, 0, 1);
+    const spring = g >= 1 ? 1 : 1 + 2.4 * Math.pow(g - 1, 3) + 1.4 * Math.pow(g - 1, 2);
+    if (!silhouette) planter(ctx, t.pot);
+    ctx.save(); ctx.scale(Math.max(.01, .4 + .6 * spring), Math.max(.01, spring));
+    if (t.trunk) { ctx.fillStyle = silhouette ? 'rgba(44,74,62,.42)' : '#8a5a3a'; ctx.fillRect(-2.5, -t.trunk, 5, t.trunk); }
+    const solids = t.shapes.filter(s => !s.t && !s.l), tubes = t.shapes.filter(s => s.t || s.l);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (silhouette) {
+      ctx.fillStyle = 'rgba(44,74,62,.42)'; ctx.strokeStyle = 'rgba(44,74,62,.42)';
+      for (const s of solids) { shapePath(ctx, s); ctx.fill(); }
+      for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s); ctx.stroke(); }
+      ctx.restore(); return;
+    }
+    // Ink outline under everything, then the green, then leaves inside each shape.
+    ctx.strokeStyle = INK; ctx.fillStyle = INK;
+    for (const s of solids) { shapePath(ctx, s); ctx.lineWidth = 4.5; ctx.stroke(); }
+    for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s) + 4.5; ctx.stroke(); }
+    ctx.fillStyle = LEAF; ctx.strokeStyle = LEAF;
+    for (const s of solids) { shapePath(ctx, s); ctx.fill(); }
+    for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s); ctx.stroke(); }
+    for (const s of solids) { ctx.save(); shapePath(ctx, s); ctx.clip(); leafTexture(ctx, shapeBox(s)); ctx.restore(); }
+    ctx.strokeStyle = LEAF_LIGHT; ctx.setLineDash([1.5, 3.5]);
+    for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s) * .45; ctx.stroke(); }
+    ctx.setLineDash([]);
+    if (g > .7) { ctx.save(); ctx.globalAlpha *= clamp((g - .7) / .3, 0, 1); t.details(ctx); ctx.restore(); }
+    ctx.restore();
+  }
+  // An untrimmed place: a scruffy round bush in its planter, waiting for the shears.
+  function paintScruffy(ctx, id, time, motion) {
+    const t = TOPIARY[id]; planter(ctx, t.pot);
+    const sway = motion ? Math.sin(time * 1.3 + t.pot) * .8 : 0;
+    const width = Math.min(26, t.pot / 2);
+    ctx.save(); ctx.translate(sway * .3, 0);
+    const blobs = [[-width * .55, -9, 10], [width * .55, -9, 10], [0, -16, 12], [-width * .2, -6, 9], [width * .3, -20, 8]];
+    for (const [x, y, r] of blobs) dot(ctx, x, y, r + 2, INK);
+    for (const [x, y, r] of blobs) dot(ctx, x, y, r, '#6aa860');
+    for (const [x, y, r] of blobs) for (let i = 0; i < 5; i++) { const a = i * 1.3 + x; dot(ctx, x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9 - 1, 2.2, i % 2 ? '#8cc97d' : '#4f8f4e'); }
+    ctx.restore();
+  }
+  let hedgeBack = null;
+  function paintHedgeBackground(ctx) {
+    const sky = ctx.createLinearGradient(0, 0, 0, 70); sky.addColorStop(0, '#bfe6f5'); sky.addColorStop(1, '#e8f6e4');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, HW, 70);
+    const lawn = ctx.createLinearGradient(0, 50, 0, HH); lawn.addColorStop(0, '#a9dc8c'); lawn.addColorStop(1, '#7fc472');
+    ctx.fillStyle = lawn; ctx.fillRect(0, 50, HW, HH - 50);
+    // Mowing stripes.
+    ctx.save(); ctx.globalAlpha = .14; ctx.fillStyle = '#ffffff';
+    for (let x = -60; x < HW; x += 56) { ctx.beginPath(); ctx.moveTo(x, HH); ctx.lineTo(x + 28, HH); ctx.lineTo(x + 28 * .5 + 120, 58); ctx.lineTo(x + 108, 58); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    // The clipped hedge wall along the back, scalloped on top.
+    ctx.fillStyle = INK; ctx.fillRect(0, 38, HW, 26);
+    for (let x = 0; x <= HW; x += 21) dot(ctx, x, 40, 13, INK);
+    ctx.fillStyle = LEAF_DARK; ctx.fillRect(0, 40, HW, 22);
+    for (let x = 0; x <= HW; x += 21) dot(ctx, x, 41, 11, LEAF);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 28, HW, 34); ctx.clip(); leafTexture(ctx, [0, 28, HW, 62]); ctx.restore();
+    // A gravel walk from the front edge up to a gate in the hedge.
+    ctx.beginPath(); ctx.moveTo(170, HH); ctx.bezierCurveTo(186, 190, 196, 120, 200, 62); ctx.lineTo(220, 62); ctx.bezierCurveTo(224, 120, 234, 190, 250, HH); ctx.closePath();
+    ctx.fillStyle = '#efe0bf'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#c9b48a'; ctx.stroke();
+    const grit = rng(77); ctx.fillStyle = '#d6c39b';
+    for (let i = 0; i < 90; i++) { const y = 66 + grit() * (HH - 66), spread = 10 + (y - 62) / (HH - 62) * 30; dot(ctx, 210 + (grit() - .5) * spread * 1.6, y, .9 + grit() * .9, '#d6c39b'); }
+    // The gate: a wooden arch where the walk meets the hedge.
+    ctx.fillStyle = '#9a6a48'; ctx.fillRect(196, 36, 4, 28); ctx.fillRect(220, 36, 4, 28);
+    ctx.strokeStyle = '#9a6a48'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(210, 38, 12, Math.PI, 0); ctx.stroke();
+    // Flower borders in front of the hedge.
+    const bloom = rng(31);
+    for (let x = 6; x < HW; x += 13) if (x < 190 || x > 232) { const c = ['#ff8fb0', '#ffd25e', '#b8a0dc', '#ffffff'][Math.floor(bloom() * 4)]; dot(ctx, x + bloom() * 6, 66 + bloom() * 5, 2.6, c); dot(ctx, x + bloom() * 6, 66 + bloom() * 5, 1, '#fff3b0'); }
+  }
+  function drawHedges(ctx, options) {
+    if (!ctx) return;
+    options = options || {};
+    const width = Math.max(1, Number(options.width) || HW), height = Math.max(1, Number(options.height) || HH);
+    const motion = options.motion === true, time = motion ? Math.max(0, Number(options.time) || 0) : 0;
+    const trimmed = Array.isArray(options.hedges) ? options.hedges : [];
+    const growth = motion && options.growth && Number.isFinite(options.growth.progress) && options.growth.progress < 1 ? options.growth : null;
+    ctx.save(); ctx.scale(width / HW, height / HH);
+    if (!hedgeBack) { hedgeBack = surface(HW * 3, HH * 3); if (hedgeBack) { const c = hedgeBack.getContext('2d'); c.scale(3, 3); paintHedgeBackground(c); } }
+    if (hedgeBack) ctx.drawImage(hedgeBack, 0, 0, HW, HH); else paintHedgeBackground(ctx);
+    for (const spot of HEDGE_SPOTS) {
+      ctx.save(); ctx.translate(spot.x, spot.y); ctx.scale(spot.s, spot.s);
+      const done = trimmed.includes(spot.id);
+      if (growth && growth.id === spot.id) {
+        const p = clamp(growth.progress, 0, 1);
+        // The scruffy bush shrinks away under the shears while the topiary springs up in its place.
+        if (p < .35) { ctx.save(); const k = 1 - p / .35; ctx.globalAlpha *= k; ctx.translate(0, 0); ctx.scale(1, Math.max(.05, k)); paintScruffy(ctx, spot.id, time, motion); ctx.restore(); }
+        else paintTopiary(ctx, spot.id, (p - .35) / .65, false);
+      } else if (done) paintTopiary(ctx, spot.id, 1, false);
+      else paintScruffy(ctx, spot.id, time, motion);
+      ctx.restore();
+    }
+    if (growth) {
+      // Clippings fly while the shears work, then sparkles as the shape lands.
+      const spot = hedgeSpotById[growth.id], p = clamp(growth.progress, 0, 1);
+      if (spot) {
+        ctx.save();
+        for (let i = 0; i < 24; i++) {
+          const a = i * 2.39996, r = 6 + p * (26 + i % 5 * 7) * spot.s, x = spot.x + Math.cos(a) * r, y = spot.y - 30 * spot.s + Math.sin(a) * r * .7 + p * p * 30;
+          ctx.globalAlpha = Math.sin(p * Math.PI) * .9;
+          if (i % 3) leaf(ctx, x, y, 5, 2.4, a + p * 6, i % 2 ? LEAF_LIGHT : LEAF);
+          else dot(ctx, x, y - 10, 1.6, '#fff5a5');
+        }
+        ctx.restore();
+      }
+    }
+    if (motion) for (let i = 0; i < 2; i++) {
+      const a = time * .15 + i * 2.8;
+      butterfly(ctx, 120 + i * 180 + Math.sin(a) * 30, 150 + Math.sin(a * .7 + i) * 30, .7, time * 1.6 + i, i ? '#e9b2ef' : '#ffcc88');
+    }
+    ctx.restore();
+  }
+  // A card picture: the topiary on a round patch of lawn, or its silhouette until it is trimmed.
+  function drawHedgeIcon(ctx, id, size, trimmed) {
+    if (!ctx || !TOPIARY[id]) return;
+    ctx.save();
+    const back = ctx.createLinearGradient(0, 0, 0, size); back.addColorStop(0, '#e6f6dc'); back.addColorStop(1, '#a6dba0');
+    ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2, 0, TAU); ctx.fillStyle = back; ctx.fill(); ctx.clip();
+    const k = size / 128;
+    ctx.translate(size / 2, size * .8); ctx.scale(k, k);
+    paintTopiary(ctx, id, 1, !trimmed);
+    ctx.restore();
+  }
   root.BloomMeadow = Object.freeze({ draw, hitTest, drawDecorIcon: (ctx, id, size) => { ensureBackground(); drawDecorIcon(ctx, id, size); }, drawFriendIcon,
-    plots: PLOTS, decor: DECOR, friends: FRIENDS, reactSeconds: REACT, width: W, height: H });
+    plots: PLOTS, decor: DECOR, friends: FRIENDS, reactSeconds: REACT, width: W, height: H,
+    drawHedges, drawHedgeIcon, hedgeSpots: HEDGE_SPOTS, hedgeWidth: HW, hedgeHeight: HH });
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -27556,6 +28243,11 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       pad([0, 2, 4].map(n => n + lift), 0, 0.6, 0.022);
     }
     else if (type === 'plant' && allowed('plant', 0.35)) phrase([0, 4, 7, 12].map(hz), 0.14, 0.55, 0.1, pan);
+    // A topiary trimmed in the Hedge Garden: two snips of the shears, then a bright harp run as the shape springs up.
+    else if (type === 'hedge' && allowed('hedge', 0.6)) {
+      crunch('click', 0, pan, .7); crunch('click', 0.13, pan, .7);
+      phrase([0, 4, 7, 11, 14].map(hz), 0.065, 0.42, 0.09, pan, 'harp', 0.2);
+    }
     else if (type === 'gate' && allowed('gate', 0.14)) {
       // A quiet rising fifth follows the seed through the paired apertures.
       note(hz(2), 0, 0.22, 0.075, pan * 0.5, 'bell', 1, { space: 'high' });
@@ -27794,6 +28486,15 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       note(hz(7), 0, 0.09, 0.05, 0, 'wood', 1);
       phrase(trio.slice(0, 3).map(hz), 0.08, 0.5, 0.06);
       note(hz(trio[3]), 0.26, 0.6, 0.03, 0, 'chime', 2);
+    }
+    // A level badge won: a soft pop as it lands, then a bright two-bell chime that climbs once more for each badge
+    // after the first (n badges on one card), topped with a glint.
+    else if (type === 'badge' && allowed('badge', 0.6)) {
+      const n = clamp(Math.floor(num(data.n, 1)), 1, 3);
+      note(hz(12), 0, 0.1, 0.06, 0, 'drop', 1);
+      const pairs = [[19, 24], [21, 26], [24, 28]];
+      for (let i = 0; i < n; i++) { note(hz(pairs[i][0]), 0.07 + i * 0.16, 0.36, 0.045, -0.15, 'bell', 1); note(hz(pairs[i][1]), 0.13 + i * 0.16, 0.44, 0.04, 0.15, 'bell', 1); }
+      note(hz(31), 0.2 + (n - 1) * 0.16, 0.42, 0.024, 0, 'chime', 2);
     }
     // Split is charged: a bright little rise.
     else if (type === 'splitReady' && allowed('splitReady', 0.5)) { note(hz(19), 0, 0.2, 0.05, 0, 'glass', 1); note(hz(26), 0.07, 0.32, 0.045, 0, 'glass', 1); }
@@ -28792,13 +29493,18 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     const reached = entry => { const record = depths && depths[entry.level]; return Boolean(record && (record.stars > 0 || record.wave >= entry.wave)); };
     return GUIDE.filter(entry => own.has(entry.id) || reached(entry)).map(entry => entry.id);
   }
+  // What a day's goals may ask for: a Hall ribbon once a guardian (on a free level, so always open) is beaten, and a
+  // hello once a meadow friend has moved in.
+  function goalContextFor(data) {
+    return { hall: Depths.levels.some(level => level.id <= Depths.free && Depths.hall.beaten(data.depths, data.hall || {}, level.id)),
+      friend: BloomGarden.normalize(data.garden).decor.length > 0 };
+  }
   function readSave() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE) || 'null');
       if (!raw || raw.version !== 1) return structuredClone(defaults);
       const valid = structuredClone(defaults);
       valid.garden = BloomGarden.normalize(raw.garden);
-      valid.goals = Goals.normalize(raw.goals, localDate());
       valid.depths = Depths.normalize(raw.depths);
       for (const level of Depths.levels) {
         const losses = raw.bossLosses?.[level.id];
@@ -28823,6 +29529,11 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       // Guardian Hall ribbons (save.hall), absent until a rematch is won, so an older save round-trips unchanged.
       const hall = Depths.hall.normalize(raw.hall);
       if (Object.keys(hall).length) valid.hall = hall;
+      // Level badges (save.badges), absent until the first is won, so an older save round-trips unchanged.
+      const badges = Depths.badges.normalize(raw.badges);
+      if (Object.keys(badges).length) valid.badges = badges;
+      // The bloom wreath (save.wreath), absent until the first flower, so an older save round-trips unchanged.
+      if (raw.wreath !== undefined) valid.wreath = Goals.wreath.normalize(raw.wreath);
       for (const world of Object.keys(chapters)) for (const level of chapters[world].levels) {
         const record = raw[world]?.[level.id];
         if (record && Number.isFinite(record.best) && Number.isInteger(record.stars) && record.stars >= 0 && record.stars <= 3) valid[world][level.id] = { best: Math.max(0, record.best), stars: record.stars, attempts: Math.max(0, Number(record.attempts) || 0) };
@@ -28844,6 +29555,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       // The tutorial plays once, for a new player. Anyone who has already played anything counts as having seen it.
       valid.tutorial = raw.tutorial === true || valid.powersMet || Object.keys(valid.depths).length > 0 || valid.rush.runs > 0 || Object.keys(valid.progress).length > 0
         || Object.keys(valid.daily).length > 0 || Object.keys(chapters).some(world => Object.keys(valid[world]).length > 0);
+      // Today's goals last: which goals a new day offers depends on what the player has (goalContextFor).
+      valid.goals = Goals.normalize(raw.goals, localDate(), goalContextFor(valid));
       return valid;
     } catch (_) { return structuredClone(defaults); }
   }
@@ -28895,8 +29608,11 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   let resizePending = false, resizeKey = '', sceneKey = '';
   const meadowCanvas = $('meadow-canvas'), meadowCtx = meadowCanvas.getContext('2d');
   let meadowDirty = true, meadowFrame = 0, growth = null, bubbleTimer = 0;
+  // The Hedge Garden's own canvas, drawn like the meadow's: when something changes, and at 15 fps for its butterflies.
+  const hedgeCanvas = $('hedge-canvas'), hedgeCtx = hedgeCanvas.getContext('2d');
+  let hedgeDirty = true, hedgeFrame = 0, hedgeGrowth = null;
   const friendPokes = {};
-  let runId = '', runAward = 0, runBouquet = null, runGoals = null, depthNews = null, hallNews = null;
+  let runId = '', runAward = 0, runBouquet = null, runGoals = null, runWreath = null, depthNews = null, hallNews = null, badgeNews = [], lossNews = null;
   // How many flowers each shot of a garden bloomed, for the shared daily result.
   let shotTrail = [], trailTotal = 0;
   // A level just opened by a first clear: its card greets the player on the map until they play it.
@@ -29058,6 +29774,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   // earns a ribbon (save.hall) and nothing else: no stars, best, seeds, goals, boss-loss count or kept run.
   const isHall = () => isDepth() && Boolean(game.plan.hall);
   const hallSave = () => save.hall || {};
+  const badgeSave = () => save.badges || {};
   const hallBeaten = id => Depths.hall.beaten(save.depths, hallSave(), id);
   const hallOpen = id => Depths.hall.open(save.depths, hallSave(), id, depthsOwned());
   const hallShown = () => !reviewBosses && Depths.levels.some(level => hallBeaten(level.id));
@@ -29189,6 +29906,25 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   const currentKeepsake = () => Keepsakes.resolve(save.keepsake, keepsakeContext());
   const collectionOwned = () => Boolean(store && store.owns(Keepsakes.entitlement));
   function record() { return isTutorial() || isHall() ? null : isDepth() ? save.depths[game.plan.id] : isRush() ? save.rush : isChapter() ? save[game.level.worldId][game.level.id] : typeof game.level.id === 'number' ? save.progress[game.level.id] : save.daily[game.level.id]; }
+  // Endless Meadow Rush's board for today (rush.js endlessRush): the same layout for everyone on this local day, with
+  // visitors from the levels this player has cleared. Null where rush.js has no daily board (it then deals the old one).
+  function rushToday() {
+    if (!BloomRush.endlessRush) return null;
+    return BloomRush.endlessRush({ day: localDate(), cleared: Depths.levels.filter(level => save.depths[level.id]?.stars > 0).map(level => level.id) });
+  }
+  const rushDayName = () => BloomRush.dayName ? BloomRush.dayName(localDate()) : '';
+  // Rush milestones: the first time a run reaches wave 10, 20 or 30 a ribbon and a chime say so, and the garden pays
+  // its one-time gift (garden.js rush-milestone, saved in garden.rushMilestones so it never pays twice).
+  function rushMilestone() {
+    const gifts = BloomGarden.rushMilestones || {}, wave = game.wave;
+    if (!Object.hasOwn(gifts, wave) || (save.garden.rushMilestones || []).includes(wave)) return;
+    const result = BloomGarden.grant(save.garden, { mode: 'rush-milestone', wave, completed: true, runId: `rush-milestone-${wave}` });
+    if (result.duplicate || result.reason === 'invalid-reward') return;
+    save.garden = result.state; persist(); showSeeds();
+    BloomSound.play('ribbon', {}); haptic('surge');
+    headline({ kind: 'wave', rank: 3, milestone: true, x: 210, y: 372, life: 2.2, maxLife: 2.2, text: `Wave ${wave}!`, label: result.awarded ? `milestone · +${result.awarded} seeds` : 'milestone' });
+    say(`Milestone! You reached wave ${wave} for the first time.${result.awarded ? ` ${result.awarded} seeds.` : ''}`);
+  }
   function localDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   function setRoute(next) {
     route = next; cancelInteraction(); cardsUp = false;
@@ -29209,7 +29945,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   }
   function startLevel(level, options = {}) {
     closeDialogs(); if (!options.behind) clearToast();
-    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; $('resume-count').hidden = true;
+    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random, endless: rushToday() }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; $('resume-count').hidden = true;
     tutorial = level.tutorial ? Tutorial.create() : null; tutorialKey = ''; document.body.dataset.tutorial = tutorial ? 'on' : '';
     if (tutorial) tutorial.begin(game);
     preview = Boolean(options.preview); theme = options.theme || (isChapter() ? game.level.worldId : 'meadow');
@@ -29223,8 +29959,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     game.bestBar = isRush() && !isTutorial() && !preview && !isTaste() ? record()?.best || 0 : 0;
     // A run picked up after the phone closed the app has already had its "New best!" if its kept points are past the best.
     game.bestState = game.resumed && game.bestBar && game.score > game.bestBar ? 2 : 0;
-    displayScore = game.score || 0; hudKey = ''; countLeft = 0; countShown = ''; newFlower = null; newKeepsake = null; accumulator = 0; rushRecordBroken = false; depthNews = null; hallNews = null; game.shieldSeen = false; game.shellSeen = false; game.geodeSeen = false; game.foesSeen = new Set();
-    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; shotTrail = []; trailTotal = 0;
+    displayScore = game.score || 0; hudKey = ''; countLeft = 0; countShown = ''; newFlower = null; newKeepsake = null; accumulator = 0; rushRecordBroken = false; depthNews = null; hallNews = null; badgeNews = []; lossNews = null; game.shieldSeen = false; game.shellSeen = false; game.geodeSeen = false; game.foesSeen = new Set();
+    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; runWreath = null; shotTrail = []; trailTotal = 0;
     if (!preview && typeof level.id === 'number') { save.lastLevel = level.id; persist(); }
     $('level-name').textContent = level.name;
     $('level-label').textContent = preview ? 'Preview' : typeof level.id === 'number' ? `Garden ${level.id}/${levels.length}` : 'Daily garden';
@@ -29411,7 +30147,15 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     brush.fillStyle = '#123d36'; brush.beginPath(); brush.arc(level.launcher.x, level.launcher.y, 16, 0, Math.PI * 2); brush.fill();
   }
   const lower = name => name.charAt(0).toLowerCase() + name.slice(1);
-  const canSpend = data => data.plots.some(p => p.canPlant) || data.decor.some(d => d.canBuild);
+  const canSpend = data => data.plots.some(p => p.canPlant) || data.decor.some(d => d.canBuild) || data.hedges.some(h => h.canTrim);
+  // Once the meadow is finished, the cheapest topiary still to trim in the Hedge Garden.
+  const hedgeGoal = data => data.hedgeOpen ? data.hedges.filter(h => !h.trimmed).reduce((a, b) => !a || b.cost < a.cost ? b : a, null) : null;
+  // What a finished meadow saves for next: a seed style or a topiary, whichever needs fewer seeds (a style on a tie).
+  function savingFor(data) {
+    const style = styleGoal(data), hedge = hedgeGoal(data);
+    if (hedge && (!style || Math.max(0, hedge.cost - data.seeds) < style.need)) return { hedge };
+    return style ? { style } : null;
+  }
   // Once the meadow is finished, the next thing seeds can do is grow a seed style in the Collection.
   function styleGoal(data) {
     const style = data.complete && data.styles.find(s => !s.grown);
@@ -29421,8 +30165,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   function nextGoal() {
     const data = BloomGarden.summary(save.garden), open = data.plots.filter(p => p.stage < 3), unbuilt = data.decor.filter(d => !d.built);
     if (data.complete) {
-      const style = styleGoal(data);
-      if (!style) return 'Your meadow is complete!';
+      // A finished meadow saves for the next seed style or the next topiary, whichever is nearer.
+      const style = styleGoal(data), target = savingFor(data), hedge = target && target.hedge;
+      if (hedge) {
+        const need = Math.max(0, hedge.cost - data.seeds);
+        return need ? `${need} more ${need === 1 ? 'seed' : 'seeds'} to trim the ${lower(hedge.name)}.` : `Enough to trim the ${lower(hedge.name)} in the Hedge Garden.`;
+      }
+      if (!style) return data.hedgeOpen && !hedge ? 'Your meadow and Hedge Garden are complete!' : 'Your meadow is complete!';
       return style.need ? `${style.need} more ${style.need === 1 ? 'seed' : 'seeds'} to grow ${style.name} in your Collection.` : `Enough to grow ${style.name} in your Collection.`;
     }
     const ready = [data.plots.find(p => p.selected), ...open].find(p => p && p.canPlant);
@@ -29486,6 +30235,14 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     }
     return sceneSlices.get(level.key);
   }
+  // Today's meadow on the Rush card and in How to play: the day's board has a small name, the same for everyone today.
+  function renderRushDay() {
+    const name = rushDayName();
+    const card = $('levels-rush-day'), help = $('rush-help-day'), helpLine = help && help.closest ? help.closest('.rush-help-today') : null;
+    if (card) { card.hidden = !name; card.textContent = name ? `Today's meadow: ${name}` : ''; }
+    if (help && name) help.textContent = name;
+    if (helpLine) helpLine.hidden = !name;
+  }
   function renderLevels() {
     const list = Depths.levels, suggested = nextDepth();
     const cleared = list.filter(level => save.depths[level.id]?.stars).length, stars = list.reduce((n, level) => n + (save.depths[level.id]?.stars || 0), 0);
@@ -29512,9 +30269,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       // run says Resume, since a tap there picks that run up instead of playing the taste.
       const resumes = (open || taste) && level.id === going;
       const state = taste ? `First ${TASTE.waves} waves free` : !paid ? level.id === TASTE.level ? `Clear level ${level.id - 1} to try it free` : `Part of levels ${Depths.free + 1} to ${Depths.total}` : !open ? `Clear level ${level.id - 1} to open` : done ? `${done} of 3 stars` : data?.wave ? `Best: wave ${data.wave} of ${Depths.waveCount}` : 'Ready to play';
-      const art = sceneSlice(level);
-      return `<li class="depth-stop"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}">`
-        + `<span class="depth-window" aria-hidden="true">${art ? `<img class="depth-scene" src="${art}" alt="">` : ''}<span class="depth-badge">${level.id}</span>${fresh ? '<span class="depth-new">New!</span>' : ''}${open || taste ? '' : '<span class="depth-lock"><i class="level-lock"></i></span>'}</span>`
+      const art = sceneSlice(level), slots = open ? badgeSlots(level.id) : null;
+      return `<li class="depth-stop"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
+        + `<span class="depth-window" aria-hidden="true">${art ? `<img class="depth-scene" src="${art}" alt="">` : ''}<span class="depth-badge">${level.id}</span>${fresh ? '<span class="depth-new">New!</span>' : ''}${slots ? slots.html : ''}${open || taste ? '' : '<span class="depth-lock"><i class="level-lock"></i></span>'}</span>`
         + `<span class="depth-foot" aria-hidden="true"><span class="depth-copy"><strong>${escape(level.name)}</strong><span>${escape(taste ? state : open || !paid ? data?.wave && !done ? state : level.twist : state)}</span></span>`
         + (resumes ? '<span class="depth-go">Resume</span>' : taste ? '<span class="depth-go">Try it</span>' : next ? '<span class="depth-go">Play</span>' : open ? `<span class="depth-stars">${starHTML(done)}</span>` : '') + '</span></button></li>'
         + (level.id === TASTE.level && !owned ? depthUnlockCard() : '');
@@ -29522,7 +30279,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     // The first time the map shows a newly opened level, it brings that card into view.
     const freshCard = freshDepth && !freshShown && route === 'levels' ? $('depth-map').querySelector?.('.depth-card.fresh') : null;
     if (freshCard) { freshShown = true; freshCard.scrollIntoView({ behavior: 'auto', block: 'center' }); }
-    $('levels-rush-best').textContent = save.rush.runs || save.rush.best > 0 ? `Best ${fmt(save.rush.best)} · wave ${save.rush.bestWave}` : 'Endless waves. How far can you go?';
+    $('levels-rush-best').textContent = save.rush.runs || save.rush.best > 0 ? `Best wave ${save.rush.bestWave} · ${fmt(save.rush.best)} points` : 'Endless waves. How far can you go?';
+    renderRushDay();
     // The Guardian Hall's card shows once a guardian is beaten, never before.
     const hall = hallShown(), counts = hallCounts();
     $('hall-btn').hidden = !hall;
@@ -29530,7 +30288,58 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       $('hall-entry-sub').textContent = counts.ribbons ? `${counts.ribbons} ${counts.ribbons === 1 ? 'ribbon' : 'ribbons'} won · rematch for more` : `Rematch ${counts.beaten === 1 ? 'your guardian' : `${counts.beaten} guardians`} for ribbons`;
       $('hall-btn').setAttribute('aria-label', `Guardian Hall. ${counts.beaten} of ${Depths.total} guardians beaten, ${counts.ribbons} ${counts.ribbons === 1 ? 'ribbon' : 'ribbons'}. Rematch them for ribbons.`);
     }
-    renderPowerShelf(); renderGoals();
+    renderMaster(); renderPowerShelf(); renderGoals();
+  }
+  // ---------- Level badges and Bloom Master ----------
+  // A badge is a round medallion with its own glyph: a shield (Untouched guardian), two links (Chain 25) and a stair
+  // (Clean climb). Won, it is coloured and inked; not yet, a pale dashed ring with a faint glyph. Code-drawn, sized by CSS.
+  const BADGE_INK = { guardian: ['#ff9cb6', '#a3284f'], chain: ['#8fd3f2', '#1f5e7d'], climb: ['#a8dc8a', '#2f6a22'] };
+  const BADGE_GLYPH = {
+    guardian: '<path d="M12 5.6 17 7.4v3.8c0 3.2-2.2 5.5-5 6.5-2.8-1-5-3.3-5-6.5V7.4Z" fill="currentColor"/><path d="M12 14.6c-1.8-1.2-2.8-2.1-2.8-3.3 0-.9.7-1.5 1.5-1.5.6 0 1 .3 1.3.7.3-.4.7-.7 1.3-.7.8 0 1.5.6 1.5 1.5 0 1.2-1 2.1-2.8 3.3Z" fill="#fff"/>',
+    chain: '<rect x="4.6" y="9.3" width="8.4" height="5.4" rx="2.7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11" y="9.3" width="8.4" height="5.4" rx="2.7" fill="none" stroke="currentColor" stroke-width="2"/>',
+    climb: '<path d="M5.5 17.5h3.4v-3.2h3.2v-3.2h3.2V7.9h3.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.6 5.2h3v2.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  function badgeSVG(id, on) {
+    const [fill, ink] = BADGE_INK[id] || BADGE_INK.chain;
+    return on ? `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${ink}"><circle cx="12" cy="12" r="10.6" fill="${fill}" stroke="${ink}" stroke-width="1.8"/>${BADGE_GLYPH[id]}</svg>`
+      : `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:#bdb096"><circle cx="12" cy="12" r="10.2" fill="#f3ead6" stroke="#a89c85" stroke-width="1.6" stroke-dasharray="3 2.2"/>${BADGE_GLYPH[id].replace(/#fff/g, '#f3ead6')}</svg>`;
+  }
+  const badgeName = id => Depths.badges.list.find(b => b.id === id)?.name || '';
+  // The three slots on a level card: which are won, for the card's picture and its label.
+  function badgeSlots(id) {
+    const have = badgeSave()[id] || [];
+    return { html: `<span class="lvl-badges">${Depths.badges.ids.map(b => `<i class="lvl-badge${have.includes(b) ? ' on' : ''}" data-badge="${b}">${badgeSVG(b, have.includes(b))}</i>`).join('')}</span>`,
+      label: have.length ? `Badges: ${have.length} of 3, ${have.map(badgeName).join(', ')}.` : 'Badges: 0 of 3.' };
+  }
+  const masterInfo = () => Depths.master(save.depths, badgeSave(), hallSave());
+  // The Bloom Master card at the foot of the Levels map: shown once level 10 is cleared, or as a teaser from level 4.
+  // With every star, badge and gold ribbon, a gold crown sits on the map's title.
+  function renderMaster() {
+    const m = masterInfo(), card = $('master-card');
+    card.hidden = !(m.open || m.teaser);
+    $('master-crown').hidden = !(m.open && m.complete);
+    $('levels-view').classList.toggle('crowned', m.open && m.complete);
+    if (card.hidden) return;
+    card.classList.toggle('teaser', !m.open); card.classList.toggle('complete', m.open && m.complete);
+    $('master-icon').innerHTML = $('master-crown').innerHTML;
+    $('master-sub').textContent = !m.open ? 'Clear Level 10 to begin.' : m.complete ? 'You are a Bloom Master!' : 'Every star, every badge and every gold ribbon.';
+    const rows = [['Stars', m.stars, m.starsMax, 'star'], ['Badges', m.badges, m.badgesMax, 'badge'], ['Gold ribbons', m.gold, m.goldMax, 'gold']];
+    $('master-rows').innerHTML = rows.map(([name, n, max, kind]) => `<li class="master-row ${kind}${m.open && n >= max ? ' full' : ''}" aria-label="${name}: ${m.open ? `${n} of ${max}` : `all ${max}`}"><span class="master-name" aria-hidden="true">${name}</span><span class="master-bar" aria-hidden="true"><i style="width:${m.open ? Math.round(n / max * 100) : 0}%"></i></span><span class="master-count" aria-hidden="true">${m.open ? `${n}/${max}` : max}</span></li>`).join('');
+  }
+  // The near-miss track on a lost level's card (Depths.lossTrack): ten nodes, the guardian's last, with the run's
+  // wave marked and a pin on the furthest wave ever reached on this level.
+  function lossTrackHTML(t) {
+    const nodes = t.nodes.map(n => `<li class="track-node ${n.state}${n.boss ? ' boss' : ''}${n.wave === t.best ? ' best' : ''}" style="--n:${n.wave - 1}">${n.boss ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 15.5 2.5 6l4.3 3.4L10 3.5l3.2 5.9L17.5 6l-1 9.5Z" fill="currentColor" stroke="#4a2e12" stroke-width="1.4" stroke-linejoin="round"/></svg>' : ''}${n.wave === t.best ? `<span class="track-pin">${t.newBest ? 'New best' : 'Best'}</span>` : ''}</li>`).join('');
+    const note = t.bossLeft !== null ? `The guardian had just ${t.bossLeft}% left!` : t.newBest ? 'Your furthest yet!' : t.best > t.wave ? `Your best is wave ${t.best}.` : '';
+    return `<ol class="track-nodes" aria-hidden="true">${nodes}</ol>${note ? `<p class="track-note">${note}</p>` : ''}`;
+  }
+  const lossTrackLabel = t => `Reached wave ${t.wave} of ${Depths.waveCount}.${t.bossLeft !== null ? ` The guardian had ${t.bossLeft}% of its health left.` : ''}${t.newBest ? ' Your furthest yet.' : t.best > t.wave ? ` Your best is wave ${t.best}.` : ''}`;
+  // New badges on the result card: each line pops in (styles.css) with a chime; Animations off shows them at rest.
+  function renderResultBadges(fresh) {
+    const list = $('result-badges');
+    list.hidden = !fresh.length;
+    list.innerHTML = fresh.map((b, i) => `<li class="badge-earned" style="--i:${i}">${badgeSVG(b, true)}<span class="badge-line"><strong>Badge earned!</strong> ${escape(badgeName(b))}</span><span class="badge-seeds"><span class="purse-leaf" aria-hidden="true"></span>+${BloomGarden.badge.seeds}<span class="sr-only"> seeds</span></span></li>`).join('');
+    if (fresh.length) BloomSound.play('badge', { n: fresh.length });
   }
   // ---------- Guardian Hall ----------
   // Ten cards in level order. A beaten guardian shows its portrait (the board drawing Who's who uses, a little larger),
@@ -29758,7 +30567,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     $('meadow-styles-btn').hidden = !waiting;
     $('garden-earning-hint').textContent = waiting ? 'New seed styles wait in the Collection. Grow them with the seeds you earn.' : selected.stage === 3 ? data.completedPlots === 6 ? 'Every patch is in full bloom.' : 'Pick another patch to grow.' : !selected.canPlant ? `${selected.nextCost - data.seeds} more ${selected.nextCost - data.seeds === 1 ? 'seed' : 'seeds'} needed. Play a level to earn them.` : 'Earn seeds in levels, puzzles and the daily garden.';
     $('garden-btn').classList.toggle('has-seeds', canSpend(data));
-    renderDecor(data); renderFriendSpots(data);
+    renderDecor(data); renderFriendSpots(data); renderHedges(data);
     meadowCanvas.dataset.seeds = data.seeds; meadowCanvas.dataset.stages = data.totalStages;
     meadowCanvas.dataset.selected = data.selectedId;
     meadowCanvas.setAttribute('aria-label', `Your meadow, ${data.totalStages} of 18 growth stages and ${data.builtDecor} of ${data.totalDecor} decorations. ${data.seeds} ${data.seeds === 1 ? 'seed' : 'seeds'} available. Choose a flower patch using the labeled buttons.`);
@@ -29835,6 +30644,51 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       card.querySelector('.decor-price').innerHTML = d.built ? 'Built!' : `<span class="purse-leaf" aria-hidden="true"></span>${d.cost}`;
     }
   }
+  // The Hedge Garden: eight topiaries to trim once the meadow is complete. Each card shows the topiary (a silhouette
+  // until trimmed); the lawn above shows a scruffy bush in each place until then.
+  const hedgeIcons = new Map();
+  function hedgeIcon(id, trimmed) {
+    const key = `${id}:${trimmed}`;
+    if (!hedgeIcons.has(key)) {
+      const icon = document.createElement('canvas'); icon.width = 160; icon.height = 160;
+      BloomMeadow.drawHedgeIcon(icon.getContext('2d'), id, 160, trimmed);
+      hedgeIcons.set(key, icon.toDataURL('image/png'));
+    }
+    return hedgeIcons.get(key);
+  }
+  function renderHedges(data) {
+    const open = data.hedgeOpen;
+    $('hedge-panel').classList.toggle('locked', !open);
+    $('hedge-lock').hidden = open;
+    $('hedge-count').textContent = open ? `${data.trimmedHedges}/${data.totalHedges} trimmed` : 'Locked';
+    const grid = $('hedge-grid');
+    if (!grid.children.length) grid.innerHTML = data.hedges.map(h => `<button class="decor-card" type="button" data-hedge="${h.id}"><img class="decor-art" alt="" width="54" height="54"><strong>${escape(h.name)}</strong><span class="decor-price"></span></button>`).join('');
+    for (const h of data.hedges) {
+      const card = grid.querySelector(`[data-hedge="${h.id}"]`), art = card.querySelector('.decor-art'), src = hedgeIcon(h.id, h.trimmed);
+      if (art.getAttribute('src') !== src) art.setAttribute('src', src);
+      card.classList.toggle('built', h.trimmed); card.classList.toggle('trimmed', h.trimmed); card.classList.toggle('ready', h.canTrim);
+      if (h.trimmed) card.setAttribute('aria-disabled', 'true'); else card.removeAttribute('aria-disabled');
+      card.setAttribute('aria-label', `${h.name}. ${h.trimmed ? 'Trimmed.' : open ? `${h.cost} seeds.` : `${h.cost} seeds. Opens when your meadow is complete.`} ${h.description}`);
+      card.querySelector('.decor-price').innerHTML = h.trimmed ? 'Trimmed!' : `<span class="purse-leaf" aria-hidden="true"></span>${h.cost}`;
+    }
+    const names = data.hedges.filter(h => h.trimmed).map(h => lower(h.name));
+    hedgeCanvas.setAttribute('aria-label', !open ? 'The Hedge Garden, locked. Eight scruffy bushes wait for the shears. Finish your meadow to open it.'
+      : names.length ? `The Hedge Garden: ${names.join(', ')}. ${data.trimmedHedges} of ${data.totalHedges} topiaries trimmed.` : 'The Hedge Garden: eight scruffy bushes wait for the shears.');
+    hedgeCanvas.dataset.trimmed = data.trimmedHedges; hedgeCanvas.dataset.open = String(open);
+    hedgeDirty = true;
+  }
+  function drawHedge(timestamp) {
+    const progress = hedgeGrowth ? Math.min(1, (timestamp - hedgeGrowth.started) / 1100) : 1;
+    BloomMeadow.drawHedges(hedgeCtx, { width: 420, height: 260, hedges: BloomGarden.normalize(save.garden).hedges, time: timestamp / 1000, motion: save.settings.motion,
+      growth: hedgeGrowth && { id: hedgeGrowth.id, progress } });
+    if (progress >= 1 || !save.settings.motion) hedgeGrowth = null;
+    hedgeDirty = false; hedgeFrame = timestamp;
+  }
+  // Only redraw the lawn while some of it is on screen.
+  function hedgeOnScreen() {
+    const box = hedgeCanvas.getBoundingClientRect ? hedgeCanvas.getBoundingClientRect() : null;
+    return !box || box.bottom > 0 && box.top < (window.innerHeight || 0);
+  }
   function drawMeadow(timestamp) {
     const progress = growth ? Math.min(1, (timestamp - growth.started) / 950) : 1;
     const pokes = {};
@@ -29867,7 +30721,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   }
   // Today's three goals pay through the garden like any reward, each with its own receipt for the day.
   function trackGoals(event) {
-    const today = localDate(), result = Goals.record(save.goals, today, event), list = Goals.forDay(today);
+    const today = localDate(), result = Goals.record(save.goals, today, event, goalContextFor(save)), list = result.state.ids.map(id => Goals.byId[id]);
     save.goals = result.state;
     let paid = 0;
     for (const slot of [...result.done, ...(result.bonus ? ['bonus'] : [])]) {
@@ -29881,7 +30735,10 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   const goalNews = goals => goals.bonus ? `All 3 goals done! +${BloomGarden.daily.goalBonus} bonus seeds.` : goals.finished.length > 1 ? `${goals.finished.length} goals done!` : `Goal done! ${goals.finished[0].text}.`;
   const starry = text => escape(text).replace(/★+/g, stars => `<span class="goal-stars">${stars}</span>`);
   function renderGoals() {
-    const today = localDate(), data = Goals.summary(save.goals, today), seeds = BloomGarden.daily.goalSeeds;
+    // Today's goals are kept in the save once shown, so something unlocked later today never swaps one out.
+    const today = localDate(), context = goalContextFor(save);
+    save.goals = Goals.normalize(save.goals, today, context);
+    const data = Goals.summary(save.goals, today, context), seeds = BloomGarden.daily.goalSeeds;
     $('goals-count').textContent = `${data.done}/3 done`;
     $('goals-list').innerHTML = data.goals.map(g => `<li><button class="goal${g.done ? ' done' : ''}" type="button" data-goal="${g.play}"${g.done ? ' aria-disabled="true"' : ''} aria-label="${escape(g.text)}. ${g.done ? 'Done.' : `${g.progress} of ${g.target}. Earns ${seeds} seeds.`}"><span class="goal-check" aria-hidden="true"></span><span class="goal-copy"><span class="goal-line"><span class="goal-text">${starry(g.text)}</span>${g.target > 1 && !g.done ? `<span class="goal-count">${g.progress}/${g.target}</span>` : ''}</span><span class="goal-bar" aria-hidden="true"><i style="width:${Math.round(g.progress / g.target * 100)}%"></i></span></span><span class="goal-reward" aria-hidden="true">${g.done ? 'Done!' : `<span class="purse-leaf"></span>+${seeds}`}</span></button></li>`).join('');
     $('goals-bonus').textContent = data.bonus ? 'All done! New goals tomorrow.' : `Finish all 3 for +${BloomGarden.daily.goalBonus} bonus seeds.`;
@@ -29894,6 +30751,71 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     $('today-goals').innerHTML = data.goals.map(g => `<li><button class="today-goal${g.done ? ' done' : ''}" type="button" data-goal="${g.play}" style="--p:${Math.round(g.progress / g.target * 100)}"${g.done ? ' aria-disabled="true"' : ''} aria-label="${escape(g.text)}. ${g.done ? 'Done.' : `${g.progress} of ${g.target}.`}"><span class="today-ring" aria-hidden="true"></span><span class="today-name" aria-hidden="true">${starry(g.short)}</span></button></li>`).join('');
     $('today-bonus').classList.toggle('done', data.bonus);
     $('today-bonus').innerHTML = `<span class="${data.bonus ? 'today-tick' : 'purse-leaf'}"></span>+${bonus}`;
+    renderWreath();
+  }
+  // ---------- Bloom wreath ----------
+  // Each local day with a finished run (a level, Rush, a garden, the daily garden, a Moon trial or a Koi pool) adds a
+  // flower; seven make a wreath and a new one starts. A missed day only pauses it, and nothing ever counts down.
+  // Flowers 1 to 6 bring a few seeds (garden.js), the seventh a powerup (powers.js), each paid once (goals.js keeps
+  // the last flower's date, so a clock set back adds nothing).
+  const WREATH_COLORS = ['#ff8fb0', '#ffc83a', '#b8a0dc', '#f38f8d', '#7fd1b9', '#eaaf58', '#ff6f96'];
+  // The wreath, drawn in code: a vine ring with a flower in each filled place and a small bud in each empty one.
+  // fresh is the flower just added (it pops in); complete spins the finished wreath once.
+  function wreathSVG(flowers, { fresh = 0, complete = false } = {}) {
+    const size = Goals.wreath.size, spots = Array.from({ length: size }, (_, i) => {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / size, x = 20 + Math.cos(a) * 13, y = 20 + Math.sin(a) * 13;
+      if (i >= flowers) return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3" fill="#fff8e6" stroke="#9cbf8a" stroke-width="1.2"/>`;
+      const petals = Array.from({ length: 5 }, (_, k) => { const b = k * Math.PI * 2 / 5 + a; return `<circle cx="${(x + Math.cos(b) * 2.6).toFixed(1)}" cy="${(y + Math.sin(b) * 2.6).toFixed(1)}" r="2.3"/>`; }).join('');
+      return `<g class="wreath-flower${i + 1 === fresh ? ' fresh' : ''}" style="--i:${i};transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px" fill="${WREATH_COLORS[i]}" stroke="#7a4a3a" stroke-width=".5">${petals}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="#fff3b0"/></g>`;
+    }).join('');
+    return `<svg class="wreath-art${complete ? ' complete' : ''}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="#5aa36f" stroke-width="2.6"/><circle cx="20" cy="20" r="13" fill="none" stroke="#8fd19a" stroke-width="1" stroke-dasharray="2 3"/>${spots}</svg>`;
+  }
+  const wreathSeeds = flower => BloomGarden.daily.wreathSeeds[flower - 1] || 0;
+  function renderWreath() {
+    const el = $('wreath'); if (!el) return;
+    const w = Goals.wreath.summary(save.wreath, localDate()), size = w.size;
+    const gift = w.next >= size ? 'a powerup' : `${wreathSeeds(w.next)} seeds`;
+    el.setAttribute('aria-label', `Bloom wreath: ${w.flowers} of ${size} days. ${w.complete ? 'Wreath finished today! ' : ''}${w.today ? "Today's flower is in." : `Finish any game today to add a flower and ${gift}.`}${w.wreaths ? ` ${w.wreaths} ${w.wreaths === 1 ? 'wreath' : 'wreaths'} made.` : ''}`);
+    el.innerHTML = `${wreathSVG(w.flowers)}<span class="wreath-copy" aria-hidden="true"><strong>Bloom wreath</strong><span class="wreath-count">${w.flowers}/${size}${w.wreaths ? ` · ${w.wreaths} made` : ''}</span></span>`
+      + `<span class="wreath-next${w.today ? ' done' : ''}" aria-hidden="true">${w.today ? '<span class="today-tick"></span>Today' : w.next >= size ? 'Gift next' : `<span class="purse-leaf"></span>+${wreathSeeds(w.next)}`}</span>`;
+  }
+  // Adds today's flower at the end of a finished run, if today has none yet, and pays its gift. Returns the news for
+  // the result card, or null.
+  function bloomDay() {
+    if (preview || isTutorial()) return null;
+    const today = localDate(), mark = Goals.wreath.mark(save.wreath, today);
+    if (!mark.added) return null;
+    save.wreath = mark.state;
+    const news = { day: mark.day, complete: mark.complete, seeds: 0, power: null, wreaths: mark.state.wreaths };
+    if (mark.complete) {
+      const power = Powers.ids[(mark.state.wreaths - 1) % Powers.ids.length];
+      const result = Powers.grant(save.powers, save.powerReceipts, { power, count: 1, transaction: `wreath-${mark.state.wreaths}` });
+      if (result.ok && !result.repeat) { save.powers = result.counts; save.powerReceipts = result.receipts; news.power = power; trayKey = ''; }
+    } else {
+      const grant = BloomGarden.grant(save.garden, { mode: 'wreath', completed: true, runId: `wreath-${today}`, day: today, flower: mark.day });
+      save.garden = grant.state; news.seeds = grant.awarded; if (grant.awarded) showSeeds();
+    }
+    renderWreath();
+    return news;
+  }
+  const wreathGift = news => news.complete ? news.power ? `+1 ${Powers.byId[news.power].name}` : 'Wreath done!' : `+${news.seeds} ${news.seeds === 1 ? 'seed' : 'seeds'}`;
+  // The result card's wreath line: the flowers so far with today's popping in, and its gift. A seventh flower spins the
+  // finished wreath. Showing it marks the gift as seen.
+  function showWreathNews() {
+    const el = $('result-wreath'), news = runWreath;
+    el.hidden = !news; if (!news) return;
+    const size = Goals.wreath.size;
+    el.classList.toggle('complete', news.complete);
+    el.innerHTML = `${wreathSVG(news.complete ? size : news.day, { fresh: news.day, complete: news.complete })}<span class="wreath-copy"><strong>${news.complete ? 'Wreath complete!' : `Bloom wreath · day ${news.day} of ${size}`}</strong><span>${news.complete ? `${news.wreaths} ${news.wreaths === 1 ? 'wreath' : 'wreaths'} made. A new one starts tomorrow.` : 'A flower for playing today.'}</span></span><span class="wreath-gift">${escape(wreathGift(news))}</span>`;
+    if (news.complete) BloomSound.play('ribbon', { tier: 'gold' });
+    if (save.wreath) { save.wreath.seen = save.wreath.last; persist(); }
+  }
+  // A flower whose gift was never shown (the app closed before the result card) is mentioned once when the app opens.
+  function wreathOnOpen() {
+    const w = save.wreath; if (!w || !w.last || w.seen === w.last) return;
+    const done = w.flowers === 0 && w.wreaths > 0, day = done ? Goals.wreath.size : w.flowers;
+    w.seen = w.last; persist();
+    toast(done ? `Bloom wreath complete! +1 ${Powers.byId[Powers.ids[(w.wreaths - 1) % Powers.ids.length]].name}.` : `Bloom wreath: day ${day} of ${Goals.wreath.size}. +${wreathSeeds(day)} seeds.`);
   }
   function renderCollection() {
     $('collection-grid').innerHTML = flowers.map(flower => {
@@ -30273,7 +31195,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     // The first wave never fires a 'wave' event, so its tip follows the level's title ribbon from here (stageFrame).
     game.stage = { introAt: game.time, glow: 0, tipAt: depth && game.waveHint ? game.time + 1 : null };
     warmUp();
-    game.floaters.push({ kind: 'title', intro: true, x: 210, y: 210, life: 1.2, maxLife: 1.2, text: depth ? `Level ${depth.id}` : 'Rush', label: depth ? depth.name : 'how long can you last?' });
+    game.floaters.push({ kind: 'title', intro: true, x: 210, y: 210, life: 1.2, maxLife: 1.2, text: depth ? `Level ${depth.id}` : 'Rush', label: depth ? depth.name : game.endless ? `today: ${game.endless.name}` : 'how long can you last?' });
     BloomSound.play('intro', { level: stageLevel(), boss: false });
     tumble(STAGE.introDelay);
   }
@@ -31651,6 +32573,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         game.floaters.push({ x: 210, y: 418, text: '+2', life: 1.05, maxLife: 1.05, kind: 'bonus' });
         $('game-hint').textContent = 'Split! Hit flowers to charge the next one.';
       } else if (event.type === 'cleared') {
+        // A wave cleared without a flower crossing the line counts for the "Win a wave without losing a life" goal.
+        if (!event.breaches) game.cleanWaves = (game.cleanWaves || 0) + 1;
         // Clearing a wave is the big beat of a run: a golden shower, a banner with the next tempo, a rising chord,
         // and the wave's blooms flying into the score (a finale's sweep takes the harvest's place).
         // A finale clear has had its own light and sweep; a plain one gets the golden shower.
@@ -31658,7 +32582,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         game.floaters = game.floaters.filter(item => !['wave', 'mood', 'combo', 'bonus', 'pop', 'trick'].includes(item.kind));
         // The next wave's number arrives on its own ribbon, so the clear only names what is special about it.
         const next = isDepth() ? Depths.wave(game.plan.id, event.wave + 1) : null, nextBoss = next && next.boss ? next.buds.find(bud => bud.boss) : null;
-        const label = next ? next.boss ? `${(nextBoss && nextBoss.name) || 'Big bloom'} next!` : '' : `next ×${event.next.toFixed(1)}`;
+        const visit = !isDepth() && game.endless ? game.endless.visit(event.wave + 1) : null;
+        const label = next ? next.boss ? `${(nextBoss && nextBoss.name) || 'Big bloom'} next!` : '' : visit ? visit.kind === 'guardian' ? `${Depths.bosses[visit.level - 1].name} visits next!` : `visitors from ${visit.levelName} next!` : `next ×${event.next.toFixed(1)}`;
         headline({ x: 210, y: event.finale ? 330 : 290, text: 'Wave clear!', label, life: event.finale ? 1.6 : 1, maxLife: event.finale ? 1.6 : 1, kind: 'wave' });
         haptic('surge');
         if (!event.finale && staged()) startHarvest();
@@ -31672,8 +32597,10 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           game.waveSpent = {}; keepRun();
         } else {
           meetBoard();
-          $('game-hint').textContent = `Wave ${game.wave}! Faster flowers, ×${game.tempo.toFixed(1)} points.`;
-          say(`Wave ${game.wave}. Tempo times ${game.tempo.toFixed(1)}. ${game.lives} lives left.`);
+          const visit = game.visit;
+          $('game-hint').textContent = visit ? visit.kind === 'guardian' ? `${visit.name} visits from ${visit.levelName}! ${event.hint || ''}`.trim() : `Visitors from ${visit.levelName}!` : `Wave ${game.wave}! Faster flowers, ×${game.tempo.toFixed(1)} points.`;
+          say(`Wave ${game.wave}. ${visit ? visit.kind === 'guardian' ? `${visit.name} visits from ${visit.levelName}! ` : `Visitors from ${visit.levelName}! ` : ''}Tempo times ${game.tempo.toFixed(1)}. ${game.lives} lives left.`);
+          if (staged()) rushMilestone();
         }
         // The new buds tumble in; a boss wave drops its big bloom with a name card, any other wave shows its number.
         if (staged()) {
@@ -31686,7 +32613,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           // tip (what is new on this wave) and stays long enough to read; Rush shows its tempo and fades quickly.
           else {
             const tip = isDepth() ? event.hint || '' : '';
-            game.floaters.push({ kind: 'title', size: 'small', x: 210, y: 32, life: tip ? 2.6 : .9, maxLife: tip ? 2.6 : .9, text: isDepth() ? `Wave ${game.wave} of ${game.finalWave}` : `Wave ${game.wave}`, label: isDepth() ? tip : `×${game.tempo.toFixed(1)}` });
+            game.floaters.push({ kind: 'title', size: 'small', x: 210, y: 32, life: tip ? 2.6 : .9, maxLife: tip ? 2.6 : .9, text: isDepth() ? `Wave ${game.wave} of ${game.finalWave}` : `Wave ${game.wave}`, label: isDepth() ? tip : game.visit ? `visitors from ${game.visit.levelName}` : `×${game.tempo.toFixed(1)}` });
           }
         }
       } else if (event.type === 'foe') {
@@ -31847,6 +32774,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       } else if (event.type === 'won' || event.type === 'lost') {
         if (!isRush() && game.bloomedCount > trailTotal) { shotTrail.push(game.bloomedCount - trailTotal); trailTotal = game.bloomedCount; }
         if (event.type === 'won') {
+          // The last wave of a level, won without losing a life, is a clean wave too.
+          if (isDepth() && !game.waveBreaches) game.cleanWaves = (game.cleanWaves || 0) + 1;
           // Flowers that faded during play come back for the result: the sweep brings each back as its light arrives
           // (bud.backAt); with no light (Animations off, or no final bloom) they all come back now.
           if (isRush()) for (const bud of game.buds) if (bud.bloomed && !bud.gift && typeof bud.backAt !== 'number') bud.backAt = game.time;
@@ -31854,13 +32783,15 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           if (!event.finale) { burst({ x: 110, y: 210, type: 'coral' }, 70); burst({ x: 310, y: 210, type: 'gold' }, 70); burst({ x: 210, y: 150, type: 'lilac' }, 60); jolt(.45, .14, .6); }
           $('game-hint').textContent = isTaste() ? 'Nice run!' : isHall() ? 'Rematch won!' : isDepth() ? 'Level clear!' : 'Cleared!';
         }
-        resultAt = event.finale && save.settings.motion && feel ? Infinity : game.time + (save.settings.motion ? 1.45 : .4); resultShown = false;
+        // A lost run's card comes sooner (0.8 s), so trying again is one quick tap away; a win keeps its moment.
+        resultAt = event.finale && save.settings.motion && feel ? Infinity : game.time + (save.settings.motion ? event.type === 'lost' && isRush() ? .8 : 1.45 : .4); resultShown = false;
         if (isHall()) {
           // A Guardian Hall rematch records its ribbon and best time, and nothing else: no seeds, goals, stars or best.
           const id = game.plan.id, won = event.type === 'won', before = hallSave()[id] || null;
           const seconds = Depths.hall.tenths(game.hallTime ?? hallSeconds());
           const recorded = Depths.hall.record(hallSave(), id, { won, livesLost: 3 - game.lives, seconds });
-          if (won) { save.hall = recorded.hall; persist(); }
+          // A ribbon counts for today's "Earn a Hall ribbon" goal, the one goal a rematch can move.
+          if (won) { save.hall = recorded.hall; if (recorded.ribbon) runGoals = trackGoals({ type: 'hall', ribbon: recorded.ribbon }); persist(); }
           hallNews = { won, seconds, ribbon: recorded.ribbon, newRibbon: recorded.newRibbon, newBest: recorded.newBest, before };
           hudKey = '';
           const name = Depths.bosses[id - 1].name;
@@ -31872,14 +32803,18 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           // A taste records no progress and earns no stars; its blooms pay seeds like any finished level run.
           const id = game.plan.id, won = event.type === 'won';
           awardSeeds({ mode: 'depths', levelId: id, stars: 0, blooms: game.bloomedCount, wave: game.wave });
-          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo }); runAward += runGoals.paid;
+          runGoals = trackGoals({ type: 'rush', level: true, won: false, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runWreath = bloomDay();
           persist(); hudKey = '';
           $('game-hint').textContent = won ? `That was the first ${TASTE.waves} waves!` : 'Out of lives. Try a new angle.';
           say(won ? `You played the first ${TASTE.waves} waves of level ${id}. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
           continue;
         }
         if (isDepth()) {
-          const id = game.plan.id, won = event.type === 'won', previousStars = save.depths[id]?.stars || 0, previousBest = save.depths[id]?.best || 0;
+          const id = game.plan.id, won = event.type === 'won', previousStars = save.depths[id]?.stars || 0, previousBest = save.depths[id]?.best || 0, previousWave = save.depths[id]?.wave || 0;
+          // The lost card's track: how far the run got, the furthest before it, and the guardian's health if it was reached.
+          const guardian = game.bossReached && game.bossState?.boss;
+          lossNews = won ? null : Depths.lossTrack({ wave: game.wave, bestWave: previousWave, bossHp: guardian ? guardian.hp : 0, bossMax: guardian ? guardian.maxHp : 0 });
           if (!won && game.bossReached && !game.bossLossRecorded) {
             save.bossLosses[id] = Math.min(Number.MAX_SAFE_INTEGER, (save.bossLosses[id] || 0) + 1);
             game.bossLossRecorded = true;
@@ -31894,7 +32829,19 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           if (depthNews.opened) { freshDepth = depthNews.opened; freshShown = false; }
           else if (recorded.firstClear && id + 1 === TASTE.level && tasteOpen()) { freshDepth = TASTE.level; freshShown = false; }
           awardSeeds({ mode: 'depths', levelId: id, stars: won ? game.stars : 0, previousStars, blooms: game.bloomedCount, wave: game.wave - (game.startWave || 1) + 1 });
-          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo }); runAward += runGoals.paid;
+          // Badges: a new one is kept for good and pays its seeds once, ever (the garden keeps its own receipt).
+          const badges = Depths.badges.record(badgeSave(), id, { won, startWave: game.startWave || 1, bossBreaches: game.waveBreaches || 0, chain: game.bestCombo || 0 });
+          if (badges.fresh.length) {
+            save.badges = badges.badges;
+            for (const badge of badges.fresh) {
+              const grant = BloomGarden.grant(save.garden, { mode: 'badge', levelId: id, badge, completed: true, runId: `badge-${id}-${badge}` });
+              save.garden = grant.state; runAward += grant.awarded;
+            }
+            showSeeds();
+          }
+          badgeNews = badges.fresh;
+          runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runWreath = bloomDay();
           dropRun(false); persist(); hudKey = '';
           $('game-hint').textContent = won ? 'Level clear!' : 'Out of lives. Try a new angle.';
           say(won ? `Level ${id} clear. ${game.stars} stars. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
@@ -31909,7 +32856,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           save.rush.bestWave = Math.max(save.rush.bestWave, game.wave);
           save.rush.blooms += game.bloomedCount; save.rush.runs++;
           awardSeeds({ mode: 'rush', blooms: game.bloomedCount, wave: game.wave });
-          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo }); runAward += runGoals.paid;
+          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runWreath = bloomDay();
           persist(); hudKey = '';
           $('game-hint').textContent = 'Run over. Your best is saved.';
           say(`Run complete. Wave ${game.wave}, ${game.bloomedCount} blooms, ${game.score} points.`);
@@ -31932,6 +32880,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           // Clearing the last Moon trial earns the Moonlit seed style, once, and the result says so.
           if (isMoon() && !moonWasCleared && Keepsakes.moonCleared(save.moon, BloomMoon.levels)) newKeepsake = Keepsakes.byId.moonlit;
           if (event.type === 'won') { runGoals = trackGoals({ type: 'clear', mode: isDaily() ? 'daily' : isChapter() ? game.level.worldId : 'campaign', stars: game.stars }); runAward += runGoals.paid; }
+          runWreath = bloomDay();
           persist();
         }
         $('game-hint').textContent = event.type === 'won' ? 'Cleared!' : 'Try a new angle.';
@@ -31945,7 +32894,10 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   // A level run lost at wave 6 or later can start again from wave 6, free and as often as the player likes.
   // Stars from those runs stop at two, and the card says so.
   const checkpointOffered = won => isDepth() && !isTaste() && !isHall() && !won && game.wave >= Depths.checkpoint;
-  const bossRetryOffered = won => isDepth() && !isTaste() && !isHall() && !won && game.plan.id >= 5 && (save.bossLosses[game.plan.id] || 0) >= 2;
+  // Once the guardian of a level has beaten the player (save.bossLosses), any later loss on that level offers "Try the
+  // boss" in place of the wave-6 checkpoint: the guardian's wave alone with three fresh lives, free, for one star at most.
+  const BOSS_RETRY_AFTER = 1;
+  const bossRetryOffered = won => isDepth() && !isTaste() && !isHall() && !won && (save.bossLosses[game.plan.id] || 0) >= BOSS_RETRY_AFTER;
   const fromCheckpoint = () => isDepth() && (game.startWave || 1) > 1;
   if ($('checkpoint-btn')) $('checkpoint-btn').addEventListener('click', () => { if (isDepth() && !isTaste()) startDepth(game.plan.id, false, bossRetryOffered(false) ? 10 : Depths.checkpoint); });
   // A chain of one is not worth a mention.
@@ -32060,12 +33012,14 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     $('garden-reward').hidden = preview || runAward <= 0;
     $('reward-seeds').textContent = `+${runAward} ${runAward === 1 ? 'seed' : 'seeds'}`;
     $('reward-goal').textContent = nextGoal();
-    const toStyles = Boolean(styleGoal(BloomGarden.summary(save.garden)));
+    const toStyles = Boolean(savingFor(BloomGarden.summary(save.garden))?.style);
     $('grow-garden-btn').dataset.to = toStyles ? 'collection' : 'garden';
     $('grow-garden-btn').innerHTML = `${toStyles ? 'Collection' : 'Garden'} <span aria-hidden="true">›</span>`;
     const news = !preview && runGoals && (runGoals.finished.length || runGoals.bonus);
     $('result-goals').hidden = !news;
+    $('result-track').hidden = true; $('result-badges').hidden = true; $('result-badges').innerHTML = '';
     if (news) $('result-goals').innerHTML = `<span class="goal-check" aria-hidden="true"></span><span>${starry(goalNews(runGoals))}</span>${runGoals.done < 3 ? `<span class="goal-today">${runGoals.done}/3 today</span>` : ''}`;
+    showWreathNews();
     $('result-stars').hidden = isRush() && !(isDepth() && won);
     $('result-dialog').classList.toggle('lost', isDepth() ? !won : isRush() ? !rushRecordBroken : !won);
     $('result-garden-btn').textContent = isRush() ? 'All levels' : isChapter() ? isKoi() ? 'All pools' : 'All trials' : 'Back to the meadow';
@@ -32081,11 +33035,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       $('result-message').textContent = won && restarted
         ? `Cleared from wave ${game.startWave}!${depthNews?.opened ? ` Level ${id + 1} is open.` : ''} Start at wave 1 for three stars.`
         : won
-        ? depthNews?.opened ? `Level ${id + 1}, ${next.name}, is open!` : !next ? `${game.bloomedCount} blooms. You reached the Starseed Core!` : taste ? `Try the first ${TASTE.waves} waves of level ${next.id}, ${next.name}, free!` : !nextPaid ? `${next.name} and the levels below it come with a one-time unlock.` : game.stars < 3 ? `${game.bloomedCount} blooms. Keep all 3 lives for ★★★.` : `${game.bloomedCount} blooms${chainNote()}`
-        : bossRetry ? `${game.bloomedCount} blooms. Try the boss with three fresh lives, free. A boss-only run can earn one star.`
+        ? depthNews?.opened ? `Level ${id + 1}, ${next.name}, is open!` : !next ? `${game.bloomedCount} blooms. Now go for badges, and gold ribbons in the Guardian Hall!` : taste ? `Try the first ${TASTE.waves} waves of level ${next.id}, ${next.name}, free!` : !nextPaid ? `${next.name} and the levels below it come with a one-time unlock.` : game.stars < 3 ? `${game.bloomedCount} blooms. Keep all 3 lives for ★★★.` : `${game.bloomedCount} blooms${chainNote()}`
+        : bossRetry ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} Try the boss with three fresh lives, free. A boss-only run can earn one star.`
         : checkpoint ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} A run from wave ${Depths.checkpoint} can earn up to two stars.`
         : `${game.bloomedCount} blooms. ${game.wave >= game.finalWave - 2 ? 'So close!' : 'Try a new angle.'}`;
       $('result-stars').innerHTML = resultStars(game.stars); $('result-stars').setAttribute('aria-label', `${game.stars} of 3 stars`);
+      if (!won && lossNews) { $('result-track').hidden = false; $('result-track').innerHTML = lossTrackHTML(lossNews); $('result-track').setAttribute('aria-label', lossTrackLabel(lossNews)); }
+      renderResultBadges(badgeNews);
       $('result-score').textContent = fmt(game.score);
       // On a replay the score is measured against the level's best: 'New best!' when it beats it, else the best to beat.
       if (depthNews?.best) { scoreLabel.textContent = 'New best!'; scoreLabel.classList.add('best'); }
@@ -32138,7 +33094,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     $('result-dialog').classList.add('hall-result');
     $('result-eyebrow').textContent = won ? 'Guardian bloomed!' : 'Out of lives';
     $('result-title').textContent = won ? boss.name : 'Not this time';
-    $('result-stars').hidden = true; $('garden-reward').hidden = true; $('result-goals').hidden = true; $('share-btn').hidden = true;
+    $('result-stars').hidden = true; $('garden-reward').hidden = true; $('share-btn').hidden = true;
+    // A rematch moves only the "Earn a Hall ribbon" goal; when it finishes, the card says so like any other.
+    $('result-goals').hidden = !(runGoals && (runGoals.finished.length || runGoals.bonus));
     $('result-message').textContent = won
       // The goal on offer is the next ribbon up from the one now held, not from this win's.
       ? news.ribbon === 'gold' ? `No lives lost, in ${clock(par, false)} or less. Wonderful!` : held === 'gold' ? 'You hold the gold ribbon. Race your best time!'
@@ -32639,16 +33597,39 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     const map = meadowCanvas.getBoundingClientRect();
     if (map.top < 0 || map.bottom > window.innerHeight) meadowCanvas.scrollIntoView({ behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' });
   });
+  $('hedge-grid').addEventListener('click', event => {
+    const card = event.target.closest('[data-hedge]'); if (!card) return;
+    const id = card.dataset.hedge, item = BloomGarden.hedges.find(h => h.id === id); if (!item) return;
+    BloomSound.wake();
+    const trimmed = BloomGarden.trim(save.garden, id);
+    if (!trimmed.success) {
+      BloomSound.play('tap');
+      if (trimmed.reason === 'locked') toast('Finish your meadow to open the Hedge Garden.');
+      else if (trimmed.reason === 'insufficient-seeds') { const need = trimmed.cost - save.garden.seeds; toast(`${need} more ${need === 1 ? 'seed' : 'seeds'} for the ${lower(item.name)}.`); }
+      return;
+    }
+    save.garden = trimmed.state;
+    const goals = trackGoals({ type: 'meadow' }); persist(); renderMeadow();
+    hedgeGrowth = { id, started: performance.now() };
+    const spot = BloomMeadow.hedgeSpots.find(h => h.id === id);
+    BloomSound.play('hedge', { x: spot ? spot.x : 210 }); haptic('surge');
+    const left = save.garden.seeds, all = BloomGarden.normalize(save.garden).hedges.length === BloomGarden.hedges.length;
+    toast(`${item.name} trimmed!${all ? ' The Hedge Garden is complete!' : ''}${goals.paid ? ` Goal done, +${goals.paid} seeds.` : ''}`, false);
+    say(`${item.name} trimmed.${all ? ' The Hedge Garden is complete!' : ''} ${goals.paid ? `Goal done, +${goals.paid} seeds. ` : ''}${left} seeds left.`);
+    const map = hedgeCanvas.getBoundingClientRect();
+    if (map.top < 0 || map.bottom > window.innerHeight) hedgeCanvas.scrollIntoView({ behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' });
+  });
   // A goal goes where it is played, from the goal list in the meadow and from the Today strip on the Levels map.
   function goGoal(event) {
     const button = event.target.closest('[data-goal]'); if (!button || button.getAttribute('aria-disabled') === 'true') return;
     BloomSound.wake(); BloomSound.play('tap');
     const play = button.dataset.goal, scroll = { behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' };
-    if (play === 'rush' && route === 'levels') {
+    if (play === 'hall') openHall();
+    else if ((play === 'rush' || play === 'levels') && route === 'levels') {
       // Already on the map: bring up the level to play next, or Meadow Rush once every level is cleared.
-      const next = $('depth-map').querySelector?.('.depth-card.next') || $('levels-rush-btn');
+      const next = $('depth-map').querySelector?.('.depth-card.next') || (play === 'levels' ? $('depth-map').querySelector?.('.depth-card') : null) || $('levels-rush-btn');
       next.scrollIntoView(scroll); next.focus?.({ preventScroll: true });
-    } else if (play === 'rush') openLevels();
+    } else if (play === 'rush' || play === 'levels') openLevels();
     else if (play === 'daily') startLevel(BloomLevels.dailyLevel(localDate()));
     else if (play === 'puzzles') openWorld('meadow');
     else if (play === 'moon' || play === 'koi') openWorld(play);
@@ -32706,7 +33687,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       const session = returnSession; returnSession = null;
       game = session.game; theme = session.theme; preview = false; angle = session.angle;
       displayScore = session.displayScore; resultAt = session.resultAt; resultShown = session.resultShown; newFlower = session.newFlower; newKeepsake = session.newKeepsake; rushRecordBroken = session.rushRecordBroken;
-      runId = session.runId; runAward = session.runAward; runBouquet = session.runBouquet; runGoals = session.runGoals;
+      runId = session.runId; runAward = session.runAward; runBouquet = session.runBouquet; runGoals = session.runGoals; runWreath = session.runWreath;
       aiming = false; guiding = false; pointer = null; remembered = null; pressPoint = null; game.aim = []; accumulator = 0; lastFrame = 0; hudKey = '';
       document.body.dataset.theme = theme; document.body.dataset.mode = isRush() ? 'rush' : 'campaign';
       document.body.dataset.world = isChapter() ? game.level.worldId : 'meadow';
@@ -32719,7 +33700,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   $('world-preview-btn').addEventListener('click', () => {
     if (!currentWorld) return;
     if (chapters[currentWorld.id]) { const level = chapters[currentWorld.id].levels.find(item => item.id === $('world-preview-btn').dataset.trial); if (level) startLevel(level); return; }
-    if (!preview) returnSession = { game, theme, angle, displayScore, resultAt, resultShown, newFlower, newKeepsake, rushRecordBroken, runId, runAward, runBouquet, runGoals, label: $('level-label').textContent, name: $('level-name').textContent, hint: $('game-hint').textContent, aria: canvas.getAttribute('aria-label') };
+    if (!preview) returnSession = { game, theme, angle, displayScore, resultAt, resultShown, newFlower, newKeepsake, rushRecordBroken, runId, runAward, runBouquet, runGoals, runWreath, label: $('level-label').textContent, name: $('level-name').textContent, hint: $('game-hint').textContent, aria: canvas.getAttribute('aria-label') };
     startLevel(levels[0], { preview: true, theme: currentWorld.theme || currentWorld.id });
   });
   function updateSettings() {
@@ -32998,6 +33979,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     if (meadowCanvas.width !== width) meadowCanvas.width = width;
     if (meadowCanvas.height !== Math.round(330 * dpr)) meadowCanvas.height = Math.round(330 * dpr);
     meadowCtx.setTransform(dpr, 0, 0, dpr, 0, 0); meadowDirty = true;
+    if (hedgeCanvas.width !== width) hedgeCanvas.width = width;
+    if (hedgeCanvas.height !== Math.round(260 * dpr)) hedgeCanvas.height = Math.round(260 * dpr);
+    hedgeCtx.setTransform(dpr, 0, 0, dpr, 0, 0); hedgeDirty = true;
   }
   // The harvest orbs fly to the score readout: its middle, mapped into board space (above the board, so y < 0).
   function aimHarvest() {
@@ -33040,6 +34024,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     musicFrame(timestamp);
     if (!document.hidden && route === 'collection') drawShowcase(timestamp);
     if (!document.hidden && route === 'garden' && (meadowDirty || save.settings.motion && timestamp - meadowFrame >= 1000 / 30)) drawMeadow(timestamp);
+    if (!document.hidden && route === 'garden' && (hedgeDirty || hedgeGrowth || save.settings.motion && timestamp - hedgeFrame >= 1000 / 15 && hedgeOnScreen())) drawHedge(timestamp);
     if (document.hidden || route !== 'game') {
       if (frameMeter) frameMeter.sample(timestamp, 0, false);
       put($('frame-rate-meter'), 'hidden', true); lastFrame = timestamp; return;
@@ -33124,6 +34109,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   startLevel(initial, { behind: true }); setRoute('levels'); resize(); requestAnimationFrame(frame);
   // A brand-new player starts with the tutorial; it leads into level 1.
   if (!save.tutorial) startTutorial();
+  else wreathOnOpen();
   // A read-only snapshot aids local QA without adding a way to grant progress.
   Object.defineProperty(window, 'bloomshotState', { get: () => ({ ...game.snapshot(), route, theme, preview, reviewAll, reviewBosses, hallRun: isHall(), hallTime: isHall() ? hallSeconds() : null, hall: save.hall || null, earnedFlowers: flowers.filter(earned).map(f => f.id), storageAvailable }), configurable: false });
   // Local frame diagnostics contain timings only, and never send or save a performance report.
