@@ -1724,6 +1724,19 @@ test('Super Bloom turns up the scene\'s colour while it lasts', () => {
   game.superBloom = 3; app.frame(); assert.equal(body.dataset.fever, 'on', 'on during Super Bloom');
   game.superBloom = 0; app.frame(); assert.equal(body.dataset.fever, '', 'and off after');
 });
+test('The heat meter under the score fills and warms with the chain', () => {
+  const app = boot(moving()); app.click('depth-map', { depth: '1' });
+  const game = depthGame(app); settleLevel(app); game.started = true; app.frame();
+  const meter = app.$('heat-meter');
+  game.combo = 1; game.lastHitAt = game.time; app.frame(); assert.equal(meter.hidden, true, 'hidden for a single bloom');
+  game.combo = 2; game.lastHitAt = game.time; app.frame(); assert.equal(meter.hidden, false, 'shown from 2 in a row');
+  const low = Number(meter.getAttribute('aria-valuenow'));
+  game.combo = 30; game.lastHitAt = game.time; app.frame();
+  assert(Number(meter.getAttribute('aria-valuenow')) > low, 'fills');
+  assert(meter.classList.contains('blazing'), 'and blazes past 25');
+  assert.equal(meter.getAttribute('aria-valuetext'), '30 in a row');
+  game.combo = 0; app.frame(); assert.equal(meter.hidden, true, 'gone when the chain breaks');
+});
 test('Chain milestones past 50 open wider rings around the flower each time', () => {
   const app = boot(moving()); app.click('depth-map', { depth: '1' });
   const game = depthGame(app); settleLevel(app); game.started = true; game.status = 'flying'; app.frame();

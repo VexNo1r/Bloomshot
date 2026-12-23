@@ -125,6 +125,15 @@ body[data-graphics="performance"] #scene-canvas,body[data-graphics="performance"
   box-shadow:0 0 10px 2px rgba(255,214,112,.55);will-change:transform}
 @keyframes score-bump{0%{transform:scale(1)}35%{transform:scale(1.2) rotate(-2deg)}100%{transform:scale(1)}}
 .best-caption{margin-top:2px;font:500 12px/1.2 var(--display);color:var(--ink-soft)}
+/* The chain's heat (Rush and the levels): a slim pill hung under the score, filling and warming from sky blue through
+   gold, coral and rose to violet as the chain grows to 40. It sits over the scene above the board, never on it. */
+.score-display{position:relative}
+.heat-meter{position:absolute;top:calc(100% + 5px);left:6px;right:6px;height:9px;border-radius:999px;background:#fffaf0e6;box-shadow:inset 0 0 0 1.5px var(--edge),0 2px 0 var(--edge-dark);overflow:hidden;pointer-events:none}
+.heat-meter[hidden]{display:none}
+.heat-fill{position:absolute;left:2px;top:2px;bottom:2px;width:calc((100% - 4px) * var(--heat-fill,0));min-width:5px;border-radius:999px;background:var(--heat,#45adff);box-shadow:inset 0 -1.5px 0 #0000002e,inset 0 1.5px 0 #ffffff80;transition:width .18s ease-out,background-color .3s}
+.heat-meter.blazing .heat-fill{animation:heat-glow .5s ease-in-out infinite alternate}
+@keyframes heat-glow{from{filter:brightness(1)}to{filter:brightness(1.25) saturate(1.2)}}
+@media (prefers-reduced-motion:reduce){.heat-fill{transition:none;animation:none}}
 .garden-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:2px dashed var(--edge)}
 .status-item{display:flex;align-items:center;gap:6px;white-space:nowrap;font:600 14px/1 var(--display)}
 .status-item svg{width:18px;height:18px;color:var(--pink)}

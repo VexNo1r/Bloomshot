@@ -612,6 +612,12 @@
     if (!seen) { seen = new Map(); styleCache.set(el, seen); }
     if (seen.get(name) !== value) { seen.set(name, value); el.style.setProperty(name, value); }
   }
+  // The heat meter's colour: cool sky blue at 2 in a row warming to gold by 8, then the hot trail's ramp to violet at 40.
+  function heatTint(combo) {
+    if (combo >= 8 && typeof BloomArt.heatColor === 'function') return BloomArt.heatColor(BloomArt.heatOf(combo));
+    const t = Math.max(0, Math.min(1, (combo - 2) / 6)), a = [69, 173, 255], b = [255, 201, 58];
+    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
+  }
   function putClass(el, name, on) { if (el.classList.contains(name) !== Boolean(on)) el.classList.toggle(name, Boolean(on)); }
   function updateHud() {
     const rush = isRush();
@@ -644,6 +650,7 @@
     putData(document.body, 'fever', rush && game.superBloom > 0 && !game.over && (game.quality || 0) < 2 ? 'on' : '');
     // A new wave's number rides the top edge where the Super Bloom banner sits; the banner steps aside while it shows.
     putData(document.body, 'ribbon', rush && game.floaters.some(item => item.kind === 'title' && item.size === 'small' && item.life > 0) ? 'on' : '');
+    if (!rush && $('heat-meter')) put($('heat-meter'), 'hidden', true);
     if (!isChapter() && $('combo-meter').getAttribute('aria-valuetext') !== null) $('combo-meter').removeAttribute('aria-valuetext');
     if (isKoi()) {
       const rides = game.currentRides || 0, words = `${rides} ${rides === 1 ? 'current' : 'currents'} ridden`;
@@ -684,6 +691,16 @@
       // Charged but not usable this instant (no seed flying, or too many: "Split soon"): the gold dims, so it never looks ready.
       putClass(split, 'waiting', !game.over && !game.splitReady && game.splitCharge >= 1);
       putData(canvas, 'sun', (game.sun || 0).toFixed(2)); putData(canvas, 'mult', game.mult || 1); putData(canvas, 'superBloom', (game.superBloom || 0).toFixed(1));
+      // The chain's heat under the score: shown from 2 in a row, full and blazing at 40; sky blue to gold by 8, then the
+      // hot trail's colours (art.js heatColor). Hidden in the tutorial and once the run is over.
+      const heat = $('heat-meter'), combo = game.combo || 0, showHeat = combo >= 2 && !game.over && !isTutorial() && !preview;
+      put(heat, 'hidden', !showHeat);
+      if (showHeat) {
+        putVar(heat, '--heat-fill', Math.sqrt(Math.min(1, combo / 40)).toFixed(3)); // fills fast early, so every step shows
+        putVar(heat, '--heat', heatTint(combo));
+        putClass(heat, 'blazing', combo >= 25);
+        putAttr(heat, 'aria-valuenow', Math.min(40, combo)); putAttr(heat, 'aria-valuetext', `${combo} in a row`);
+      }
       put(banner, 'hidden', game.feverTime <= 0);
       put(banner, 'textContent', 'Super Bloom!');
       putAttr(banner, 'aria-label', 'Super Bloom, double points');
