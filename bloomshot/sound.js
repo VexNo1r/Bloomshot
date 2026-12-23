@@ -7,7 +7,7 @@
   // (7.2 dB for the settings below, per the Web Audio compressor algorithm) taken back out so that
   // quiet cues sound the same with or without a compressor.
   const OUTPUT = 1.9, MAKEUP = Math.pow(10, -7.2 / 20);
-  const WET = 0.25, ROOM = 1.5;
+  const WET = 0.25, ROOM = 1.5, MASTER_CUTOFF = 10000, CUE_CUTOFF = 4200;
   // Everything sits in C major. hz(n) is n semitones above middle C; step(n) is n scale steps (0 = C4, 7 = C5, -3 = F3).
   const hz = n => 261.6255653 * Math.pow(2, n / 12);
   const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -160,7 +160,8 @@
     const highpass = context.createBiquadFilter();
     highpass.type = 'highpass'; highpass.frequency.value = 70; highpass.Q.value = 0.55;
     const lowpass = context.createBiquadFilter();
-    lowpass.type = 'lowpass'; lowpass.frequency.value = 4200; lowpass.Q.value = 0.5;
+    // The master lowpass sits at 10 kHz so the music's shimmer comes through; the cues keep their own 4.2 kHz lowpass.
+    lowpass.type = 'lowpass'; lowpass.frequency.value = MASTER_CUTOFF; lowpass.Q.value = 0.5;
     const compressor = glue(), trim = context.createGain();
     trim.gain.value = compressor ? OUTPUT * MAKEUP : OUTPUT;
     const ceiling = context.createWaveShaper(), curve = new Float32Array(2049);
@@ -174,7 +175,9 @@
     if (compressor) { lowpass.connect(compressor); compressor.connect(trim); } else lowpass.connect(trim);
     trim.connect(ceiling); ceiling.connect(context.destination);
     // Two buses meet at the master: the cues here, and the music (built when it first plays).
-    cueBus = context.createGain(); cueBus.gain.value = 1; cueBus.connect(master);
+    cueBus = context.createGain(); cueBus.gain.value = 1;
+    const cueTone = context.createBiquadFilter(); cueTone.type = 'lowpass'; cueTone.frequency.value = CUE_CUTOFF; cueTone.Q.value = 0.5;
+    cueBus.connect(cueTone); cueTone.connect(master);
     crunchNoise = null; transients = 0; roll = null;
     resetMusic();
     // The room is built just after the first gesture's own sound, so that sound never waits on it.
@@ -1265,7 +1268,7 @@
   // together however late each one arrives. The live mix only moves gains (on the next beat) and two filters.
   // Without OfflineAudioContext the music is silently off.
   const MUSIC_BUS = 0.2, MUSIC_CACHE = 12 * 1024 * 1024, MUSIC_TAIL = 2, CYCLE = 32, HARMONY = 16;
-  const DUCK = Math.pow(10, -4 / 20), MENU_LEVEL = Math.pow(10, -6 / 20), PAUSE_LEVEL = 0.4, PAUSE_CUTOFF = 900, OPEN_CUTOFF = 4200;
+  const DUCK = Math.pow(10, -4 / 20), MENU_LEVEL = Math.pow(10, -6 / 20), PAUSE_LEVEL = 0.4, PAUSE_CUTOFF = 900, OPEN_CUTOFF = 9000, MUFFLE_FROM = 4200;
   const LAYERS = ['bed', 'pulse', 'kit', 'lead', 'fever', 'danger'];
   // Each layer's loop: its length in beats and how it is rendered. The kit is shared by A and B (the boss has its
   // own), and the fever groove and the danger drums are shared by every section in the same key.
@@ -1601,7 +1604,7 @@
     const warmth = { bed: 1500, pulse: low ? 1100 : 0, danger: 1000 }[layer];
     if (warmth) { const filter = ox.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = warmth; filter.Q.value = 0.5; out.connect(filter); filter.connect(ox.destination); }
     else out.connect(ox.destination);
-    const waves = periodicWaves(ox), lanes = {}, jobs = [], sides = new Map();
+    const waves = periodicWaves(ox), lanes = {}, jobs = [], sides = new Map(), top = Math.min(SHIMMER, (ox.sampleRate || 24000) * 0.42);
     // In a stereo loop, notes with a place share one panner per place.
     const side = pan => {
       if (!pan || channels < 2 || typeof ox.createStereoPanner !== 'function') return out;
@@ -1611,9 +1614,9 @@
     for (const n of score(name, section, layer)) {
       const t = n.t * beat, d = n.d * beat, v = n.v * VOICE_LEVEL[n.i], f = hz(n.p);
       if (n.i === 'tap' || n.i === 'swish' || n.i === 'clap') { (lanes[n.i] = lanes[n.i] || []).push({ t, v }); continue; }
-      jobs.push(() => INSTRUMENTS[n.i](ox, side(n.pan), waves, t, f, d, v));
+      jobs.push(() => { CEILING = top; INSTRUMENTS[n.i](ox, side(n.pan), waves, t, f, d, v); });
     }
-    for (const kind of Object.keys(lanes)) jobs.push(() => brushes(ox, out, kind, lanes[kind], STEMS[layer].beats * beat + MUSIC_TAIL));
+    for (const kind of Object.keys(lanes)) jobs.push(() => { CEILING = top; brushes(ox, out, kind, lanes[kind], STEMS[layer].beats * beat + MUSIC_TAIL); });
     return jobs;
   }
   // Graph building runs in slices of about two milliseconds, each in its own task, so a level start never drops
@@ -1649,8 +1652,10 @@
     const gain = ox.createGain(); gain.gain.setValueAtTime(level, t); gain.gain.exponentialRampToValueAtTime(level * 0.001, t + decay); gain.connect(into);
     tone(ox, gain, t, Math.min(end, t + decay + 0.02), f, options);
   }
-  // The highest partial a loop may hold.
-  const CEILING = 3600;
+  // The highest partial a loop may hold: up to 7 kHz of soft shimmer (bell and FM overtones, the pluck's first
+  // brightness, brush air), always well under the loop's own Nyquist limit; set for each loop as its notes are laid out.
+  const SHIMMER = 7000;
+  let CEILING = 3600;
   // A struck envelope: up in `attack`, down to `body` of the peak by `knee`, then a long fall to silence by `ring`.
   function strike(ox, out, t, v, attack, knee, body, ring) {
     const e = envelope(ox, out, t), g = e.gain;
@@ -1716,6 +1721,7 @@
       g.linearRampToValueAtTime(v, t + 0.004); g.exponentialRampToValueAtTime(v * 0.001, t + 0.34); g.linearRampToValueAtTime(0, end);
       tone(ox, e, t, end, f);
       overtone(ox, e, t, end, f * 1.0045, 0.4, 0.34);
+      if (f * 4.2 < CEILING) overtone(ox, e, t, end, f * 4.2, 0.05, 0.06);
     },
     // A plucked saw string: bright for a moment, then its lowpass closes down onto the round note.
     pluck(ox, out, waves, t, f, d, v) {
@@ -1786,7 +1792,7 @@
     const source = ox.createBufferSource(), low = ox.createBiquadFilter(), high = ox.createBiquadFilter(), gain = ox.createGain();
     source.buffer = musicNoise; source.loop = true;
     high.type = 'highpass'; high.frequency.value = { tap: 2600, swish: 1300, clap: 900 }[kind]; high.Q.value = 0.6;
-    low.type = 'lowpass'; low.frequency.value = kind === 'clap' ? 2600 : CEILING; low.Q.value = 0.5;
+    low.type = 'lowpass'; low.frequency.value = Math.min(CEILING, { tap: 8000, swish: 6000, clap: 3200 }[kind]); low.Q.value = 0.5;
     source.connect(high); high.connect(low); low.connect(gain); gain.connect(out);
     const g = gain.gain, attack = kind === 'tap' ? 0.003 : kind === 'clap' ? 0.002 : 0.025, decay = { tap: 0.07, swish: 0.2, clap: 0.12 }[kind];
     g.setValueAtTime(0, 0);
@@ -2158,8 +2164,10 @@
     const source = context.createBufferSource(), gain = context.createGain(), now = context.currentTime;
     source.buffer = buffer; source.loop = true; source.ambience = true;
     gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(AMBIENCE_LEVEL, now + 1.2);
-    source.connect(gain); gain.connect(mixer.input);
-    source.onended = () => { try { source.disconnect(); gain.disconnect(); } catch (_) {} };
+    // The air keeps its old soft top (the music above it now opens to 9 kHz): breeze and sifting sand never hiss.
+    const soft = context.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = CUE_CUTOFF; soft.Q.value = 0.5;
+    source.connect(soft); soft.connect(gain); gain.connect(mixer.input);
+    source.onended = () => { try { source.disconnect(); soft.disconnect(); gain.disconnect(); } catch (_) {} };
     source.start(now);
     ambience = { name, source, gain };
   }
@@ -2315,7 +2323,7 @@
     muffle(amount, seconds) {
       if (!context || !mixer || context.state !== 'running') return;
       const depth = clamp(num(amount), 0, 1), hold = clamp(num(seconds), 0, 4);
-      mixer.muffle = { until: context.currentTime + 0.08 + hold, low: OPEN_CUTOFF * (1 - depth) + 300 };
+      mixer.muffle = { until: context.currentTime + 0.08 + hold, low: MUFFLE_FROM * (1 - depth) + 300 };
       try { planFilter(0.08); } catch (_) { /* The filter sweep is decoration. */ }
     },
     // The app calls frame every frame, before the board steps, so a music failure must never escape it.

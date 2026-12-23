@@ -206,8 +206,10 @@ async function main() {
     const h = fixture(); h.sound.wake();
     const master = h.master(), compressor = h.context.nodes.find(n => n.kind === 'compressor');
     assert.equal(master.gain.value, 0.34, 'LEVEL is unchanged');
-    const [highpass, lowpass] = h.context.nodes.filter(n => n.kind === 'filter');
+    const [highpass, lowpass, cueTone] = h.context.nodes.filter(n => n.kind === 'filter');
     assert(master.connections.includes(highpass) && highpass.connections.includes(lowpass) && lowpass.connections.includes(compressor));
+    // The master opens to 10 kHz for the music's shimmer; the cues keep their 4.2 kHz top through their own lowpass.
+    assert.equal(lowpass.frequency.value, 10000); assert.equal(cueTone.frequency.value, 4200); assert(cueTone.connections.includes(master));
     assert(compressor.threshold.value < 0 && compressor.ratio.value > 1 && compressor.ratio.value <= 4 && compressor.knee.value > 0, 'Gentle settings');
     const trim = compressor.connections[0], ceiling = h.context.nodes.find(n => n.kind === 'ceiling');
     assert.equal(trim.kind, 'gain'); assert.equal(trim.connections[0], ceiling);

@@ -267,8 +267,12 @@ async function main() {
         const home = (key + [0, 2, 4, 5, 7, 9, 11][KEYS[groove][1]] + 120) % 12;
         assert(classes.has(home), `${groove} plays its home note`);
       }
-      // Noise only ever comes through the brush filters, which stay under 3.6 kHz.
-      for (const ox of h.offline) for (const filter of ox.nodes.filter(n => n.kind === 'filter')) assert(filter.frequency.value <= 3600);
+      // A brighter top, carefully: every filter and every overtone stays at or under 8 kHz (partials 7 kHz) and well
+      // under the loop's own Nyquist limit, so nothing aliases or turns harsh.
+      for (const ox of h.offline) {
+        for (const filter of ox.nodes.filter(n => n.kind === 'filter')) assert(filter.frequency.value <= Math.min(8000, ox.sampleRate * 0.42) + 1e-6, `filter at ${filter.frequency.value} Hz in a ${ox.sampleRate} Hz loop`);
+        for (const osc of ox.nodes.filter(n => n.kind === 'oscillator')) assert(last(osc.frequency).value <= Math.min(7000, ox.sampleRate * 0.42) + 1e-6, `partial at ${last(osc.frequency).value.toFixed(0)} Hz in a ${ox.sampleRate} Hz loop`);
+      }
     }
     assert.equal(keyFor('core', 'A')[0] !== keyFor('core', 'B')[0], true, 'the core lifts from minor into major');
     assert(counted > 6000, `${counted} notes checked`);
@@ -487,7 +491,7 @@ async function main() {
     p.frame({ route: 'game', groove: 'grotto', heat: 0.5, paused: true });
     assert(Math.abs(last(mix.level.gain).value - 0.4) < 1e-9); assert.equal(last(mix.filter.frequency).value, 900);
     p.tick(0.5); p.frame({ route: 'game', groove: 'grotto', heat: 0.5 });
-    assert.equal(last(mix.level.gain).value, 1); assert.equal(last(mix.filter.frequency).value, 4200);
+    assert.equal(last(mix.level.gain).value, 1); assert.equal(last(mix.filter.frequency).value, 9000, 'open at 9 kHz, so the shimmer comes through');
     p.frame({ route: 'levels' });
     assert(Math.abs(last(mix.level.gain).value - Math.pow(10, -6 / 20)) < 1e-9);
     // The result card: the groove fades out over .6 s.
@@ -616,7 +620,7 @@ async function main() {
     const low = 4200 * 0.25 + 300, down = sweep.find(e => Math.abs(e.value - low) < 1e-6);
     assert(down && down.time <= now + 0.1, 'down to 4200 x (1 - amount) + 300 Hz');
     const lastLow = Math.max(...sweep.filter(e => Math.abs(e.value - low) < 1e-6).map(e => e.time)), end = sweep[sweep.length - 1];
-    assert(lastLow - now >= 0.5, 'held for the given seconds'); assert.equal(end.value, 4200); assert(end.time - now <= 1.1, 'and back');
+    assert(lastLow - now >= 0.5, 'held for the given seconds'); assert.equal(end.value, 9000); assert(end.time - now <= 1.1, 'and back to open');
     // A pause during the muffle keeps the pause filter as the place it returns to.
     h.frame({ route: 'game', groove: 'geode', heat: 0.5, paused: true });
     assert.equal(last(filter.frequency).value, 900);
@@ -788,6 +792,7 @@ async function main() {
       const h = fixture(); h.sound.wake(); h.tick(1);
       h.frame({ route: 'game', groove }); h.tick(0.1); h.frame({ route: 'game', groove });
       const beds = h.ambience(); assert.equal(beds.length, 1, `${groove} has one bed`);
+      assert(beds[0].connections[0].kind === 'filter' && beds[0].connections[0].frequency.value <= 4200, 'the air keeps a soft 4.2 kHz top under the brighter music');
       const data = beds[0].buffer.getChannelData(0), n = data.length;
       assert(n >= 22050 * 5, 'several seconds long'); assert(data.every(v => Math.abs(v) <= 0.36), 'well under full scale');
       assert(Math.abs(data[0] - data[n - 1]) < 0.05, `${groove} loops without a click`);
