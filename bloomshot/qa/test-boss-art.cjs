@@ -386,5 +386,16 @@ test('On all ten real guardian boards a hit shows at once and 66 ms on, Crystal 
   }
 });
 
+test('Guardians are drawn larger (rear leaves 1.6x, body 1.15x) while their hit circles stay as authored', () => {
+  const { Art } = load(false), g = Art.guardianScale;
+  assert(g && g.rear >= 1.5 && g.rear <= 1.7, `rear leaves and glow drawn about 1.6x (${g && g.rear})`);
+  // The body's median drawn radius is about r (measured in Chromium, scratch/s3/tools/bossfit.cjs), and a seed blooms it
+  // from r + 5.5: up to 1.2x a seed never visibly sinks into the face before it counts.
+  assert(g.body > 1 && g.body <= 1.2, `body drawn a little larger, still a fair match for the hit circle (${g.body})`);
+  const Depths = require('../depths.js'), radii = [];
+  for (let id = 1; id <= 10; id++) { const boss = Depths.wave(id, Depths.waveCount).buds.find(b => b.boss); radii.push(boss && boss.r); }
+  assert.deepEqual(radii, [24, 24, 25, 26, 26, 26, 26, 26, 26, 27], 'the ten guardians keep their authored hit radii');
+});
+
 const report = { passed: results.filter(r => r.passed).length, failed: results.filter(r => !r.passed).length, results };
 console.log(JSON.stringify(report, null, 2)); process.exitCode = report.failed ? 1 : 0;

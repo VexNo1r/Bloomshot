@@ -2062,6 +2062,24 @@
     }
     if (tilt || stretch !== 1) { ctx.translate(bud.x, bud.y); ctx.rotate(tilt); ctx.scale(stretch, stretch); ctx.translate(-bud.x, -bud.y); }
   }
+  // Guardians read big (overhaul stage 3): the rear leaves and a soft presence glow are drawn 1.6x round the guardian's
+  // middle, the body and face 1.15x. Draw scale only: the hit circle (r + the seed's 5.5) never changes. qa/test-boss-art
+  // measures that the body stays a fair match for it: its median drawn radius is about r today, so 1.15x keeps a seed
+  // from sinking visibly into the face before it blooms it, while the larger outer leaves make the silhouette grand.
+  const GUARDIAN = Object.freeze({ rear: 1.6, body: 1.15 });
+  function guardianScale(ctx, bud, k) { ctx.translate(bud.x, bud.y); ctx.scale(k, k); ctx.translate(-bud.x, -bud.y); }
+  function presenceSprite(color) {
+    return atlasSprite(`guardian-presence:${color}`, -60, -60, 60, 60, g => {
+      const glow = g.createRadialGradient(0, 0, 8, 0, 0, 60);
+      glow.addColorStop(0, color + '66'); glow.addColorStop(.45, color + '33'); glow.addColorStop(1, color + '00');
+      g.fillStyle = glow; g.fillRect(-60, -60, 120, 120);
+    });
+  }
+  function drawGuardianPresence(ctx, bud, color, time, still) {
+    const r = Number(bud.r) || 24, k = r * GUARDIAN.rear * 1.55 / 60 * (still ? 1 : 1 + Math.sin(time * 1.9) * .04), sprite = presenceSprite(color);
+    if (!sprite) return;
+    ctx.save(); ctx.translate(bud.x, bud.y); ctx.scale(k, k); blit(ctx, sprite); ctx.restore();
+  }
   function drawBossBody(ctx, bud, time = 0, still = true) {
     if (!bossLook(bud)) return false;
     const s = bossSceneFor(bud), variant = bud.bossKind === 'puff' && s && s.mode === 'bonnet' ? 'bonnet' : '';
@@ -4705,6 +4723,20 @@
     ctx.restore();
   }
 
+  // The guardian's name plate under its vine: a cream ribbon with notched tails in the guardian's own dark colour.
+  function namePlate(ctx, name, cx, cy, ink) {
+    const w = (Number(ctx.measureText(name).width) || name.length * 7) + 26, h = 21, x = cx - w / 2, y = cy - h / 2;
+    ctx.save();
+    for (const side of [-1, 1]) {
+      const ex = cx + side * (w / 2 + 9), ix = cx + side * (w / 2 - 6);
+      ctx.beginPath(); ctx.moveTo(ix, y + 4); ctx.lineTo(ex, y + 4); ctx.lineTo(ex - side * 5, cy + 2.5); ctx.lineTo(ex, y + h + 1); ctx.lineTo(ix, y + h + 1); ctx.closePath();
+      ctx.fillStyle = ink; ctx.fill();
+    }
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2); else ctx.rect(x, y, w, h);
+    ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = ink; ctx.stroke();
+    ctx.fillStyle = ink; ctx.fillText(name, cx, cy + .5);
+    ctx.restore();
+  }
   // The boss's health vine across the top: one leaf per hit left. A lost leaf falls, a pale stretch of stem shows
   // the damage and shrinks, and a hit shakes the vine. Stems are cached once and cropped; leaves are cached per
   // hit count.
@@ -4849,12 +4881,11 @@
     // The name waits while the boss's own card shows it, then comes in under the vine.
     const card = (Number(vine.cardUntil) || 0) - time, named = clamp((reveal - .6) / .4, 0, 1) * (card > 0 ? clamp(1 - card / .25, 0, 1) : 1);
     if (vine.name && named > 0) {
-      ctx.font = '700 13px Fredoka, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.font = '700 14px Fredoka, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
       // A piece passing under the name (the Starseed's top dome star, a bud dropping in) shows through it: the name fades
       // to a ghost while anything is there and eases back after, so a number on a star stays readable.
       ctx.globalAlpha *= named * nameFade(ctx, vine, bud, buds, lean, time, still);
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,250,236,.97)'; ctx.strokeText(vine.name, VINE.x + VINE.w / 2, VINE.y + 19);
-      ctx.fillStyle = (FLOWERS[type] || FLOWERS.coral).dark; ctx.fillText(vine.name, VINE.x + VINE.w / 2, VINE.y + 19);
+      namePlate(ctx, vine.name, VINE.x + VINE.w / 2, VINE.y + 21, (FLOWERS[type] || FLOWERS.coral).dark);
     }
     ctx.restore();
   }
@@ -5280,14 +5311,19 @@
         else if (bud === lockTarget && options.showAim) breathe = 1 + .06 * easeBack(clamp((feelClock(time) - lockSince) / .16, 0, 1));
         ctx.translate(bud.x, bud.y); ctx.rotate(sway); ctx.scale(breathe, breathe); ctx.translate(-bud.x, -bud.y);
       }
-      const crack = bossCrack(bud, age, options.reducedMotion);
+      const crack = bossCrack(bud, age, options.reducedMotion), guardian = bud.boss && bossLook(bud);
+      if (guardian && !bud.bloomed) drawGuardianPresence(ctx, bud, (bossLook(bud) || FLOWERS.coral).light || '#fff1b0', time, Boolean(options.reducedMotion));
+      if (guardian && (!bud.bloomed || crack > 0)) { ctx.save(); guardianScale(ctx, bud, GUARDIAN.rear); }
       if (bud.boss && !bud.bloomed) drawBossLeaves(ctx, bud, time, options.reducedMotion);
       else if (crack > 0) { const a = ctx.globalAlpha; ctx.globalAlpha = a * crack; drawBossLeaves(ctx, bud, time, false); ctx.globalAlpha = a; }
+      if (guardian && (!bud.bloomed || crack > 0)) ctx.restore();
       if (bud.briar && !bud.bloomed) drawThorns(ctx, bud);
       if (bud.boss && !bud.bloomed && bossLook(bud)) {
+        ctx.save(); guardianScale(ctx, bud, GUARDIAN.body);
         drawBossBody(ctx, bud, time, Boolean(options.reducedMotion));
         // And a FLASH-long white flare of its own body, under its face, fading out: the same cached sprite added once more.
         if (bossHit >= 0 && bossHit < FLASH) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= .6 * (1 - bossHit / FLASH); drawBossBody(ctx, bud, time, false); ctx.restore(); }
+        ctx.restore();
       }
       else if (bud.puff) { if (!bud.bloomed) drawPuffcap(ctx, bud, time, options.reducedMotion); }
       else if (foeArt && !bud.bloomed && foeArt.has(bud)) foeArt.bud(ctx, bud, time, still, state, FOE_KIT, foeQuality);
@@ -5303,8 +5339,8 @@
       if (bud.shield && !bud.bloomed) drawCup(ctx, bud);
       // Legacy authored flags must not invent shell armor on a controller whose actual defence is different.
       if (bud.shell && !bud.bloomed && (!bud.boss || !bossLook(bud) || bud.bossKind === 'fossil')) drawShell(ctx, bud);
-      if (bud.boss && !bud.bloomed) { if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, options.reducedMotion); drawBossRing(ctx, bud); drawBossDefense(ctx, bud, state, time, Boolean(options.reducedMotion)); drawBossGestures(ctx, bud, time, Boolean(options.reducedMotion)); }
-      else if (crack > 0) { const a = ctx.globalAlpha; ctx.globalAlpha = a * crack; drawBossBody(ctx, bud, time, false); if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, false); drawBossCrownFlying(ctx, bud, age); ctx.globalAlpha = a; }
+      if (bud.boss && !bud.bloomed) { ctx.save(); if (guardian) guardianScale(ctx, bud, GUARDIAN.body); if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, options.reducedMotion); drawBossRing(ctx, bud); drawBossGestures(ctx, bud, time, Boolean(options.reducedMotion)); ctx.restore(); drawBossDefense(ctx, bud, state, time, Boolean(options.reducedMotion)); }
+      else if (crack > 0) { const a = ctx.globalAlpha; ctx.save(); if (guardian) guardianScale(ctx, bud, GUARDIAN.body); ctx.globalAlpha = a * crack; drawBossBody(ctx, bud, time, false); if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, false); drawBossCrownFlying(ctx, bud, age); ctx.restore(); ctx.globalAlpha = a; }
       if (bud.relay && !bud.bloomed) drawRelayCrown(ctx, bud);
       if (!bud.bloomed && (bud.power || bud.burst || bud.kind === 'burst')) {
         ctx.save(); ctx.shadowColor = '#fff17a'; ctx.shadowBlur = options.reducedMotion ? 0 : 12;
@@ -5508,7 +5544,7 @@
   // The toolbox foe-art.js draws with, so the new pieces share the atlas, the flowers and the palette.
   const FOE_KIT = Object.freeze({ atlasSprite, blit, drawFlower, circle, sparkle, starPath, roundRect, shade, FLOWERS, TAU, clamp, ease, smooth, easeBounce, easeBack,
     drawPuffcap, paintTargetPart, drawBossFace, BOSS_LOOKS, paintGlyph, GLYPH, budShift }); // paintGlyph and GLYPH: the Chroma Crystal wears its color's glyph
-  root.BloomArt = { draw, drawSceneLife, drawFlower, drawGarden, drawMoon, koiFish, drawProjectile, drawParticle, drawSeed, drawPowerIcon, drawUnfurl, drawChainLinks,
+  root.BloomArt = { draw, guardianScale: GUARDIAN, drawSceneLife, drawFlower, drawGarden, drawMoon, koiFish, drawProjectile, drawParticle, drawSeed, drawPowerIcon, drawUnfurl, drawChainLinks,
     prewarm, setHarvestTarget, spentFlower, heatColor, heatOf, paints: () => painted, GLYPH, glyphSprite, glyphDisc, // the seed color glyphs, which qa/test-seed-art.cjs measures
     // Where a pod seed sits: slot 0 is the cup, 1-3 the tray beside it.
     podSlot: i => i >= 1 && i <= 3 ? { x: TRAY.slots[i - 1], y: TRAY.sy } : { x: 210, y: 498 } };
