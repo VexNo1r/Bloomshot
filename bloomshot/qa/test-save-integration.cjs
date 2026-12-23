@@ -196,6 +196,23 @@ test('Startup migrates an old save once and preserves all existing progress and 
   assert.equal(Garden.summary(after.garden).totalStages, 0); assert(app.writes.length >= 1);
   assert.deepEqual(boot(after).saved(), after);
 });
+test('Every rehaul field survives a reload together: badges, their seed receipts, the wreath, hedges, Rush milestones, boss losses and Hall ribbons', () => {
+  const raw = legacySave();
+  raw.depths = { 1: { stars: 3, best: 3000, wave: 10 }, 2: { stars: 1, best: 900, wave: 10 }, 3: { stars: 0, best: 400, wave: 7 } };
+  raw.badges = { 1: ['guardian', 'chain'], 2: ['climb'] }; raw.bossLosses = { 3: 1 }; raw.hall = { 1: { wins: 1, bestTime: 22.5, ribbon: 'silver' } };
+  raw.wreath = { flowers: 2, last: '2026-10-12', wreaths: 1, seen: '2026-10-12' };
+  const app = boot(raw), first = app.saved();
+  first.garden = { ...first.garden, badgePaid: ['1-chain', '1-guardian', '2-climb'], hedges: ['bunny'], rushMilestones: [10, 20] };
+  const after = boot(first).saved();
+  assert.deepEqual(after.badges, raw.badges); assert.deepEqual(after.bossLosses, raw.bossLosses); assert.deepEqual(after.hall, raw.hall);
+  assert.deepEqual(after.wreath, Goals.wreath.normalize(raw.wreath)); assert.equal(after.wreath.flowers, 2);
+  assert.deepEqual(after.garden.badgePaid, ['1-chain', '1-guardian', '2-climb']); assert.deepEqual(after.garden.hedges, ['bunny']); assert.deepEqual(after.garden.rushMilestones, [10, 20]);
+  assert.deepEqual(boot(after).saved(), after, 'and a second reload changes nothing');
+  // An older save gains none of the absent-until-earned fields.
+  const old = boot(legacySave()).saved();
+  for (const field of ['badges', 'wreath', 'hall']) assert.equal(old[field], undefined, field);
+  assert.equal(old.garden.badgePaid, undefined);
+});
 test('Music has its own switch: an old save shows it on, turning it off is saved and survives a reload, and older settings stay the same', () => {
   const before = legacySave(); const app = boot(before);
   assert.equal(app.$('toggle-music').checked, true, 'an old save, with no music setting, shows Music on');
