@@ -1551,14 +1551,16 @@ test('Nothing is offered for sale after a loss, even with the checkpoint showing
   sample.started = true; sample.wave = 3; sample._lose(); settleLevel(taste);
   assert.equal(taste.$('checkpoint-btn').hidden, true); assert.equal(taste.$('result-offer').hidden, true);
 });
-test('Two losses at a paid-level boss offer a free boss-only run and remember the offer after reloading', () => {
+test('One loss at any level\'s guardian offers a free boss-only run, for one star at most, and remembers the offer after reloading', () => {
   const store = fakeStore({ owned: [Depths.entitlement], live: true, available: true });
+  // Before any guardian loss, a late loss offers the wave-6 checkpoint as before.
   const app = boot(cleared(1, 2, 3, 4), { store }); app.click('depth-map', { depth: '5' });
-  let game = depthGame(app); game.started = true; game.wave = 10; game.bossReached = true; game._lose(); settleLevel(app);
-  assert.equal(app.saved().bossLosses[5], 1); assert.equal(app.$('checkpoint-btn').textContent, 'Try from wave 6');
+  let game = depthGame(app); game.started = true; game.wave = 8; game._lose(); settleLevel(app);
+  assert(!app.saved().bossLosses?.[5]); assert.equal(app.$('checkpoint-btn').textContent, 'Try from wave 6');
   app.click('retry-btn'); game = depthGame(app); game.started = true; game.wave = 10; game.bossReached = true; game._lose(); settleLevel(app);
-  assert.equal(app.saved().bossLosses[5], 2); assert.equal(app.$('checkpoint-btn').textContent, 'Try the boss');
-  assert.match(app.$('result-message').textContent, /free.*one star/); assert.equal(app.$('result-offer').hidden, true);
+  assert.equal(app.saved().bossLosses[5], 1); assert.equal(app.$('checkpoint-btn').textContent, 'Try the boss');
+  assert.equal(app.$('checkpoint-btn').hidden, false); assert(app.$('checkpoint-btn').classList.contains('primary'));
+  assert.match(app.$('result-message').textContent, /So close! Try the boss.*free.*one star/); assert.equal(app.$('result-offer').hidden, true);
   assert.deepEqual(store.purchases, []); app.click('checkpoint-btn'); game = depthGame(app);
   assert.equal(game.startWave, 10); assert.equal(game.wave, 10); assert.equal(game.lives, 3); assert.equal(game.score, 0);
   game.started = true; game.lives = 3; game._clearLevel(); settleLevel(app);
@@ -1566,8 +1568,22 @@ test('Two losses at a paid-level boss offer a free boss-only run and remember th
   assert.match(app.$('result-message').textContent, /Cleared from wave 10.*wave 1 for three stars/);
   const reloaded = boot(app.saved(), { store }); reloaded.click('depth-map', { depth: '5' }); game = depthGame(reloaded);
   game.started = true; game._lose(); settleLevel(reloaded);
-  assert.equal(reloaded.saved().bossLosses[5], 2, 'an earlier-wave loss is not another boss loss');
+  assert.equal(reloaded.saved().bossLosses[5], 1, 'an earlier-wave loss is not another boss loss');
   assert.equal(reloaded.$('checkpoint-btn').textContent, 'Try the boss');
+  assert.doesNotMatch(reloaded.$('result-message').textContent, /So close!/, 'a wave-1 loss is not called close');
+});
+test('Try the boss comes on the free levels too, from the first guardian loss, and a boss-only win never beats its one-star cap', () => {
+  const app = boot({ version: 1, tutorial: true, powersMet: true, podMet: true, settings: { sound: false, haptics: false, motion: false } });
+  app.click('depth-map', { depth: '1' });
+  let game = depthGame(app); game.started = true; game.wave = 10; game.bossReached = true; game._lose(); settleLevel(app);
+  assert.equal(app.saved().bossLosses[1], 1); assert.equal(app.$('checkpoint-btn').hidden, false); assert.equal(app.$('checkpoint-btn').textContent, 'Try the boss');
+  app.click('checkpoint-btn'); game = depthGame(app); assert.equal(game.plan.id, 1); assert.equal(game.startWave, 10); assert.equal(game.lives, 3);
+  game.started = true; game.lives = 3; game._clearLevel(); settleLevel(app);
+  assert.equal(app.saved().depths[1].stars, 1, 'three lives kept, still one star');
+  // A wave-1 replay can still earn every star after a boss-only win.
+  app.click('retry-btn'); game = depthGame(app); assert.equal(game.startWave, 1);
+  game.started = true; game.wave = 10; game.lives = 3; game._clearLevel(); settleLevel(app);
+  assert.equal(app.saved().depths[1].stars, 3);
 });
 test('Boss retry history is additive, validates individual fields, and never removes existing stars', () => {
   const raw = cleared(1, 2, 3, 4); raw.bossLosses = { 4: 2, 5: 3, 6: -1, 7: '2', 8: 1.5, 99: 4 };
@@ -1575,7 +1591,7 @@ test('Boss retry history is additive, validates individual fields, and never rem
   assert.deepEqual(app.saved().bossLosses, { 4: 2, 5: 3 });
   app.click('depth-map', { depth: '4' }); const game = depthGame(app);
   game.started = true; game.wave = 10; game.bossReached = true; game._lose(); settleLevel(app);
-  assert.equal(app.$('checkpoint-btn').textContent, 'Try from wave 6', 'the free-game wall keeps the existing checkpoint');
+  assert.equal(app.$('checkpoint-btn').textContent, 'Try the boss', 'an older save\'s losses on a free level offer it too');
   assert.equal(app.saved().bossLosses[4], 3); assert.equal(app.saved().depths[4].stars, raw.depths[4].stars);
 });
 test('Super Bloom, trick shots and long chains reach the board, the hint line and the run summary', () => {

@@ -3311,7 +3311,10 @@
   // A level run lost at wave 6 or later can start again from wave 6, free and as often as the player likes.
   // Stars from those runs stop at two, and the card says so.
   const checkpointOffered = won => isDepth() && !isTaste() && !isHall() && !won && game.wave >= Depths.checkpoint;
-  const bossRetryOffered = won => isDepth() && !isTaste() && !isHall() && !won && game.plan.id >= 5 && (save.bossLosses[game.plan.id] || 0) >= 2;
+  // Once the guardian of a level has beaten the player (save.bossLosses), any later loss on that level offers "Try the
+  // boss" in place of the wave-6 checkpoint: the guardian's wave alone with three fresh lives, free, for one star at most.
+  const BOSS_RETRY_AFTER = 1;
+  const bossRetryOffered = won => isDepth() && !isTaste() && !isHall() && !won && (save.bossLosses[game.plan.id] || 0) >= BOSS_RETRY_AFTER;
   const fromCheckpoint = () => isDepth() && (game.startWave || 1) > 1;
   if ($('checkpoint-btn')) $('checkpoint-btn').addEventListener('click', () => { if (isDepth() && !isTaste()) startDepth(game.plan.id, false, bossRetryOffered(false) ? 10 : Depths.checkpoint); });
   // A chain of one is not worth a mention.
@@ -3449,7 +3452,7 @@
         ? `Cleared from wave ${game.startWave}!${depthNews?.opened ? ` Level ${id + 1} is open.` : ''} Start at wave 1 for three stars.`
         : won
         ? depthNews?.opened ? `Level ${id + 1}, ${next.name}, is open!` : !next ? `${game.bloomedCount} blooms. Now go for badges, and gold ribbons in the Guardian Hall!` : taste ? `Try the first ${TASTE.waves} waves of level ${next.id}, ${next.name}, free!` : !nextPaid ? `${next.name} and the levels below it come with a one-time unlock.` : game.stars < 3 ? `${game.bloomedCount} blooms. Keep all 3 lives for ★★★.` : `${game.bloomedCount} blooms${chainNote()}`
-        : bossRetry ? `${game.bloomedCount} blooms. Try the boss with three fresh lives, free. A boss-only run can earn one star.`
+        : bossRetry ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} Try the boss with three fresh lives, free. A boss-only run can earn one star.`
         : checkpoint ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} A run from wave ${Depths.checkpoint} can earn up to two stars.`
         : `${game.bloomedCount} blooms. ${game.wave >= game.finalWave - 2 ? 'So close!' : 'Try a new angle.'}`;
       $('result-stars').innerHTML = resultStars(game.stars); $('result-stars').setAttribute('aria-label', `${game.stars} of 3 stars`);
