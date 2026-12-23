@@ -352,9 +352,12 @@ test('Booting again shows "Resume level N" with its wave; tapping it starts that
   assert.deepEqual({ level: run.level, wave: run.wave, lives: run.lives, from: run.from }, { level: 3, wave: 8, lives: 2, from: 1 });
   before.score += 999; app.fire('window', 'pagehide');
   assert.deepEqual(app.saved().run, run, 'pagehide keeps the same checkpoint: the wave\'s own points wait');
-  // The phone closes the app; the next launch opens on the map.
+  // The phone closes the app; the next launch opens on the Play home, whose big button picks the run back up.
   app = boot(undefined, { storage: new Map(app.storage) });
-  assert.equal(app.document.body.dataset.view, 'levels');
+  assert.equal(app.document.body.dataset.view, 'home');
+  assert.equal(app.$('home-continue-tag').textContent, 'Resume'); assert.equal(app.$('home-continue-title').textContent, 'Level 3');
+  assert.equal(app.$('home-continue-sub').textContent, `${Depths.level(3).name} · wave 8 of 10`);
+  app.click('home-levels'); assert.equal(app.document.body.dataset.view, 'levels');
   assert.equal(app.$('resume-btn').hidden, false, 'the resume card shows');
   assert.equal(app.$('resume-title').textContent, 'Resume level 3');
   assert.equal(app.$('resume-sub').textContent, `${Depths.level(3).name} · wave 8 of 10`);
@@ -484,7 +487,7 @@ test('A checkpoint for a level that is locked or not owned is not offered and is
   assert.equal(app.$('resume-btn').hidden, false, 'shown at once'); assert.equal(app.$('resume-title').textContent, 'Resume level 6');
   assert.deepEqual(app.saved().run, kept({ level: 6 }), 'and kept');
   app.click('resume-btn'); app.frame();
-  assert.equal(app.document.body.dataset.view, 'levels', 'not played before the level is known to be owned');
+  assert.equal(app.document.body.dataset.view, 'home', 'not played before the level is known to be owned');
   assert.equal(app.$('toast').textContent, 'Checking your levels. Try again in a moment.');
   store.owned = true; // the store's own last answer, read as it starts
   app.click('resume-btn'); app.frame(); assert.deepEqual([app.game().plan.id, app.game().wave], [6, 8], 'picked up once it is');
@@ -507,7 +510,7 @@ test('Before the store answers, a paid level\'s card offers no Resume it cannot 
   assert.match(card(app, 6), /depth-lock/, 'the card keeps its lock');
   assert.doesNotMatch(card(app, 6), /depth-go/, 'with no pill'); assert.doesNotMatch(card(app, 6), /Resume wave/, 'and no Resume in its label');
   app.click('depth-map', { depth: '6' }); app.frame();
-  assert.equal(app.document.body.dataset.view, 'levels'); assert.equal(app.$('toast').textContent, checking);
+  assert.notEqual(app.document.body.dataset.view, 'game'); assert.equal(app.$('toast').textContent, checking);
   assert.doesNotMatch(app.$('announcement').textContent, /part of levels/);
   store.answer(true);
   assert.match(card(app, 6), /<span class="depth-go">Resume<\/span>/, 'owned, it says Resume');
@@ -518,7 +521,7 @@ test('Before the store answers, a paid level\'s card offers no Resume it cannot 
   app = boot(player({ run: kept({ level: 5, wave: 7 }) }, 4), { store });
   assert.match(card(app, 5), /<span class="depth-go">Resume<\/span>/, 'the card says Resume'); assert.doesNotMatch(card(app, 5), /Try it/);
   app.click('depth-map', { depth: '5' }); app.frame();
-  assert.equal(app.document.body.dataset.view, 'levels', 'the taste does not start'); assert.equal(app.$('toast').textContent, checking);
+  assert.notEqual(app.document.body.dataset.view, 'game', 'the taste does not start'); assert.equal(app.$('toast').textContent, checking);
   assert.deepEqual(app.saved().run, kept({ level: 5, wave: 7 }), 'and the run is kept');
   store.answer(true);
   app.click('depth-map', { depth: '5' }); app.frame();
@@ -678,7 +681,7 @@ test('A world preview leaves the kept run alone, even when a seed is fired in it
   assert.equal(app.document.body.dataset.view, 'game', 'the preview board');
   shoot(app); app.hide(); app.show();
   assert.deepEqual(app.saved().run, kept(), 'kept through the preview');
-  app.click('back-btn'); app.click('rush-btn'); app.frame();
+  app.click('back-btn'); app.click('rush-btn'); app.click('home-levels'); app.frame();
   assert.equal(app.document.body.dataset.view, 'levels');
   assert.equal(app.$('resume-btn').hidden, false); assert.equal(app.$('resume-title').textContent, 'Resume level 3');
 });

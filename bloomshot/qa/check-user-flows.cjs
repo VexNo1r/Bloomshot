@@ -33,7 +33,12 @@ async function main() {
     const state = () => page.evaluate(() => window.bloomshotState);
     const check = (label, condition) => { assert(condition, `${key}: ${label}`); rows.push({ size: key, label }); };
     await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await advance(1500);
-    check('fresh map opens', (await state()).route === 'levels');
+    check('a returning player lands on the Play home', (await state()).route === 'home' && await page.locator('#home-continue').isVisible());
+    check('the Play home names what to play next', (await page.locator('#home-continue-title').textContent()) === 'Level 1');
+    check('the Play home shows Bloom Rank', /^Bloom Rank 1/.test((await page.locator('#home-rank').getAttribute('aria-label')) || await page.locator('#home-rank').innerText()));
+    await click('#home-rank'); check('Bloom Rank opens the Style panel', await page.locator('#style-dialog').evaluate(el => el.open) && await page.locator('#style-trails .style-option').count() >= 6);
+    await click('#close-style'); check('the Style panel closes back to home', (await state()).route === 'home');
+    await click('#home-levels'); check('the Levels map is one tap away', (await state()).route === 'levels');
     if (viewport.width < 500) {
       await page.setViewportSize({ width: viewport.height, height: viewport.width }); await advance(300);
       check('the sideways note on the map asks to turn upright to play', await page.locator('#orientation-paused').textContent() === 'Turn your phone upright to play.' && await page.locator('#orientation-note').isVisible());
@@ -105,7 +110,8 @@ async function main() {
       check(`${world} board returns to its garden card`, (await state()).route === 'worlds' && await page.locator('#world-dialog').evaluate(el => el.open));
       await click('#close-world');
     }
-    await click('#rush-btn');
+    await click('#rush-btn'); check('Play goes to the Play home', (await state()).route === 'home');
+    await click('#home-levels');
     check('the Rush card names today\'s meadow', await page.locator('#levels-rush-day').isVisible() && /^Today's meadow: [A-Z][a-z]+ [A-Z][a-z]+$/.test(await page.locator('#levels-rush-day').textContent()));
     await click('#levels-rush-btn'); await advance(1500);
     check('endless Rush starts', (await state()).route === 'game' && (await state()).level === 'rush');
@@ -128,6 +134,8 @@ async function main() {
     check('no Guardian Hall before a guardian is beaten', await page.locator('#hall-btn').isHidden());
     await page.evaluate(() => { const save = JSON.parse(localStorage.getItem('bloomshot.qa.v1')); save.depths = { 1: { stars: 3, best: 3000, wave: 10 }, 2: { stars: 1, best: 900, wave: 10 } }; localStorage.setItem('bloomshot.qa.v1', JSON.stringify(save)); });
     await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await advance(300);
+    check('with level 2 still to clear, Continue offers it', (await page.locator('#home-continue-title').textContent()) === 'Level 3');
+    await click('#home-levels');
     check('the Guardian Hall card shows once a guardian is beaten', await page.locator('#hall-btn').isVisible());
     await click('#hall-btn'); check('the Guardian Hall opens', (await state()).route === 'hall' && await page.locator('.hall-card').count() === 10);
     await page.locator('.hall-card.locked').first().click(); await advance(300);

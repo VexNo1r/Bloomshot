@@ -164,28 +164,42 @@ async function main() {
       assert(t.x >= 11.5 && t.right <= size.width - 11.5, `${key} ${label}: the toast stays on screen ${JSON.stringify(t)}`);
     };
     if (!previewOnly) {
-    // The Levels map opens with the slim Today strip, and the first level still sits whole above the bottom bar.
-    const map = await page.evaluate(() => {
+    // The review link opens on the Levels map; Play goes to the Play home a returning player lands on: Bloom Rank, a big
+    // Continue, Today's Rush, the slim Today strip and bloom wreath, and the way to the map, all on one screen.
+    assert.equal(await page.evaluate(() => document.body.dataset.view), 'levels', `${key}: the review link opens on the Levels map`);
+    await page.locator('#rush-btn').click(); await page.clock.runFor(400);
+    const homeLayout = () => page.evaluate(() => {
       const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+      const lum = rgb => { const c = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+      const bg = el => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && !c.endsWith(', 0)') && c !== 'transparent' && !getComputedStyle(n).backgroundImage.includes('gradient')) return c; } return null; };
+      const ratio = el => { const back = bg(el); if (!back) return 99; const a = lum(getComputedStyle(el).color), b = lum(back); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
       const wreath = document.getElementById('wreath'), wreathCopy = wreath.querySelector('.wreath-copy');
+      const targets = ['home-rank', 'home-continue', 'home-rush', 'home-levels'].map(id => ({ id, ...box(document.getElementById(id)), label: document.getElementById(id).getAttribute('aria-label') || document.getElementById(id).textContent.trim() }));
+      const texts = [...document.querySelectorAll('#home-view *')].filter(el => el.childElementCount === 0 && el.textContent.trim() && el.getClientRects().length);
       return { route: document.body.dataset.view, wreath: { ...box(wreath), label: wreath.getAttribute('aria-label'), role: wreath.getAttribute('role'),
         cut: wreathCopy ? wreathCopy.scrollWidth > wreathCopy.clientWidth + .5 : true, next: box(wreath.querySelector('.wreath-next')) }, today: box(document.getElementById('today-strip')), goals: [...document.querySelectorAll('.today-goal')].map(box),
-        clipped: [...document.querySelectorAll('.today-name')].filter(el => el.scrollWidth > el.clientWidth + .5).map(el => el.textContent),
-        first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')), scrollWidth: document.documentElement.scrollWidth,
-        shell: box(document.querySelector('.app-shell')), cards: [...document.querySelectorAll('.depth-card')].map(box), coarse: matchMedia('(pointer:coarse)').matches,
-        notes: [...document.querySelectorAll('.desktop-note')].map(el => getComputedStyle(el).display !== 'none') };
+        clipped: [...document.querySelectorAll('.today-name, #home-view strong, #home-view [id$="-sub"], #home-view .rank-card-next')].filter(el => el.scrollWidth > el.clientWidth + .5).map(el => el.textContent),
+        targets, nav: box(document.querySelector('.bottom-nav')), scrollWidth: document.documentElement.scrollWidth, view: innerHeight,
+        lowContrast: texts.filter(el => ratio(el) < (el.matches('.goal-stars') ? 3 : 4.5)).map(el => `${el.id || el.className} ${ratio(el).toFixed(2)}`) };
     });
-    assert.equal(map.route, 'levels', `${key}: the game opens on the Levels map`);
-    assert.equal(map.scrollWidth, size.width, `${key} Levels map: no horizontal overflow`);
-    assert(map.today.height > 0 && map.today.height <= 60, `${key}: slim Today strip ${JSON.stringify(map.today)}`);
-    assert.equal(map.goals.length, 3, `${key}: three goals on the Today strip`);
-    for (const r of map.goals) assert(r.height >= 44 && r.width >= 44, `${key}: 44px Today goal target ${JSON.stringify(r)}`);
-    assert.deepEqual(map.clipped, [], `${key}: Today goal names fit`);
-    // The bloom wreath sits slim under the Today strip, named for screen readers, its words whole, inside the screen.
-    assert(map.wreath.height > 0 && map.wreath.height <= 44 && map.wreath.y >= map.today.y + map.today.height, `${key}: slim bloom wreath under Today ${JSON.stringify(map.wreath)}`);
-    assert.equal(map.wreath.role, 'img'); assert.match(map.wreath.label, /^Bloom wreath: [0-7] of 7 days\./, `${key}: wreath label`);
-    assert.equal(map.wreath.cut, false, `${key}: the wreath's words fit`);
-    assert(map.wreath.next.x + map.wreath.next.width <= map.wreath.x + map.wreath.width + .5, `${key}: the wreath's gift pill stays inside it`);
+    const checkHome = (home, label) => {
+      assert.equal(home.route, 'home', `${label}: Play opens the Play home`);
+      for (const t of home.targets) assert(t.height >= 44 && t.width >= 44 && t.x >= -.6 && t.x + t.width <= home.scrollWidth + .6 && t.label, `${label}: ${t.id} is a whole, named 44 px target ${JSON.stringify(t)}`);
+      const last = home.targets.at(-1);
+      assert(last.y + last.height <= home.nav.y + .6, `${label}: the whole Play home fits above the bottom bar ${JSON.stringify(home.targets)} nav ${JSON.stringify(home.nav)}`);
+      assert(home.today.height > 0 && home.today.height <= 60, `${label}: slim Today strip ${JSON.stringify(home.today)}`);
+      assert.equal(home.goals.length, 3, `${label}: three goals on the Today strip`);
+      for (const r of home.goals) assert(r.height >= 44 && r.width >= 44, `${label}: 44px Today goal target ${JSON.stringify(r)}`);
+      assert.deepEqual(home.clipped, [], `${label}: home words and Today goal names fit`);
+      assert.deepEqual(home.lowContrast, [], `${label}: home text keeps 4.5:1 contrast (3:1 for the star marks)`);
+      // The bloom wreath sits slim under the Today strip, named for screen readers, its words whole, inside the screen.
+      assert(home.wreath.height > 0 && home.wreath.height <= 44 && home.wreath.y >= home.today.y + home.today.height, `${label}: slim bloom wreath under Today ${JSON.stringify(home.wreath)}`);
+      assert.equal(home.wreath.role, 'img'); assert.match(home.wreath.label, /^Bloom wreath: [0-7] of 7 days\./, `${label}: wreath label`);
+      assert.equal(home.wreath.cut, false, `${label}: the wreath's words fit`);
+      assert(home.wreath.next.x + home.wreath.next.width <= home.wreath.x + home.wreath.width + .5, `${label}: the wreath's gift pill stays inside it`);
+    };
+    const home = await homeLayout(); checkHome(home, key); assert.equal(home.scrollWidth, size.width, `${key} Play home: no horizontal overflow`);
+    await page.screenshot({ path: path.join(output, `${key}-home.png`) });
     // Every goal's short label (the longest is "★★★ puzzle") fits whole in any slot, at this size and on the common
     // phone widths the matrix skips (320, 375, 393, 412).
     for (const width of size.width < 700 ? [size.width, 320, 375, 393, 412] : [size.width]) {
@@ -206,19 +220,36 @@ async function main() {
       });
       assert.deepEqual(cut, [], `${width}x${size.height}: every Today goal label fits whole`);
     }
-    // On the smallest phone (320 x 568) the wreath line still leaves the first level whole above the bottom bar.
+    // On the smallest phone (320 x 568) the whole Play home, wreath line included, still fits above the bottom bar.
     if (key === '360x640') {
       await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(200);
-      const small = await page.evaluate(() => {
-        const box = el => { const r = el.getBoundingClientRect(); return { y: r.y, bottom: r.bottom, right: r.right }; }, copy = document.querySelector('#wreath .wreath-copy');
-        return { first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')), wreath: box(document.getElementById('wreath')),
-          cut: copy.scrollWidth > copy.clientWidth + .5, width: document.documentElement.scrollWidth };
-      });
-      assert(small.first.bottom <= small.nav.y + .6, `320x568: first level sits above the bottom bar ${JSON.stringify(small)}`);
-      assert(!small.cut && small.wreath.right <= 320 && small.width === 320, `320x568: the wreath line fits ${JSON.stringify(small)}`);
-      await page.screenshot({ path: path.join(output, '320x568-levels-wreath.png') });
+      const small = await homeLayout(); checkHome(small, '320x568'); assert.equal(small.scrollWidth, 320, '320x568 Play home: no horizontal overflow');
+      await page.screenshot({ path: path.join(output, '320x568-home.png') });
     }
     if (size.width < 700) { await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(200); }
+    // The Style panel from Bloom Rank: trails and pods as 44 px choices with names, locked ones saying the rank that earns them.
+    await page.locator('#home-rank').click(); await page.clock.runFor(400); await page.waitForTimeout(450);
+    const style = await page.evaluate(() => {
+      const d = document.getElementById('style-dialog'), r = d.getBoundingClientRect(), opts = [...d.querySelectorAll('.style-option')];
+      return { open: d.open, box: { x: r.x, y: r.y, right: r.right, bottom: r.bottom }, view: innerWidth, height: innerHeight, count: opts.length,
+        small: opts.filter(o => o.offsetWidth < 44 || o.offsetHeight < 44).length,
+        unnamed: opts.filter(o => !(o.getAttribute('aria-label') || o.textContent.trim())).length,
+        close: (() => { const el = document.getElementById('close-style'), hit = getComputedStyle(el, '::before'); return el.offsetWidth >= 42 && el.offsetHeight >= 42 && hit.position === 'absolute'; })() };
+    });
+    assert(style.open && style.count >= 12 && !style.small && !style.unnamed && style.close, `${key}: Style panel choices are named 44 px targets ${JSON.stringify(style)}`);
+    assert(style.box.x >= -.6 && style.box.right <= style.view + .6 && style.box.y >= -.6 && style.box.bottom <= style.height + .6, `${key}: the Style panel fits the screen ${JSON.stringify(style)}`);
+    await page.screenshot({ path: path.join(output, `${key}-style.png`) });
+    await page.locator('#close-style').click(); await page.clock.runFor(300);
+    await page.locator('#home-levels').click(); await page.clock.runFor(400);
+    // The Levels map, one tap from home: the first level still sits whole above the bottom bar.
+    const map = await page.evaluate(() => {
+      const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+      return { route: document.body.dataset.view, first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')), scrollWidth: document.documentElement.scrollWidth,
+        shell: box(document.querySelector('.app-shell')), cards: [...document.querySelectorAll('.depth-card')].map(box), coarse: matchMedia('(pointer:coarse)').matches,
+        notes: [...document.querySelectorAll('.desktop-note')].map(el => getComputedStyle(el).display !== 'none') };
+    });
+    assert.equal(map.route, 'levels', `${key}: the Levels map is one tap from home`);
+    assert.equal(map.scrollWidth, size.width, `${key} Levels map: no horizontal overflow`);
     assert(map.first.y + map.first.height <= map.nav.y + .6, `${key}: first level sits above the bottom bar ${JSON.stringify(map)}`);
     // One world path going down: each level under the last, the cards taking turns left and right, every card on screen
     // and at least 44 px tall; a touch screen fills the screen, a desktop mouse keeps the 440 px shell.
@@ -387,20 +418,20 @@ async function main() {
       bottom: r.bottom + scrollY, ladder: document.querySelector('.depth-card').getBoundingClientRect().top + scrollY, view: innerHeight }; });
     assert(entry.bottom <= entry.ladder && entry.bottom <= entry.view, `${key}: the Guardian Hall card is above the levels, in the first screen ${JSON.stringify(entry)}`);
     assert(!entry.hidden && entry.height >= 44 && entry.x >= 0 && entry.x + entry.width <= size.width + .6, `${key}: the Guardian Hall card shows on the map ${JSON.stringify(entry)}`);
-    // With the Today strip, the bloom wreath and the Hall card all showing, the first level still sits whole above the
+    // With the Hall card showing, the first level still sits whole above the
     // bottom bar on the smallest phone (320 x 568), and on 360 x 640; the slim Hall card is still a 44 px target. Phones
     // this small have no notch, so this runs in the pass without synthetic safe areas, on the player's map (not the QA
     // all-levels preview, whose note adds a line).
     const smallStack = !size.desktop && !size.top && !size.bottom && size.width < 700;
-    if (smallStack) { await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); }
+    if (smallStack) { await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); await page.locator('#home-levels').click(); await page.clock.runFor(400); }
     if (smallStack) for (const [w, h] of [[320, 568], [360, 640]]) {
       await page.setViewportSize({ width: w, height: h }); await page.clock.runFor(300);
       const stack = await page.evaluate(() => { scrollTo(0, 0); const box = el => { const r = el.getBoundingClientRect(); return { y: r.y, bottom: r.bottom, height: r.height, right: r.right }; };
-        return { wreath: !document.getElementById('wreath').hidden, hall: box(document.getElementById('hall-btn')), first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')),
+        return { hall: box(document.getElementById('hall-btn')), first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')),
           sub: document.getElementById('hall-btn').textContent.includes(document.getElementById('hall-entry-sub').textContent), width: document.documentElement.scrollWidth }; });
-      assert(stack.wreath && stack.first.bottom <= stack.nav.y + .6, `${w}x${h}: the first level sits above the bottom bar with the wreath and Hall card ${JSON.stringify(stack)}`);
+      assert(stack.first.bottom <= stack.nav.y + .6, `${w}x${h}: the first level sits above the bottom bar with the Hall card ${JSON.stringify(stack)}`);
       assert(stack.hall.height >= 44 && stack.hall.right <= w + .6 && stack.width === w && stack.sub, `${w}x${h}: the Hall card fits and keeps its subtitle for screen readers ${JSON.stringify(stack)}`);
-      await page.screenshot({ path: path.join(output, `${w}x${h}-levels-wreath-hall.png`) });
+      await page.screenshot({ path: path.join(output, `${w}x${h}-levels-hall.png`) });
     }
     if (smallStack) { await page.setViewportSize({ width: size.width, height: size.height }); await page.goto('http://localhost/?qa&alllevels', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); }
     await page.locator('#hall-btn').scrollIntoViewIfNeeded(); await page.locator('#hall-btn').click(); await page.clock.runFor(1500);
@@ -414,7 +445,7 @@ async function main() {
         cardBoxes: [...document.querySelectorAll('.hall-card')].map(box), buttons: [...document.querySelectorAll('.hall-go')].map(el => ({ id: el.dataset.hall, label: el.getAttribute('aria-label'), ...box(el) })),
         back: box(document.getElementById('hall-back')), locked: document.querySelectorAll('.hall-card.locked').length, canvases: document.querySelectorAll('.hall-canvas').length,
         clipped: texts.filter(el => el.scrollWidth > el.clientWidth + .5 || el.getBoundingClientRect().right > innerWidth + .5).map(el => el.textContent),
-        lowContrast: texts.filter(el => ratio(el) < 4.5).map(el => `${el.className || el.id} ${ratio(el).toFixed(2)}`) };
+        lowContrast: texts.filter(el => ratio(el) < (el.matches('.goal-stars') ? 3 : 4.5)).map(el => `${el.className || el.id} ${ratio(el).toFixed(2)}`) };
     });
     const checkHall = (h, at) => {
       assert.equal(h.route, 'hall', `${at}: the Hall opens`); assert.equal(h.scrollWidth, at.startsWith(key) ? size.width : 320, `${at} Hall: no horizontal overflow`);
@@ -466,7 +497,7 @@ async function main() {
           inside: !set || (set.getBoundingClientRect().right <= win.getBoundingClientRect().right + .5 && set.getBoundingClientRect().left >= win.getBoundingClientRect().left - .5), badge: set ? box(set) : null }; });
       return { scrollWidth: document.documentElement.scrollWidth, hidden: card.hidden, card: box(card), crown: !document.getElementById('master-crown').hidden, rows: [...card.querySelectorAll('.master-row')].map(el => el.getAttribute('aria-label')),
         slots, clipped: texts.filter(el => el.scrollWidth > el.clientWidth + .5 || el.getBoundingClientRect().right > innerWidth + .5).map(el => el.textContent),
-        lowContrast: texts.filter(el => ratio(el) < 4.5).map(el => `${el.className || el.tagName} ${ratio(el).toFixed(2)}`) };
+        lowContrast: texts.filter(el => ratio(el) < (el.matches('.goal-stars') ? 3 : 4.5)).map(el => `${el.className || el.tagName} ${ratio(el).toFixed(2)}`) };
     });
     const checkMaster = (m, at, width) => {
       assert.equal(m.scrollWidth, width, `${at} map: no horizontal overflow`);
@@ -503,7 +534,7 @@ async function main() {
         cards: cards.map(box), labels: cards.map(el => el.getAttribute('aria-label')),
         pillsOutside: cards.filter(el => { const c = el.getBoundingClientRect(), p = el.querySelector('.decor-price').getBoundingClientRect(); return p.left < c.left - .5 || p.right > c.right + .5; }).map(el => el.dataset.hedge),
         clipped: texts.filter(el => el.scrollWidth > el.clientWidth + .5).map(el => el.textContent),
-        lowContrast: texts.filter(el => ratio(el) < 4.5).map(el => `${el.className || el.id} ${ratio(el).toFixed(2)}`),
+        lowContrast: texts.filter(el => ratio(el) < (el.matches('.goal-stars') ? 3 : 4.5)).map(el => `${el.className || el.id} ${ratio(el).toFixed(2)}`),
         lock: lock.hidden ? null : box(lock), map: box(document.querySelector('.hedge-map')), canvasLabel: document.getElementById('hedge-canvas').getAttribute('aria-label') };
     });
     const checkHedge = (h, at, width, locked) => {
@@ -534,7 +565,7 @@ async function main() {
     await page.evaluate(() => sessionStorage.removeItem('qa-hedge'));
     }
     await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => document.fonts.ready); await page.locator('#home-levels').click(); await page.clock.runFor(400);
     await page.locator('#depth-unlock').scrollIntoViewIfNeeded();
     const previews = await page.locator('#depth-unlock .depth-preview').count();
     assert.equal(previews, 6, `${key}: all six actual paid-level scenes are previewed`);

@@ -570,14 +570,15 @@
   function setRoute(next) {
     route = next; cancelInteraction(); cardsUp = false;
     if (next !== 'game' && countLeft > 0) { countLeft = 0; renderCount(); }
-    for (const name of ['game', 'levels', 'hall', 'garden', 'collection', 'worlds']) $(`${name}-view`).hidden = next !== name;
+    for (const name of ['game', 'home', 'levels', 'hall', 'garden', 'collection', 'worlds']) $(`${name}-view`).hidden = next !== name;
     for (const name of ['rush', 'garden', 'collection', 'worlds']) {
-      const active = next === name || (name === 'rush' && (next === 'game' || next === 'levels' || next === 'hall'));
+      const active = next === name || (name === 'rush' && (next === 'game' || next === 'home' || next === 'levels' || next === 'hall'));
       $(`${name}-btn`).classList.toggle('active', active); $(`${name}-btn`).setAttribute('aria-current', active ? 'page' : 'false');
     }
     if (next === 'garden') renderGarden();
     if (next === 'collection') { keepsakePreview = null; showcase.dirty = true; renderCollection(); }
     if (next === 'worlds') renderWorlds();
+    if (next === 'home') renderHome();
     if (next === 'levels') renderLevels();
     if (next === 'hall') renderHall();
     document.body.dataset.view = next; orientationNote();
@@ -907,6 +908,51 @@
     }
     return sceneSlices.get(level.key);
   }
+  // ---------- Play home ----------
+  // A returning player lands here: the rank card, one big Continue (a run to pick up, else the next level, else a level
+  // to three-star, else today's Rush), Today's Rush, today's goals and wreath, and the Levels map one tap away. No
+  // offers: Continue never points at a locked level or the taste, and nothing here is for sale.
+  function continueTarget() {
+    if (inProgress() && !isHall() && !isTutorial()) {
+      if (isDepth()) return { kind: 'board', tag: 'Resume', id: game.plan.id, title: isTaste() ? `Level ${game.plan.id} taste` : `Level ${game.plan.id}`, sub: `${Depths.level(game.plan.id).name} · wave ${game.wave} of ${game.finalWave}` };
+      return { kind: 'board', tag: 'Resume', id: 0, title: 'Meadow Rush', sub: `Wave ${game.wave} · ${fmt(game.score)} points` };
+    }
+    const kept = keptRun();
+    if (kept) return { kind: 'kept', run: kept, tag: 'Resume', id: kept.level, title: `Level ${kept.level}`, sub: `${Depths.level(kept.level).name} · wave ${kept.wave} of ${Depths.waveCount}` };
+    const open = Depths.levels.filter(level => depthOpen(level.id) && depthPaid(level.id));
+    const fresh = open.find(level => !save.depths[level.id]?.stars);
+    if (fresh) { const best = save.depths[fresh.id]?.wave || 0;
+      return { kind: 'level', tag: best ? 'Continue' : fresh.id === 1 ? 'Play' : 'Next level', id: fresh.id, title: `Level ${fresh.id}`, sub: best ? `${fresh.name} · best wave ${best}` : fresh.name }; }
+    const shine = open.find(level => (save.depths[level.id]?.stars || 0) < 3);
+    if (shine) return { kind: 'level', tag: 'Go for ★★★', id: shine.id, title: `Level ${shine.id}`, sub: `${shine.name} · ${save.depths[shine.id].stars} of 3 stars` };
+    return { kind: 'rush', tag: 'Play', id: 0, title: "Today's Rush", sub: rushDayName() || 'Endless waves' };
+  }
+  function renderHome() {
+    renderRankCard($('home-rank'));
+    const t = continueTarget(), level = t.id ? Depths.level(t.id) : null, art = level ? sceneSlice(level) : '';
+    $('home-continue-tag').textContent = t.tag; $('home-continue-title').textContent = t.title; $('home-continue-sub').textContent = t.sub;
+    $('home-continue-badge').textContent = t.id ? String(t.id) : '∞';
+    const scene = $('home-continue-scene'); scene.hidden = !art; if (art && scene.getAttribute('src') !== art) scene.setAttribute('src', art);
+    $('home-continue').dataset.kind = t.kind; if (level) $('home-continue').dataset.key = level.key; else delete $('home-continue').dataset.key;
+    $('home-continue').setAttribute('aria-label', `${t.tag.replace('★★★', 'three stars')}: ${t.title}, ${t.sub}`);
+    const day = rushDayName(), played = save.rush.runs || save.rush.best > 0, best = played ? `best wave ${save.rush.bestWave}` : 'how far can you go?';
+    $('home-rush-sub').textContent = day ? `${day} · ${best}` : `Endless waves · ${best}`;
+    $('home-rush').setAttribute('aria-label', `Today's Rush${day ? `, today's meadow: ${day}` : ''}. ${played ? `Best wave ${save.rush.bestWave}.` : 'Endless waves.'}`);
+    const cleared = Depths.levels.filter(l => save.depths[l.id]?.stars).length, stars = Depths.levels.reduce((n, l) => n + (save.depths[l.id]?.stars || 0), 0);
+    $('home-levels-sub').textContent = cleared ? `${cleared} of ${Depths.total} cleared · ${stars} ★` : 'Ten levels, each one deeper';
+    renderGoals();
+  }
+  function playContinue() {
+    BloomSound.wake();
+    const t = continueTarget();
+    if (t.kind === 'board') resumeBoard();
+    else if (t.kind === 'kept') resumeRun(t.run);
+    else if (t.kind === 'level') startDepth(t.id);
+    else openRush();
+  }
+  // Players land on the Play home; the review links (?alllevels) are for checking levels, so they land on the map.
+  const landingView = () => reviewAll ? 'levels' : 'home';
+  function openHome() { if (preview) exitPreview(); closeDialogs(); setRoute('home'); }
   // Today's meadow on the Rush card and in How to play: the day's board has a small name, the same for everyone today.
   function renderRushDay() {
     const name = rushDayName();
@@ -1921,6 +1967,7 @@
   function refreshStoreViews() {
     if (route === 'worlds') renderWorlds();
     if (route === 'collection') renderKeepsakes();
+    if (route === 'home') { renderHome(); renderLevels(); }
     if (route === 'levels') renderLevels();
     if (route === 'hall') renderHall();
     if (currentWorld && chapters[currentWorld.id] && $('world-dialog').open) renderChapter(currentWorld);
@@ -4349,7 +4396,7 @@
     // The tutorial teaches the powerups, so the one-time powerups tip is done too.
     const first = !save.tutorial; save.tutorial = true; save.powersMet = true; persist();
     if (play) { startDepth(1); return; }
-    startLevel({ id: 'rush', name: 'Meadow Rush' }, { behind: true }); setRoute('levels');
+    startLevel({ id: 'rush', name: 'Meadow Rush' }, { behind: true }); setRoute(landingView());
     if (first) toast('You can play the tutorial again from the ? button.');
   }
   function nudgeTutorial() { if (!isTutorial()) return; BloomSound.play('tap'); $('tutorial').dataset.nudge = String(++tutorialNudges % 2); }
@@ -4405,7 +4452,11 @@
       finger.setProperty('--dx', `${(v.finger[0] - Tutorial.launcher.x) * sx}px`); finger.setProperty('--dy', `${(v.finger[1] - Tutorial.launcher.y + 26) * sy}px`);
     }
   }
-  $('rush-btn').addEventListener('click', openLevels);
+  $('rush-btn').addEventListener('click', openHome);
+  $('home-continue').addEventListener('click', playContinue);
+  $('home-rush').addEventListener('click', () => { BloomSound.wake(); openRush(); });
+  $('home-levels').addEventListener('click', () => { BloomSound.wake(); BloomSound.play('tap'); openLevels(); });
+  $('home-rank').addEventListener('click', openStyle);
   $('levels-rush-btn').addEventListener('click', openRush);
   $('hall-btn').addEventListener('click', () => { BloomSound.wake(); BloomSound.play('tap'); openHall(); });
   $('hall-back').addEventListener('click', () => { BloomSound.wake(); BloomSound.play('tap'); setRoute('levels'); });
@@ -4534,7 +4585,12 @@
       // Already on the map: bring up the level to play next, or Meadow Rush once every level is cleared.
       const next = $('depth-map').querySelector?.('.depth-card.next') || (play === 'levels' ? $('depth-map').querySelector?.('.depth-card') : null) || $('levels-rush-btn');
       next.scrollIntoView(scroll); next.focus?.({ preventScroll: true });
-    } else if (play === 'rush' || play === 'levels') openLevels();
+    } else if (play === 'rush' || play === 'levels') {
+      // From the Play home: the map opens with the level to play next brought up.
+      openLevels();
+      const next = $('depth-map').querySelector?.('.depth-card.next') || (play === 'levels' ? $('depth-map').querySelector?.('.depth-card') : null) || $('levels-rush-btn');
+      next.scrollIntoView(scroll);
+    }
     else if (play === 'daily') startLevel(BloomLevels.dailyLevel(localDate()));
     else if (play === 'puzzles') openWorld('meadow');
     else if (play === 'moon' || play === 'koi') openWorld(play);
@@ -4575,7 +4631,7 @@
     wear.disabled = true; wear.textContent = 'Wearing'; toast(`Wearing the ${Rank.byId[wear.dataset.rankWear].name}!`);
   });
   $('collection-rank').addEventListener('click', openStyle);
-  $('style-dialog').addEventListener('close', () => { if (route === 'collection') renderRankCard($('collection-rank')); });
+  $('style-dialog').addEventListener('close', () => { if (route === 'collection') renderRankCard($('collection-rank')); if (route === 'home') renderHome(); });
   $('style-trails').addEventListener('click', styleTap);
   $('style-pods').addEventListener('click', styleTap);
   $('close-style').addEventListener('click', () => closeDialog('style-dialog'));
@@ -4646,7 +4702,7 @@
   $('help-btn').addEventListener('click', () => {
     const play = route === 'game';
     helpWhole(); $('help-dialog').scrollTop = 0;
-    $('levels-help').open = play ? isDepth() : route === 'levels' || route === 'hall' || route === 'collection';
+    $('levels-help').open = play ? isDepth() : route === 'home' || route === 'levels' || route === 'hall' || route === 'collection';
     $('rush-help').open = play && isRush() && !isDepth();
     $('campaign-help').open = play ? !isRush() && !isChapter() : route === 'garden';
     $('moon-help').open = play ? isMoon() : route === 'worlds';
@@ -5038,7 +5094,9 @@
   updateSettings(); persist(); renderMeadow(); renderDaily();
   // The game opens on the level map; an endless Rush board waits behind it until a level is picked.
   const initial = { id: 'rush', name: 'Meadow Rush' };
-  startLevel(initial, { behind: true }); setRoute('levels'); resize(); requestAnimationFrame(frame);
+  // A returning player lands on the Play home (the map is one tap away); a new one goes into the tutorial below. The map is
+  // drawn once here too, so its first tap shows it at once.
+  startLevel(initial, { behind: true }); renderLevels(); setRoute(landingView()); resize(); requestAnimationFrame(frame);
   // A brand-new player starts with the tutorial; it leads into level 1.
   if (!save.tutorial) startTutorial();
   else wreathOnOpen();

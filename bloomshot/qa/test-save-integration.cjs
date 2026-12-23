@@ -235,10 +235,10 @@ test('Music has its own switch: an old save shows it on, turning it off is saved
   assert.deepEqual(calls, [false, true, false]); assert.equal(both.saved().settings.music, true);
   // The soundtrack hears the board: home in the menus and endless Rush, a level's own groove in that level.
   const states = []; both.context.BloomSound.music = { frame: state => states.push(state) };
-  both.frame(); assert.equal(states.at(-1).route, 'levels'); assert.equal(states.at(-1).groove, 'home');
+  both.frame(); assert.equal(states.at(-1).route, 'home'); assert.equal(states.at(-1).groove, 'home');
   both.click('levels-rush-btn'); both.frame(200);
   assert.equal(states.at(-1).route, 'game'); assert.equal(states.at(-1).groove, 'home'); assert.equal(states.at(-1).threat >= 0, true);
-  both.click('rush-btn'); both.frame(200); assert.equal(states.at(-1).route, 'levels'); assert.equal(states.at(-1).groove, 'home');
+  both.click('rush-btn'); both.click('home-levels'); both.frame(200); assert.equal(states.at(-1).route, 'levels'); assert.equal(states.at(-1).groove, 'home');
   both.click('depth-map', { depth: '1' }); both.frame(200);
   assert.equal(states.at(-1).route, 'game'); assert.equal(states.at(-1).groove, 'meadow');
   const count = states.length; both.frame(); assert.equal(states.length, count, 'about ten times a second, not every frame');
@@ -270,7 +270,7 @@ test('Completed Rush rewards are saved before the result dialog and cannot repea
   assert.equal(app.$('result-dialog').open, false);
   for (let i = 0; i < 40; i++) app.frame();
   assert.equal(app.$('result-dialog').open, true); assert.equal(app.$('reward-seeds').textContent, '+8 seeds');
-  app.click('grow-garden-btn'); app.click('rush-btn');
+  app.click('grow-garden-btn'); app.click('rush-btn'); app.click('home-levels');
   assert.equal(app.context.bloomshotState.route, 'levels'); assert.equal(app.$('resume-btn').hidden, true, 'a finished run is not offered to resume');
   assert.deepEqual(app.saved(), completed);
 });
@@ -302,7 +302,7 @@ test('Visual previews grant no progress and restore the original in-progress run
   app.preview(); assert.equal(app.context.bloomshotState.preview, true);
   const previewGame = app.games.at(-1); previewGame.win(); app.frame();
   assert.deepEqual(app.saved(), before);
-  app.click('worlds-btn'); app.click('rush-btn');
+  app.click('worlds-btn'); app.click('rush-btn'); app.click('home-levels');
   assert.equal(app.context.bloomshotState.preview, false); assert.equal(app.context.bloomshotState.mode, 'rush');
   const count = app.games.length; app.click('levels-rush-btn'); assert.equal(app.games.length, count, 'the waiting run is picked up, not replaced');
   original.totalBlooms = 24; original.wave = 3; original._lose(); app.frame();
@@ -311,7 +311,7 @@ test('Visual previews grant no progress and restore the original in-progress run
 });
 test('Visual preview restoration never regrants an already-earned result', () => {
   const app = boot(legacySave()); app.finishRush(); app.click('garden-btn'); const earned = app.saved();
-  app.preview(); app.click('worlds-btn'); app.click('rush-btn');
+  app.preview(); app.click('worlds-btn'); app.click('rush-btn'); app.click('home-levels');
   assert.equal(app.context.bloomshotState.preview, false); assert.equal(app.context.bloomshotState.route, 'levels');
   for (let i = 0; i < 40; i++) app.frame();
   assert.deepEqual(app.saved(), earned);
@@ -368,7 +368,7 @@ test('A world preview restores a Moon trial and its reward without leaking it to
   const app = boot(legacySave()); app.click('worlds-btn'); app.click('worlds-grid', { world: 'moon' }); app.click('world-preview-btn');
   app.games.at(-1).fire(0, -1); app.games.at(-1).win(); app.frame(); const after = app.saved();
   app.click('garden-btn'); app.preview(); app.games.at(-1).win(); app.frame();
-  app.click('worlds-btn'); app.click('rush-btn');
+  app.click('worlds-btn'); app.click('rush-btn'); app.click('home-levels');
   assert.equal(app.context.bloomshotState.level, 'moon-1'); assert.equal(app.context.bloomshotState.theme, 'moon');
   assert.deepEqual(app.saved(), after);
 });
@@ -441,7 +441,7 @@ test('The Complete Garden states its price and exact saving everywhere it is off
   app.click('keepsake-shelf', { keepsake: 'firefly' }); assert.equal(app.saved().keepsake, 'firefly');
   app.click('worlds-btn'); app.click('worlds-grid', { world: 'koi' });
   assert(!app.$('world-detail').innerHTML.includes('data-buy'));
-  app.click('rush-btn'); assert(!app.$('depth-map').innerHTML.includes('data-buy'), 'nothing left to sell on the level map');
+  app.click('rush-btn'); app.click('home-levels'); assert(!app.$('depth-map').innerHTML.includes('data-buy'), 'nothing left to sell on the level map');
   app.click('keepsake-shelf', { buy: BUNDLE }); assert.deepEqual(store.purchases, [BUNDLE], 'an owned bundle never opens the store again');
 });
 test('Owning any part offers only the parts still missing, never the Complete Garden', () => {
@@ -728,7 +728,7 @@ test('Growing in the meadow and clearing two puzzles finish the day, paying each
   const save = legacySave(); save.garden = { seeds: 4, levels: {}, selectedId: 'sunbell' };
   const app = boot(save, { today: GOAL_DAY, goals: true }); app.click('garden-btn');
   app.click('plant-btn'); assert.equal(app.saved().garden.seeds, 4); assert.equal(app.$('toast').textContent, 'Goal done! Grow, build or say hi in your meadow. +4 seeds.');
-  app.click('rush-btn'); app.finishRush(24, 4); settle(app); assert.match(app.$('result-goals').innerHTML, /1\/3 today|2\/3 today/); app.click('result-garden-btn');
+  app.click('rush-btn'); app.click('home-levels'); app.finishRush(24, 4); settle(app); assert.match(app.$('result-goals').innerHTML, /1\/3 today|2\/3 today/); app.click('result-garden-btn');
   app.click('level-grid', { level: '1' }); app.games.at(-1).win(); settle(app);
   assert.equal(app.$('result-goals').hidden, true);
   app.click('retry-btn'); app.games.at(-1).win(); settle(app);
@@ -746,7 +746,7 @@ test('A finished meadow never strands its goal: saying hi to a friend there pays
   assert.equal(app.saved().garden.seeds, 4); assert.deepEqual(app.saved().goals, { day: '2026-10-04', ids: ['rush-wave', 'puzzles', 'meadow'], progress: [0, 0, 1], done: [false, false, true], bonus: false });
   assert.equal(app.$('goals-count').textContent, '1/3 done', 'the goal list ticks the meadow goal right away');
   app.click('friend-spots', { friend: 'pip' }); assert.equal(app.saved().garden.seeds, 4, 'a second hello pays nothing more');
-  app.click('rush-btn'); app.finishRush(24, 4); settle(app); app.click('result-garden-btn');
+  app.click('rush-btn'); app.click('home-levels'); app.finishRush(24, 4); settle(app); app.click('result-garden-btn');
   app.click('level-grid', { level: '1' }); app.games.at(-1).win(); settle(app);
   app.click('retry-btn'); app.games.at(-1).win(); settle(app);
   assert.match(app.$('result-goals').innerHTML, /All 3 goals done! \+6 bonus seeds\./);
@@ -786,9 +786,9 @@ test('Only a friend who has moved in can be greeted for the goal, and a hello on
   assert.deepEqual(Goals.legacyForDay('2026-11-02').map(g => g.id), ['rush-wave', 'daily', 'moon']);
   app.click('friend-spots', { friend: 'biscuit' }); assert.equal(app.saved().garden.seeds, 0);
 });
-test("The Today strip on the Levels map shows the day's three goals and the bonus, and each goal goes where it is played", () => {
+test("The Today strip on the Play home shows the day's three goals and the bonus, and each goal goes where it is played", () => {
   let app = boot(legacySave(), { today: GOAL_DAY, goals: true });
-  assert.equal(app.context.bloomshotState.route, 'levels');
+  assert.equal(app.context.bloomshotState.route, 'home');
   let html = app.$('today-goals').innerHTML;
   assert.equal((html.match(/class="today-goal"/g) || []).length, 3);
   assert.match(html, /data-goal="rush" style="--p:0" aria-label="Reach wave 4\. 0 of 4\."><span class="today-ring" aria-hidden="true"><\/span><span class="today-name" aria-hidden="true">Wave 4<\/span>/);
@@ -798,11 +798,11 @@ test("The Today strip on the Levels map shows the day's three goals and the bonu
   app.finishRush(24, 2); settle(app); app.click('result-garden-btn');
   assert.match(app.$('today-goals').innerHTML, /data-goal="rush" style="--p:50"/, 'the ring fills as the goal moves');
   app.click('levels-rush-btn'); app.finishRush(24, 5); settle(app); app.click('result-garden-btn');
-  assert.equal(app.context.bloomshotState.route, 'levels');
+  assert.equal(app.context.bloomshotState.route, 'levels'); app.click('rush-btn'); assert.equal(app.context.bloomshotState.route, 'home');
   assert.match(app.$('today-goals').innerHTML, /class="today-goal done" type="button" data-goal="rush" style="--p:100" aria-disabled="true" aria-label="Reach wave 4\. Done\."/);
   assert.equal(app.$('today-strip').getAttribute('aria-label'), "Today's goals, 1 of 3 done. Finish all 3 for +6 bonus seeds.");
   const next = app.$('depth-map').querySelector('.depth-card.next'), before = next.scrolled;
-  app.click('today-goals', { goal: 'rush' }); assert.equal(app.context.bloomshotState.route, 'levels'); assert.equal(next.scrolled, before + 1, 'on the map, a Rush goal brings up the level to play next');
+  app.click('today-goals', { goal: 'rush' }); assert.equal(app.context.bloomshotState.route, 'levels'); assert.equal(next.scrolled, before + 1, 'from home, a Rush goal opens the map on the level to play next');
   app.click('today-goals', { goal: 'meadow' }); assert.equal(app.context.bloomshotState.route, 'garden'); assert(app.$('meadow-canvas').scrolled > 0);
   app.click('rush-btn'); app.click('today-goals', { goal: 'puzzles' }); assert.equal(app.context.bloomshotState.route, 'game'); assert.equal(app.games.at(-1).mode, undefined);
   app.click('rush-btn'); app.click('today-goals', { goal: 'moon' }); assert.equal(app.$('world-dialog').open, true);
@@ -976,8 +976,9 @@ testAsync('Unreadable, foreign, unanswered or unverifiable native backup decisio
 const depthGame = app => { const game = app.games.at(-1); assert.equal(game.mode, 'rush'); assert(game.plan, 'a level is running'); return game; };
 const settleLevel = app => { for (let i = 0; i < 40; i++) app.frame(); };
 test('The game opens on the level map: level 1 is open, the rest wait their turn, and a locked card never starts', () => {
-  // A brand-new player gets the tutorial first; skipping it lands on the map.
+  // A brand-new player gets the tutorial first; skipping it lands on the Play home, one tap from the map.
   const app = boot(undefined); app.click('tutorial-skip');
+  assert.equal(app.context.bloomshotState.route, 'home'); assert.equal(app.$('home-view').hidden, false); app.click('home-levels');
   assert.equal(app.context.bloomshotState.route, 'levels'); assert.equal(app.$('levels-view').hidden, false); assert.equal(app.$('game-view').hidden, true);
   assert(app.$('rush-btn').classList.contains('active'), 'Play is the active tab');
   const map = app.$('depth-map').innerHTML;
@@ -1030,9 +1031,9 @@ test('A brand-new player starts in the tutorial; a returning player goes straigh
   assert.equal(fresh.$('tutorial').hidden, false); assert.equal(fresh.$('tutorial-title').textContent, 'Aim and fire');
   assert.equal(fresh.$('tutorial-step').textContent, '1 of 7'); assert.equal(fresh.saved().tutorial, false);
   const back = boot(legacySave());
-  assert.equal(back.context.bloomshotState.route, 'levels'); assert.equal(back.$('tutorial').hidden, true); assert.equal(back.saved().tutorial, true);
+  assert.equal(back.context.bloomshotState.route, 'home'); assert.equal(back.$('tutorial').hidden, true); assert.equal(back.saved().tutorial, true);
   // Someone who started a level or Rush before the tutorial existed but never finished one has seen the powerups tip.
-  assert.equal(boot({ version: 1, powersMet: true }).context.bloomshotState.route, 'levels');
+  assert.equal(boot({ version: 1, powersMet: true }).context.bloomshotState.route, 'home');
   assert.equal(fresh.saved().powersMet, false, 'the tutorial does not count as having started a run');
 });
 test('The all-levels web preview opens every level in separate progress and never unlocks a native install', () => {
@@ -1067,7 +1068,7 @@ test('Played through on the real board, the tutorial finishes in under 46 second
   const game = depthGame(app); assert.equal(game.plan.id, 1); assert.equal(app.context.document.body.dataset.tutorial, '');
   assert.equal(app.$('tutorial').hidden, true); assert.equal(app.saved().tutorial, true); assert.equal(app.saved().powersMet, true, 'no powerups tip after learning them');
   assert.notEqual(app.$('toast').textContent, 'New: powerups! Tap one above Split, then fire.');
-  assert.equal(boot(app.saved()).context.bloomshotState.route, 'levels', 'it plays once');
+  assert.equal(boot(app.saved()).context.bloomshotState.route, 'home', 'it plays once');
 });
 test('While a card waits, only the control it names works; anything else just nudges the card', () => {
   const app = boot(undefined), before = app.saved().powers;
@@ -1105,14 +1106,14 @@ test('The petal card lights the petal on the board and the Turn petal button; to
 });
 test('Skip ends it for good, and How to play can start it again', () => {
   const app = boot(undefined); app.frame(); app.click('tutorial-skip');
-  assert.equal(app.context.bloomshotState.route, 'levels'); assert.equal(app.saved().tutorial, true); assert.equal(app.$('tutorial').hidden, true);
+  assert.equal(app.context.bloomshotState.route, 'home'); assert.equal(app.saved().tutorial, true); assert.equal(app.$('tutorial').hidden, true);
   assert.equal(app.$('toast').textContent, 'You can play the tutorial again from the ? button.');
   app.click('help-btn'); assert.equal(app.$('tutorial-replay').hidden, false);
   app.click('tutorial-replay'); app.frame();
   assert.equal(app.context.bloomshotState.route, 'game'); assert.equal(app.$('level-name').textContent, 'How to play'); assert.equal(app.$('help-dialog').open, false);
   app.click('help-btn'); assert.equal(app.$('tutorial-replay').hidden, true, 'no replay button while it plays');
   app.$('help-dialog').close(); app.$('toast').textContent = '';
-  app.click('tutorial-skip'); assert.equal(app.context.bloomshotState.route, 'levels'); assert.equal(app.$('toast').textContent, '', 'the reminder only shows the first time');
+  app.click('tutorial-skip'); assert.equal(app.context.bloomshotState.route, 'home'); assert.equal(app.$('toast').textContent, '', 'the reminder only shows the first time');
 });
 test('The tip Skip leaves on the map is put away when Level 1 opens, so it never covers the level\'s name and score', () => {
   const app = boot(undefined); app.frame(); app.click('tutorial-skip');
@@ -1242,7 +1243,7 @@ test('A level opened by a first clear greets the player on the map until they pl
   app.click('result-garden-btn');
   assert.match(app.$('depth-map').innerHTML, /class="depth-card next fresh" type="button" data-depth="2"/); assert.match(app.$('depth-map').innerHTML, /<span class="depth-new">New!<\/span>/);
   assert.equal((app.$('depth-map').innerHTML.match(/ fresh"/g) || []).length, 1, 'only the new level');
-  app.click('depth-map', { depth: '2' }); app.click('rush-btn');
+  app.click('depth-map', { depth: '2' }); app.click('rush-btn'); app.click('home-levels');
   assert(!app.$('depth-map').innerHTML.includes('fresh'), 'played once, it is just the next level');
   game = depthGame(app); assert.equal(game.plan.id, 2);
   app.click('depth-map', { depth: '1' }); game = depthGame(app); game.started = true; game.wave = 10; game.lives = 3; game._clearLevel(); settleLevel(app);
@@ -1266,9 +1267,9 @@ test('Back goes to the level map, and an unfinished level resumes from its card 
   assert.equal(app.$('resume-btn').hidden, false); assert.equal(app.$('resume-title').textContent, 'Resume level 1');
   const count = app.games.length;
   app.click('resume-btn'); assert.equal(app.context.bloomshotState.route, 'game'); assert.equal(app.games.length, count);
-  app.click('rush-btn'); app.click('depth-map', { depth: '1' }); assert.equal(app.games.length, count); assert.equal(app.games.at(-1), game);
+  app.click('rush-btn'); app.click('home-levels'); app.click('depth-map', { depth: '1' }); assert.equal(app.games.length, count); assert.equal(app.games.at(-1), game);
   app.click('restart-btn'); assert.equal(app.games.length, count + 1); assert.equal(depthGame(app).plan.id, 1);
-  app.click('rush-btn'); app.click('levels-rush-btn'); assert.equal(app.games.at(-1).plan, null, 'Meadow Rush is endless');
+  app.click('rush-btn'); app.click('home-levels'); app.click('levels-rush-btn'); assert.equal(app.games.at(-1).plan, null, 'Meadow Rush is endless');
 });
 const cleared = (...ids) => { const save = legacySave(); save.depths = Object.fromEntries(ids.map(id => [id, { stars: 2, best: 1000, wave: 10 }])); return save; };
 test('The levels unlock says what it holds and what it costs, buys only through the store, and opens level 5', () => {
@@ -1300,7 +1301,7 @@ test('Clearing level 4 offers a free taste of level 5; with the levels owned, Ne
   assert(!free.$('retry-btn').classList.contains('primary')); assert.equal(free.$('result-offer').hidden, true, 'nothing is sold on this card');
   free.click('result-garden-btn');
   assert.match(free.$('depth-map').innerHTML, /class="depth-card paid taste next fresh" type="button" data-depth="5"/, 'the map greets the taste as new');
-  free.click('rush-btn'); free.click('depth-map', { depth: '4' }); game = depthGame(free); game.started = true; game.wave = 10; game.lives = 3; game._clearLevel(); settleLevel(free);
+  free.click('rush-btn'); free.click('home-levels'); free.click('depth-map', { depth: '4' }); game = depthGame(free); game.started = true; game.wave = 10; game.lives = 3; game._clearLevel(); settleLevel(free);
   free.click('next-btn'); game = depthGame(free);
   assert.equal(game.plan.id, 5); assert.equal(game.plan.taste, true); assert.equal(game.finalWave, 3); assert.equal(free.context.bloomshotState.theme, 'depth-lake');
   free.frame(); assert.equal(free.$('level-label').textContent, 'Level 5 · Wave 1/3');
@@ -1371,13 +1372,13 @@ test('A caught gift is saved at once, before the run ends', () => {
   assert.match(app.$('power-right').innerHTML, /aria-label="Bee Line, 2 left\./);
 });
 test('The powerup shelf shows counts, never sells on the web or before launch, and buys exactly one per tap', () => {
-  const web = boot(legacySave()); web.click('rush-btn');
+  const web = boot(legacySave()); web.click('rush-btn'); web.click('home-levels');
   assert.match(web.$('power-shelf').innerHTML, /You have 1/); assert(!web.$('power-shelf').innerHTML.includes('data-buy'));
   assert.match(web.$('power-shelf').innerHTML, /You can buy more in the Bloomshot app\. Gift bubbles in the waves hold more, free\./);
   assert.equal(web.$('power-total').textContent, '4 in your bag');
-  const offSale = boot(legacySave(), { store: fakeStore({ live: true, available: false, powers: true }) }); offSale.click('rush-btn');
+  const offSale = boot(legacySave(), { store: fakeStore({ live: true, available: false, powers: true }) }); offSale.click('rush-btn'); offSale.click('home-levels');
   assert.match(offSale.$('power-shelf').innerHTML, /Not on sale yet\./); assert(!offSale.$('power-shelf').innerHTML.includes('data-buy'));
-  const store = fakeStore({ live: true, available: true, powers: true }), app = boot(legacySave(), { store }); app.click('rush-btn');
+  const store = fakeStore({ live: true, available: true, powers: true }), app = boot(legacySave(), { store }); app.click('rush-btn'); app.click('home-levels');
   assert.match(app.$('power-shelf').innerHTML, /data-buy="bloomshot\.power\.dandelion"[^>]*>Get 1 · \$0\.29</);
   assert.match(app.$('power-shelf').innerHTML, /Each button buys exactly what it says\./);
   app.click('power-shelf', { buy: 'bloomshot.power.dandelion' });
@@ -1389,9 +1390,9 @@ test('The powerup shelf shows counts, never sells on the web or before launch, a
   for (const id of ['sunburst', 'beeline']) assert.equal(app.saved().powers[id], 1, 'buying one never touches the others');
 });
 test('Packs on the shelf: five of one kind or the bag with five of each, shown in full, each counted once', () => {
-  const offSale = boot(legacySave(), { store: fakeStore({ live: true, available: false, powers: true }) }); offSale.click('rush-btn');
+  const offSale = boot(legacySave(), { store: fakeStore({ live: true, available: false, powers: true }) }); offSale.click('rush-btn'); offSale.click('home-levels');
   assert(!offSale.$('power-shelf').innerHTML.includes('Get 5') && !offSale.$('power-shelf').innerHTML.includes('20-powerup Bag'));
-  const store = fakeStore({ live: true, available: true, powers: true }), app = boot(legacySave(), { store }); app.click('rush-btn');
+  const store = fakeStore({ live: true, available: true, powers: true }), app = boot(legacySave(), { store }); app.click('rush-btn'); app.click('home-levels');
   const shelf = app.$('power-shelf').innerHTML;
   for (const p of Powers.list) assert.match(shelf, new RegExp(`data-buy="bloomshot\\.pack\\.${p.id}5"[^>]*>Get 5 · \\$0\\.49<`));
   assert.match(shelf, /20-powerup Bag/); assert.match(shelf, /5 of each, 20 in all\./); assert.match(shelf, /data-buy="bloomshot\.pack\.bag20"[^>]*>Get the bag · \$1\.00</);
@@ -1432,7 +1433,7 @@ test('Bought from the taste card, the unlock gives way to the full level 5', () 
   app.click('result-offer', { buy: Depths.product }); assert.deepEqual(store.purchases, [Depths.product]);
   assert.equal(app.$('result-offer').hidden, true); assert.equal(app.$('next-btn').hidden, false); assert.equal(app.$('next-btn').textContent, 'Play Glowworm Lake');
   app.click('next-btn'); const full = depthGame(app); assert.equal(full.plan.id, 5); assert.equal(full.plan.taste, false); assert.equal(full.finalWave, 10);
-  app.click('rush-btn'); assert(!app.$('depth-map').innerHTML.includes('taste'), 'owned, level 5 is just the next level');
+  app.click('rush-btn'); app.click('home-levels'); assert(!app.$('depth-map').innerHTML.includes('taste'), 'owned, level 5 is just the next level');
 });
 test('No taste before level 4 is cleared or once the levels are owned', () => {
   const early = boot(cleared(1, 2, 3)); const count = early.games.length;
@@ -1458,7 +1459,7 @@ test('Level records are cleaned on load and a cleared level opens the next one',
   assert.deepEqual(app.saved().settings, { ...before.settings, graphics: 'maximum', frameRate: false });
 });
 testAsync('Buying says exactly what arrived: one, five, or the bag', async () => {
-  const store = fakeStore({ live: true, available: true, powers: true }), app = boot(legacySave(), { store }); app.click('rush-btn');
+  const store = fakeStore({ live: true, available: true, powers: true }), app = boot(legacySave(), { store }); app.click('rush-btn'); app.click('home-levels');
   app.click('power-shelf', { buy: 'bloomshot.power.dandelion' }); await settled(); assert.equal(app.$('toast').textContent, '+1 Dandelion! You have 2.');
   app.click('power-shelf', { buy: 'bloomshot.pack.sunburst5' }); await settled(); assert.equal(app.$('toast').textContent, '+5 Sunburst! You have 6.');
   app.click('power-shelf', { buy: 'bloomshot.pack.bag20' }); await settled(); assert.equal(app.$('toast').textContent, '+20 powerups! 5 of each.');

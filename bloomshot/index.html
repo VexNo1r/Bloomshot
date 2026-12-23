@@ -126,17 +126,36 @@
         <div id="resume-count" class="resume-count" aria-hidden="true" hidden><span id="resume-number" class="resume-number">3</span></div>
       </section>
 
-      <section id="levels-view" class="view browse-view" aria-labelledby="levels-title" hidden>
-        <div class="screen-head">
-          <h1 id="levels-title" class="screen-title">Levels<span id="master-crown" class="master-crown" role="img" aria-label="Bloom Master" hidden><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M5 24 3 8l9 7 8-12 8 12 9-7-2 16Z" fill="#ffc83a" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 24h28v4H6Z" fill="#f6bb2e" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="17" r="2.6" fill="#ff6f91" stroke="#93600a" stroke-width="1.4"/><circle cx="11.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/><circle cx="28.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/></svg></span></h1>
-          <p id="levels-summary" class="screen-sub">Start at the top and dig down.</p>
-        </div>
+      <section id="home-view" class="view browse-view home-view" aria-labelledby="home-title" hidden>
+        <h1 id="home-title" class="sr-only">Play</h1>
+        <button id="home-rank" class="rank-card panel" type="button" aria-label="Bloom Rank"></button>
+        <button id="home-continue" class="home-continue" type="button">
+          <span class="home-continue-art" aria-hidden="true"><img id="home-continue-scene" class="home-continue-scene" alt="" hidden><span id="home-continue-badge" class="home-continue-badge">1</span></span>
+          <span class="home-continue-copy" aria-hidden="true"><span id="home-continue-tag" class="home-continue-tag">Continue</span><strong id="home-continue-title">Level 1</strong><span id="home-continue-sub"></span></span>
+          <span class="home-continue-play" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M9.6 6.9c0-1.1 1.2-1.8 2.2-1.2l8.3 5.2c.9.6.9 1.9 0 2.5l-8.3 5.2c-1 .6-2.2-.1-2.2-1.2Z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="home-rush" class="rush-card panel home-rush" type="button">
+          <span class="rush-card-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M10 7.8c0-1 1.1-1.6 1.9-1.1l7 4.4c.8.5.8 1.6 0 2.1l-7 4.4c-.8.5-1.9-.1-1.9-1.1Z" fill="currentColor"/></svg></span>
+          <span class="rush-card-copy"><strong>Today's Rush</strong><span id="home-rush-sub">Endless waves. How far can you go?</span></span>
+        </button>
         <div id="today-strip" class="today-strip panel" role="group" aria-label="Today's goals">
           <span class="today-label" aria-hidden="true">Today</span>
           <ol id="today-goals" class="today-goals"></ol>
           <span id="today-bonus" class="today-bonus" aria-hidden="true"><span class="purse-leaf"></span>+6</span>
         </div>
         <div id="wreath" class="wreath-strip" role="img" aria-label="Bloom wreath: 0 of 7 days"></div>
+        <button id="home-levels" class="home-levels" type="button">
+          <span class="home-levels-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M4 6.5 9.5 4l7 2.5L22 4v15.5L16.5 22l-7-2.5L4 22Z" fill="currentColor" opacity=".25"/><path d="M4 6.5 9.5 4l7 2.5L22 4v15.5L16.5 22l-7-2.5L4 22ZM9.5 4v15.5M16.5 6.5V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+          <span class="home-levels-copy"><strong>Levels map</strong><span id="home-levels-sub">Start at the top and dig down.</span></span>
+          <span class="hall-entry-go" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+      </section>
+
+      <section id="levels-view" class="view browse-view" aria-labelledby="levels-title" hidden>
+        <div class="screen-head">
+          <h1 id="levels-title" class="screen-title">Levels<span id="master-crown" class="master-crown" role="img" aria-label="Bloom Master" hidden><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M5 24 3 8l9 7 8-12 8 12 9-7-2 16Z" fill="#ffc83a" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 24h28v4H6Z" fill="#f6bb2e" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="17" r="2.6" fill="#ff6f91" stroke="#93600a" stroke-width="1.4"/><circle cx="11.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/><circle cx="28.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/></svg></span></h1>
+          <p id="levels-summary" class="screen-sub">Start at the top and dig down.</p>
+        </div>
         <button id="resume-btn" class="rush-card resume-card panel" type="button" hidden>
           <span class="rush-card-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M10 7.8c0-1 1.1-1.6 1.9-1.1l7 4.4c.8.5.8 1.6 0 2.1l-7 4.4c-.8.5-1.9-.1-1.9-1.1Z" fill="currentColor"/></svg></span>
           <span class="rush-card-copy"><strong id="resume-title">Resume</strong><span id="resume-sub"></span></span>
@@ -366,6 +385,7 @@
       <summary><span>Levels</span><small>Ten waves</small></summary>
       <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">4</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. The bar under your score warms from blue to gold as the chain grows. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">5</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">6</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Lose at wave 6 or later and you can try again from wave 6, free, for up to ★★. Lose to a guardian and you can try the boss on its own, free, for ★.</p></div></li><li><span class="help-number">7</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or levels.</p></div></li><li><span class="help-number">8</span><div><h3>Badges</h3><p>Each level has three badges: beat its guardian without losing a life on that wave, make a chain of 25, and clear it from wave 1 with no checkpoint restart.</p></div></li><li><span class="help-number">9</span><div><h3>Goals and the bloom wreath</h3><p>Three new goals sit at the top of the map each day, 4 seeds each. Finish any game on a day to add a flower to your bloom wreath. Missed days just wait. The seventh flower brings a free powerup.</p></div></li><li><span class="help-number">10</span><div><h3>Seeds</h3><p>Every level run pays seeds for its blooms, and deeper levels pay more. Grow your meadow with them. Once it is complete, the Hedge Garden opens with eight topiaries to trim.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your shots.</p>
+      <p class="help-tip">Play opens on your home: Continue, Today's Rush, today's goals and your Bloom Rank. Every game earns XP, and new ranks unlock seed trails and pod skins to wear from Style.</p>
     </details>
     <details id="guide-help" class="help-mode guide-help">
       <summary><span>Who's who</span><small id="guide-count"></small></summary>

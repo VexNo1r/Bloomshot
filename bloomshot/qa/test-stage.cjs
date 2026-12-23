@@ -584,7 +584,7 @@ test('The tutorial never gets the show, and a level picked up again does not rep
   assert(scripted.buds.every(b => b.enterAt === undefined));
   const app = level(player(), 1), game = app.game(); app.run(.3); game.started = true;
   const ribbons = titles(game).length;
-  app.click('rush-btn'); app.click('resume-btn'); app.run(.3);
+  app.click('rush-btn'); app.click('home-levels'); app.click('resume-btn'); app.run(.3);
   assert.equal(app.game(), game, 'the same run'); assert.equal(app.cues('intro').length, 1, 'no second intro');
   assert(titles(game).length <= ribbons, 'no second title');
 });

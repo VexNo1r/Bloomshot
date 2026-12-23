@@ -358,7 +358,7 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .today-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.1 var(--display);color:var(--ink)}
 .today-goal.done .today-name{color:var(--ink-soft)}
 /* The stars in a short label ("★★★ puzzle") sit a little smaller and closer, so the label fits whole on phones. */
-.today-name .goal-stars{font-size:.84em;letter-spacing:-.08em}
+.today-name .goal-stars{font-size:.84em;letter-spacing:-.08em;color:#a86c00}
 /* Up to 400 px wide (most phones, iPhone 13 at 390) the strip gives its three goals a little more room. */
 @media(max-width:400px){
   .today-strip{gap:4px;padding:4px 6px 4px 10px}
@@ -377,7 +377,7 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .wreath-art{flex:0 0 auto;width:34px;height:34px;overflow:visible}
 .wreath-strip .wreath-copy{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
 .wreath-strip .wreath-copy strong{font:600 14px/1.1 var(--display);color:var(--ink)}
-.wreath-count{font:600 13px/1.1 var(--display);color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis}
+.wreath-count{font:600 13px/1.1 var(--display);color:#4d685c;overflow:hidden;text-overflow:ellipsis}
 .wreath-next{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 5px;border-radius:999px;background:var(--cream-2);box-shadow:inset 0 0 0 2px var(--edge);font:600 13px/1 var(--display);color:var(--ink)}
 .wreath-next .purse-leaf{width:7px;height:11px}
 .wreath-next .today-tick{width:13px;height:13px}
@@ -1345,3 +1345,67 @@ body.reduce-motion .result-rank.rank-up .rank-medal::after{content:none}
 .rank-card-go svg{width:14px;height:14px}
 .rank-card .rank-bar{margin-top:0;height:10px}
 .rank-card-next{font:600 12.5px/1.2 var(--body);color:#5a4a66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---------- Play home (overhaul stage 5) ----------
+   The landing view for a returning player: the rank card, a big green Continue with the level's own scene in a round
+   window, the deep-emerald Today's Rush card, today's goals and wreath, and the Levels map one tap away. A sunny wash of
+   sky, gold and pink; the words on it are the dark ink. Fits 320 x 568 without scrolling. */
+body[data-view="home"]{--bg-top:#7fd6ff;--bg:#ffd36e}
+.home-view{display:flex;flex-direction:column;padding-top:12px}
+.home-view>*{flex:0 0 auto}
+.home-continue{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:92px;margin:0 0 14px;padding:10px 14px 10px 10px;border-radius:24px;text-align:left;color:#fff;
+  background:radial-gradient(90% 130% at 100% 0%,#ffe06655,transparent 60%),linear-gradient(160deg,#4fd88a,#25b565 55%,#1b9a53);box-shadow:inset 0 2px 0 #ffffff60,inset 0 0 0 2.5px #157a40,0 6px 0 #157a40,0 12px 20px #157a4040;
+  transition:transform .14s var(--press)}
+.home-continue:active{transform:translateY(4px);box-shadow:inset 0 2px 0 #ffffff60,inset 0 0 0 2.5px #157a40,0 2px 0 #157a40}
+.home-continue-art{position:relative;flex:0 0 70px;height:70px;border-radius:50%;overflow:hidden;background:linear-gradient(160deg,#9ff0ff,#ffe9a8);box-shadow:0 0 0 3px #fff,0 0 0 5.5px #157a40}
+.home-continue-scene{width:100%;height:100%;object-fit:cover;display:block}
+.home-continue-badge{position:absolute;right:2px;bottom:2px;min-width:26px;height:26px;padding:0 5px;display:grid;place-items:center;border-radius:999px;font:700 15px/1 var(--display);color:#7a4a00;background:linear-gradient(180deg,#ffe680,#ffc21f);box-shadow:inset 0 0 0 2px #d8940e}
+.home-continue-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.home-continue-tag{padding:3px 10px 4px;border-radius:999px;font:700 13px/1.1 var(--display);color:#14592f;background:#fff;box-shadow:0 2px 0 #157a40}
+.home-continue-copy strong{font:700 26px/1.05 var(--display);text-shadow:0 2px 0 #157a40}
+.home-continue-copy>span:last-child{max-width:100%;font:600 14px/1.25 var(--display);color:#fff;text-shadow:0 1.5px 0 #10592f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-continue-play{flex:0 0 52px;height:52px;display:grid;place-items:center;border-radius:50%;color:#7a4a00;background:linear-gradient(180deg,#ffe680,#ffc21f);box-shadow:inset 0 0 0 2.5px #d8940e,0 4px 0 #d8940e}
+.home-continue-play svg{width:30px;height:30px;margin-left:4px}
+body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-out 1s infinite}
+@keyframes home-beat{0%,100%{transform:none}12%{transform:scale(1.12)}24%{transform:none}}
+.home-rush{min-height:72px}
+.home-rush .rush-card-copy span{font:600 13.5px/1.25 var(--display);color:#fff}
+.home-view .today-strip{margin:0 0 10px}
+.home-view .wreath-strip{margin:0 0 12px}
+.home-levels{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px 8px 10px;border-radius:20px;text-align:left;color:var(--ink);background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge),0 4px 0 var(--edge-dark);transition:transform .12s var(--press)}
+.home-levels:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--edge),0 1px 0 var(--edge-dark)}
+.home-levels-icon{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:50%;color:#1f7a8c;background:#d9f4ff;box-shadow:inset 0 0 0 2px #9fd8ec}
+.home-levels-icon svg{width:26px;height:26px}
+.home-levels-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.home-levels-copy strong{font:700 18px/1.1 var(--display)}
+.home-levels-copy span{font-size:13px;line-height:1.25;color:#4d675b}
+/* Short phones: everything slims a little so the home fits above the bottom bar at 320 x 568. */
+@media(max-height:600px){
+  .home-view{padding-top:8px;padding-bottom:10px}
+  .home-view .rank-card{min-height:54px;padding-block:6px;margin-bottom:8px}
+  .home-view .rank-card .rank-medal{flex-basis:38px;height:38px;font-size:16px}
+  .home-continue{min-height:76px;margin-bottom:10px;padding-block:6px}
+  .home-continue-art{flex-basis:56px;height:56px}
+  .home-continue-copy strong{font-size:22px}
+  .home-continue-play{flex-basis:44px;height:44px}
+  .home-rush{min-height:58px;padding-block:6px;margin-bottom:10px}
+  .home-rush .rush-card-icon{flex-basis:42px;height:42px}
+  .home-view .today-strip{margin-bottom:8px}
+  .home-view .wreath-strip{margin-bottom:8px}
+  .home-levels{min-height:50px;padding-block:4px}
+  .home-levels-icon{flex-basis:36px;height:36px}
+}
+/* Tall phones and tablets: the home breathes, with a bigger Continue and more room between cards. */
+@media(min-height:760px){
+  .home-view{padding-top:20px}
+  .home-view .rank-card{margin-bottom:18px}
+  .home-continue{min-height:120px;margin-bottom:18px;padding:14px 18px 14px 14px}
+  .home-continue-art{flex-basis:88px;height:88px}
+  .home-continue-copy strong{font-size:31px}
+  .home-continue-play{flex-basis:60px;height:60px}
+  .home-continue-play svg{width:34px;height:34px}
+  .home-rush{min-height:86px;margin-bottom:18px}
+  .home-view .today-strip{margin-bottom:14px}
+  .home-view .wreath-strip{margin-bottom:18px}
+  .home-levels{min-height:68px}
+}
+@media(min-width:600px){.home-view>*{width:100%;max-width:560px;margin-inline:auto}}
