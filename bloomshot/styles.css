@@ -998,6 +998,12 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
      meter) in view, and never cover the board, the pod or the powerups. */
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast{left:calc(env(safe-area-inset-left) + 12px);right:var(--toast-right,calc(env(safe-area-inset-right) + 96px));bottom:auto;top:calc(env(safe-area-inset-top) + 60px);display:grid;place-items:center;min-height:48px;width:auto;max-width:none;padding:5px 12px;border-radius:15px;background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge),0 3px 0 var(--edge-dark);font-size:13px;line-height:1.25;transform:translateY(-8px)}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast.visible{transform:none}
+  /* The slim HUD's lane: the note covers the level's name for a moment, beside the score, back and pause. */
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="lane"]{left:calc(env(safe-area-inset-left) + 62px);top:calc(env(safe-area-inset-top) + 8px);min-height:46px;max-height:46px;overflow:hidden;font-size:12px;line-height:1.2}
+  /* In the board: a speech bubble from the pod, in the corner under the danger line's tag, its tail toward the pod. */
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"]{left:var(--tip-left);top:var(--tip-top);right:auto;width:var(--tip-width);min-height:0;max-height:var(--tip-height);padding:6px 10px;border-radius:16px 16px 16px 6px;font:700 12.5px/1.25 var(--body);overflow:visible;transform-origin:100% 60%;transform:scale(.7);opacity:0}
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"].visible{transform:none;opacity:1}
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast[data-place="pod"]::after{content:"";position:absolute;right:-9px;top:50%;width:14px;height:14px;margin-top:-7px;background:#fffaf0;transform:rotate(45deg) skew(12deg,12deg);box-shadow:1.5px -1.5px 0 0 var(--edge);clip-path:polygon(0 0,100% 0,100% 100%)}
   /* The pod shows lives and refilling; Split carries its own charge. Give those duplicate rows to play. */
   body[data-view="game"][data-mode="rush"] .play-strip{display:none}
   body[data-view="game"][data-mode="rush"] .garden-status{position:absolute;display:flex;width:1px;height:1px;min-height:0;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;box-shadow:none;background:none}

@@ -281,10 +281,22 @@
   }
   // In play the note sits beside the score: it ends where the score box starts, however many digits the score has
   // grown. Measured when a note shows and when the score gains a digit, never every frame.
+  // On the levels and in Rush a tip is an in-board speech bubble from the pod: it sits in the board's lower-left corner,
+  // under the danger line's tag and left of the pod (board x 24 to 168, y 474 to 556), where nothing is ever in play.
+  // A board too small for that corner (under 140 css px wide there) shows the tip in the HUD lane over the level's name
+  // instead, ending where the score box starts. Measured when a tip shows and on resize, never every frame.
+  const TIP_ZONE = { x0: 24, x1: 168, y0: 474, y1: 556 };
   function toastRoom() {
     try {
-      const box = $('score-display').getBoundingClientRect();
-      if (box.width > 0) putVar($('toast'), '--toast-right', `${Math.max(96, Math.round(window.innerWidth - box.left + 8))}px`);
+      const el = $('toast'), box = $('score-display').getBoundingClientRect();
+      if (box.width > 0) putVar(el, '--toast-right', `${Math.max(96, Math.round(window.innerWidth - box.left + 8))}px`);
+      const board = canvas.getBoundingClientRect(), u = board.width / 420, wide = (TIP_ZONE.x1 - TIP_ZONE.x0) * u;
+      const pod = route === 'game' && isRush() && board.width > 40 && wide >= 140;
+      putData(el, 'place', pod ? 'pod' : 'lane');
+      if (pod) {
+        putVar(el, '--tip-left', `${Math.round(board.left + TIP_ZONE.x0 * u)}px`); putVar(el, '--tip-top', `${Math.round(board.top + TIP_ZONE.y0 * u)}px`);
+        putVar(el, '--tip-width', `${Math.round(wide)}px`); putVar(el, '--tip-height', `${Math.round((TIP_ZONE.y1 - TIP_ZONE.y0) * u)}px`);
+      }
     } catch (_) { /* no layout (tests): the stylesheet's own margin stands */ }
   }
   function toast(text, speak = true, tip = null) {
@@ -4663,6 +4675,7 @@
   }
   // The harvest orbs fly to the score readout: its middle, mapped into board space (above the board, so y < 0).
   function aimHarvest() {
+    toastRoom();
     if (typeof BloomArt.setHarvestTarget !== 'function' || !canvas.getBoundingClientRect) return;
     const board = canvas.getBoundingClientRect(), score = $('score-value').getBoundingClientRect ? $('score-value').getBoundingClientRect() : null;
     if (!board || !(board.width > 40) || !score || !(score.width > 0)) return;

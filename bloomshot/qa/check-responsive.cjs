@@ -142,8 +142,16 @@ async function main() {
         const el = document.getElementById('toast'), was = el.textContent; el.style.transition = 'none'; el.textContent = 'Goal done! Grow, build or say hi in your meadow. +4 seeds.'; el.classList.add('visible');
         const r = el.getBoundingClientRect(), css = getComputedStyle(el), lines = Math.round((el.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)) / parseFloat(css.lineHeight));
         el.classList.remove('visible'); el.textContent = was; void el.offsetWidth; el.style.transition = '';
-        return { x: r.x, right: r.right, width: r.width, height: r.height, lines };
+        const b = document.getElementById('game-canvas').getBoundingClientRect(), u = b.width / 420;
+        return { x: r.x, right: r.right, width: r.width, height: r.height, top: r.top, bottom: r.bottom, lines, place: el.dataset.place || '', view: document.body.dataset.view,
+          danger: b.top + 472 * u, podLeft: b.left + 182 * u, boardBottom: b.bottom };
       });
+      if (t.view === 'game' && t.place === 'pod') {
+        // In play the tip is a speech bubble in the board's corner: under the danger line's tag, left of the pod, inside the board.
+        assert(t.lines <= 4, `${key} ${label}: the pod's tip wraps to ${t.lines} lines ${JSON.stringify(t)}`);
+        assert(t.top >= t.danger - .6 && t.bottom <= t.boardBottom + .6 && t.right <= t.podLeft + .6 && t.x >= 0, `${key} ${label}: the pod's tip stays in its corner ${JSON.stringify(t)}`);
+        return;
+      }
       assert(t.lines <= 2, `${key} ${label}: a long toast wraps to ${t.lines} lines ${JSON.stringify(t)}`);
       assert(t.x >= 11.5 && t.right <= size.width - 11.5, `${key} ${label}: the toast stays on screen ${JSON.stringify(t)}`);
     };
