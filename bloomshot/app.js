@@ -3675,6 +3675,7 @@
         state.threat = (Number.isFinite(lowest) ? clamp((lowest - (game.dangerY - 120)) / 120, 0, 1) : 0) + (game.lives === 1 ? .3 : 0);
       }
       state.boss = Boolean(game.bossWave);
+      state.wave = Number(game.wave) || 1; // the music's B section arrives from wave 5
       state.bossSoon = !state.boss && isDepth() && !isTaste() && game.wave >= (game.finalWave || 10) - 2;
     }
     music.frame(state);

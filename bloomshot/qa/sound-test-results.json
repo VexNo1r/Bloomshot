@@ -1,5 +1,5 @@
 {
-  "passed": 42,
+  "passed": 46,
   "failed": 0,
   "limits": "Instrumented Web Audio API scheduling/graph tests, not a rendered browser audio capture or a listening assessment. Device speakers, perceptual loudness, and audio-to-screen latency still require on-device listening.",
   "results": [
@@ -43,7 +43,7 @@
       "passed": true
     },
     {
-      "name": "Every cue type plays without throwing, stays under the caps, and lands every pitch in C major",
+      "name": "Every cue type plays without throwing, stays under the caps, and lands every pitch in C major (a level intro in its level's key)",
       "passed": true
     },
     {
@@ -52,6 +52,10 @@
     },
     {
       "name": "Bloom cues begin immediately with soft attacks and moderate harmonic frequencies",
+      "passed": true
+    },
+    {
+      "name": "The bloom grows layers with the chain: a sub from 3, a riser from 4 that climbs, a shimmer from 5",
       "passed": true
     },
     {
@@ -95,7 +99,7 @@
       "passed": true
     },
     {
-      "name": "Rush waves climb one C major scale step per wave up to a fifth, and a cleared wave rings a bounded rising chord",
+      "name": "Rush waves climb one C major scale step per wave to an octave, then keep rising slowly, and a cleared wave rings a bounded rising chord",
       "passed": true
     },
     {
@@ -143,6 +147,14 @@
       "passed": true
     },
     {
+      "name": "A density limiter: a cascade starts at most ten ordinary notes in 120 ms, and result cues still play",
+      "passed": true
+    },
+    {
+      "name": "New voices: a bright pluck, an FM bell wired into its carrier, a sub thump and a three-strike clap",
+      "passed": true
+    },
+    {
       "name": "A new best cuts the tail of the losing phrase and plays its sparkle fanfare",
       "passed": true
     },
@@ -168,6 +180,10 @@
     },
     {
       "name": "Batch-2 payoffs strike each note once: whizz-bang crit, Starfall, the Starseed's sun portal and the Lodestone open",
+      "passed": true
+    },
+    {
+      "name": "Cues follow the level's key: every pitched cue moves into the scale of the level being played, and back to C major in the menus",
       "passed": true
     },
     {
