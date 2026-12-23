@@ -2066,7 +2066,11 @@
   // middle, the body and face 1.15x. Draw scale only: the hit circle (r + the seed's 5.5) never changes. qa/test-boss-art
   // measures that the body stays a fair match for it: its median drawn radius is about r today, so 1.15x keeps a seed
   // from sinking visibly into the face before it blooms it, while the larger outer leaves make the silhouette grand.
-  const GUARDIAN = Object.freeze({ rear: 1.6, body: 1.15 });
+  // Puff's tufts and Briar's thorns reach further out than the other bodies (median drawn radius 29 and 28 against r 25
+  // and 26), so those two are drawn 1.05x: their median stays inside the hit circle (r + 5.5) and three quarters of the
+  // outline within 3 px of it (scratch/s34/bossfit2.cjs). Hit circles never change.
+  const GUARDIAN = Object.freeze({ rear: 1.6, body: 1.15, fit: Object.freeze({ puff: 1.05, briar: 1.05 }) });
+  function guardianBody(bud) { return GUARDIAN.fit[bud.bossKind] || GUARDIAN.body; }
   function guardianScale(ctx, bud, k) { ctx.translate(bud.x, bud.y); ctx.scale(k, k); ctx.translate(-bud.x, -bud.y); }
   function presenceSprite(color) {
     return atlasSprite(`guardian-presence:${color}`, -60, -60, 60, 60, g => {
@@ -5319,7 +5323,7 @@
       if (guardian && (!bud.bloomed || crack > 0)) ctx.restore();
       if (bud.briar && !bud.bloomed) drawThorns(ctx, bud);
       if (bud.boss && !bud.bloomed && bossLook(bud)) {
-        ctx.save(); guardianScale(ctx, bud, GUARDIAN.body);
+        ctx.save(); guardianScale(ctx, bud, guardianBody(bud));
         drawBossBody(ctx, bud, time, Boolean(options.reducedMotion));
         // And a FLASH-long white flare of its own body, under its face, fading out: the same cached sprite added once more.
         if (bossHit >= 0 && bossHit < FLASH) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= .6 * (1 - bossHit / FLASH); drawBossBody(ctx, bud, time, false); ctx.restore(); }
@@ -5339,8 +5343,8 @@
       if (bud.shield && !bud.bloomed) drawCup(ctx, bud);
       // Legacy authored flags must not invent shell armor on a controller whose actual defence is different.
       if (bud.shell && !bud.bloomed && (!bud.boss || !bossLook(bud) || bud.bossKind === 'fossil')) drawShell(ctx, bud);
-      if (bud.boss && !bud.bloomed) { ctx.save(); if (guardian) guardianScale(ctx, bud, GUARDIAN.body); if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, options.reducedMotion); drawBossRing(ctx, bud); drawBossGestures(ctx, bud, time, Boolean(options.reducedMotion)); ctx.restore(); drawBossDefense(ctx, bud, state, time, Boolean(options.reducedMotion)); }
-      else if (crack > 0) { const a = ctx.globalAlpha; ctx.save(); if (guardian) guardianScale(ctx, bud, GUARDIAN.body); ctx.globalAlpha = a * crack; drawBossBody(ctx, bud, time, false); if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, false); drawBossCrownFlying(ctx, bud, age); ctx.restore(); ctx.globalAlpha = a; }
+      if (bud.boss && !bud.bloomed) { ctx.save(); if (guardian) guardianScale(ctx, bud, guardianBody(bud)); if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, options.reducedMotion); drawBossRing(ctx, bud); drawBossGestures(ctx, bud, time, Boolean(options.reducedMotion)); ctx.restore(); drawBossDefense(ctx, bud, state, time, Boolean(options.reducedMotion)); }
+      else if (crack > 0) { const a = ctx.globalAlpha; ctx.save(); if (guardian) guardianScale(ctx, bud, guardianBody(bud)); ctx.globalAlpha = a * crack; drawBossBody(ctx, bud, time, false); if (!(kitArt && kitArt.face(ctx, state, bud, time, still, FOE_KIT, foeQuality))) drawBossFace(ctx, bud, time, false); drawBossCrownFlying(ctx, bud, age); ctx.restore(); ctx.globalAlpha = a; }
       if (bud.relay && !bud.bloomed) drawRelayCrown(ctx, bud);
       if (!bud.bloomed && (bud.power || bud.burst || bud.kind === 'burst')) {
         ctx.save(); ctx.shadowColor = '#fff17a'; ctx.shadowBlur = options.reducedMotion ? 0 : 12;

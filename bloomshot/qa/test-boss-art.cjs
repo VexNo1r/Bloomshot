@@ -397,5 +397,13 @@ test('Guardians are drawn larger (rear leaves 1.6x, body 1.15x) while their hit 
   assert.deepEqual(radii, [24, 24, 25, 26, 26, 26, 26, 26, 26, 27], 'the ten guardians keep their authored hit radii');
 });
 
+test('Puff and Briar, whose tufts and thorns reach furthest, are drawn small enough to sit inside their hit circles', () => {
+  const { Art } = load(false), fit = Art.guardianScale.fit || {};
+  // Median drawn radius at 1x (scratch/s34/bossfit2.cjs): puff 29 against hit 30.5, briar 28 against hit 31.5.
+  assert(fit.puff > 1 && fit.puff * 29 <= 30.5 + .5, `puff's median outline stays inside its hit circle (${fit.puff})`);
+  assert(fit.briar > 1 && fit.briar * 33 <= 31.5 + 3.5, `three quarters of briar's outline stays within 3 px of its hit circle (${fit.briar})`);
+  assert.deepEqual(Object.keys(fit).sort(), ['briar', 'puff'], 'the other eight keep the 1.15x body');
+});
+
 const report = { passed: results.filter(r => r.passed).length, failed: results.filter(r => !r.passed).length, results };
 console.log(JSON.stringify(report, null, 2)); process.exitCode = report.failed ? 1 : 0;
