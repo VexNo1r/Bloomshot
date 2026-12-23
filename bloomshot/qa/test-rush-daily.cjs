@@ -79,7 +79,7 @@ function boot(raw, { search = '', store = null, storage = new Map(), sound = nul
     localStorage: { getItem: name => storage.get(name) || null, setItem: (name, value) => { storage.set(name, value); } },
     performance: { now: () => now }, devicePixelRatio: 1, matchMedia: () => ({ matches: false, addEventListener: noop }),
     requestAnimationFrame: fn => { nextFrame = fn; }, setTimeout: () => 1, clearTimeout: noop,
-    BloomLevels: worlds ? { ...Levels, worlds } : Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomGoals: Goals, ...(store ? { BloomStore: store } : {}), ...(native ? { BloomNative: native } : {}),
+    BloomLevels: worlds ? { ...Levels, worlds } : Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomRank: require('../rank.js'), BloomGoals: Goals, ...(store ? { BloomStore: store } : {}), ...(native ? { BloomNative: native } : {}),
     BloomEngine: { ...Engine, Game: ObservedGame }, BloomRush: { ...Rush, RushGame: ObservedRush }, BloomDepths: Depths, BloomPowers: Powers,
     BloomTutorial: require('../tutorial.js'), BloomPetals: require('../petals.js'), BloomScenery: { paint: noop, has: () => true },
     BloomSound: sound || { wake: noop, setEnabled: noop, play: noop }, BloomKeepsakes: Keepsakes,

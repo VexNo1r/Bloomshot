@@ -288,7 +288,7 @@ function boot({ motion = true, render = null, settings = {}, art = {} } = {}) {
     ...(render ? { innerWidth: 420, innerHeight: 560 } : {}),
     matchMedia: () => ({ matches: false, addEventListener: noop }),
     requestAnimationFrame: fn => { nextFrame = fn; }, setTimeout: () => 1, clearTimeout: noop,
-    BloomLevels: Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomGoals: QuietGoals,
+    BloomLevels: Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomRank: require('../rank.js'), BloomGoals: QuietGoals,
     BloomEngine: Engine, BloomRush: { RushGame: ObservedRush }, BloomBosses: require('../bosses.js'), BloomFoes: require('../foes.js'), BloomDepths: Depths, BloomPowers: Powers,
     BloomTutorial: require('../tutorial.js'), BloomPetals: require('../petals.js'), BloomScenery: { paint: noop, has: () => true },
     BloomFeel: Feel,

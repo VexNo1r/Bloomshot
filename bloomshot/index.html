@@ -23,6 +23,7 @@
   <script src="keepsakes.js" defer></script>
   <script src="garden.js" defer></script>
   <script src="goals.js" defer></script>
+  <script src="rank.js" defer></script>
   <script src="powers.js" defer></script>
   <script src="engine.js" defer></script>
   <script src="foes.js" defer></script>
@@ -223,6 +224,7 @@
           <h1 id="collection-title" class="screen-title">Collection</h1>
           <p id="collection-summary" class="screen-sub">0 of 6 flowers found</p>
         </div>
+        <button id="collection-rank" class="rank-card panel" type="button" aria-label="Bloom Rank"></button>
         <h2 class="section-title">Seed styles</h2>
         <div id="keepsake-shelf" class="keepsake-shelf">
           <div id="keepsake-stage" class="keepsake-stage"><canvas id="keepsake-canvas" width="420" height="190" role="img" aria-label="Seed style preview"></canvas></div>
@@ -282,6 +284,11 @@
     <p id="result-goals" class="result-goals" hidden></p>
     <p id="result-wreath" class="result-wreath" hidden></p>
     <div id="garden-reward" class="garden-reward" hidden><span class="purse-leaf" aria-hidden="true"></span><p><strong id="reward-seeds"></strong><span id="reward-goal">For your meadow</span></p><button id="grow-garden-btn" type="button">Garden <span aria-hidden="true">›</span></button></div>
+    <div id="result-rank" class="result-rank" hidden>
+      <div class="rank-line"><span id="result-rank-medal" class="rank-medal" aria-hidden="true">1</span><span class="rank-words"><strong id="result-rank-title">Rank 1</strong><span id="result-rank-next"></span></span><span id="result-xp" class="result-xp">+0 XP</span></div>
+      <div id="result-rank-bar" class="rank-bar" role="progressbar" aria-label="Bloom Rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <div id="result-unlock" class="result-unlock" hidden></div>
+    </div>
     <div id="result-offer" class="result-offer" hidden></div>
     <button id="next-btn" class="button-primary" type="button">Next garden</button>
     <button id="checkpoint-btn" class="button-secondary" type="button" hidden>Try from wave 6</button>
@@ -315,6 +322,16 @@
     <div class="pause-links">
       <button id="pause-guide" class="button-link" type="button" hidden><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 5.2c2.3-1 4.6-.9 6.5.6 1.9-1.5 4.2-1.6 6.5-.6v10.1c-2.3-1-4.6-.9-6.5.6-1.9-1.5-4.2-1.6-6.5-.6Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 5.8v10.1" stroke="currentColor" stroke-width="1.9"/></svg>Who's who</button>
     </div>
+  </dialog>
+
+  <dialog id="style-dialog" class="style-dialog" aria-labelledby="style-title" aria-describedby="style-rank">
+    <div class="dialog-heading"><h2 id="style-title">Style</h2><button id="close-style" class="close-button" type="button" aria-label="Close style">×</button></div>
+    <p id="style-rank" class="dialog-copy style-rank">Rank 1</p>
+    <h3 class="style-head">Seed trails</h3>
+    <div id="style-trails" class="style-grid" role="group" aria-label="Seed trails"></div>
+    <h3 class="style-head">Pod skins</h3>
+    <div id="style-pods" class="style-grid" role="group" aria-label="Pod skins"></div>
+    <p class="style-note">Unlocked by Bloom Rank as you play. Never sold, never random.</p>
   </dialog>
 
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">

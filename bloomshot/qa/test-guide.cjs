@@ -113,7 +113,7 @@ function boot(save, { search = '', art = false, dpr = 1, paintMs = 0 } = {}) {
     localStorage: { getItem: name => storage.get(name) || null, setItem: (name, value) => { storage.set(name, value); } },
     performance: { now: () => now }, devicePixelRatio: dpr, matchMedia: () => ({ matches: false, addEventListener: noop }),
     requestAnimationFrame: fn => { nextFrame = fn; }, setTimeout: () => 1, clearTimeout: noop,
-    BloomLevels: Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomGoals: QuietGoals,
+    BloomLevels: Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomRank: require('../rank.js'), BloomGoals: QuietGoals,
     BloomEngine: Engine, BloomRush: { ...Rush, RushGame: ObservedRush }, BloomDepths: Depths, BloomPowers: Powers, BloomFoes: Foes, BloomBosses: Bosses,
     BloomTutorial: require('../tutorial.js'), BloomPetals: require('../petals.js'), BloomScenery: { paint: noop, has: () => true, drawRock: noop },
     BloomSound: { wake: noop, setEnabled: noop, play: noop }, BloomKeepsakes: Keepsakes,

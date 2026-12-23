@@ -75,7 +75,7 @@ function boot(raw, art = {}, search = '', { timers = false } = {}) {
     requestAnimationFrame: fn => { nextFrame = fn; },
     setTimeout: timers ? (fn, ms = 0) => { pending.set(++timerId, { fn, at: now + ms }); return timerId; } : () => 1,
     clearTimeout: timers ? id => pending.delete(id) : noop,
-    BloomLevels: Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomGoals: QuietGoals,
+    BloomLevels: Levels, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomRank: require('../rank.js'), BloomGoals: QuietGoals,
     BloomEngine: { ...Engine, Game: ObservedGame }, BloomRush: { RushGame: ObservedRush }, BloomDepths: Depths, BloomPowers: Powers,
     BloomTutorial: require('../tutorial.js'), BloomPetals: require('../petals.js'), BloomScenery: { paint: noop, has: () => true },
     // The spy keeps each cue with the game clock it played at.

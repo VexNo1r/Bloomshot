@@ -1672,7 +1672,7 @@
     ctx.restore();
   }
 
-  function drawLauncher(ctx, state, time, colors, style, kick, reducedMotion) {
+  function drawLauncher(ctx, state, time, colors, style, kick, reducedMotion, skin) {
     const x = (state.launcher && Number(state.launcher.x)) || 210;
     const y = (state.launcher && Number(state.launcher.y)) || 498;
     const rush = state.mode === 'rush';
@@ -1707,12 +1707,15 @@
       circle(ctx, 0, 0, 4.5 * f + 2, '#ffffff');
       ctx.restore();
     }
-    const halo = reducedMotion ? null : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
+    // A Bloom Rank pod skin (rank.js) recolours the cup and adds its pattern; without one it is the mint cup.
+    const halo = reducedMotion ? null : skin ? feelGlow(`pod-halo|${skin.id}`, 30, [[0, skin.colors[0] + '80'], [.62, skin.colors[0] + '47'], [1, skin.colors[0] + '00']]) : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
     if (halo) drawGlowSprite(ctx, halo, x, y + 2);
-    else { ctx.shadowColor = '#12bcc199'; ctx.shadowBlur = 16; }
+    else { ctx.shadowColor = skin ? skin.colors[0] + '99' : '#12bcc199'; ctx.shadowBlur = 16; }
     circle(ctx, x, y + 2, 22, 'rgba(5,155,150,.15)');
-    circle(ctx, x, y, 19.5, '#50d7bb', '#ffffff', 1.5);
-    circle(ctx, x, y, 14.7, loaded ? '#d6ffee' : '#bfe9dc', '#9be9d8', 1);
+    if (skin) drawPodSkin(ctx, skin, x, y, true);
+    circle(ctx, x, y, 19.5, skin ? skin.colors[0] : '#50d7bb', '#ffffff', 1.5);
+    if (skin) drawPodSkin(ctx, skin, x, y, false);
+    circle(ctx, x, y, 14.7, skin ? skin.look === 'rainbow' ? '#fffdf4' : skin.colors[1] : loaded ? '#d6ffee' : '#bfe9dc', skin ? '#ffffffaa' : '#9be9d8', 1);
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
     if (!loaded) {
       // Empty: a hollow cup with a mint ring that fills clockwise from the top as the next seed regrows.
@@ -3961,6 +3964,61 @@
     const edge = r + 2;
     return atlasSprite(`shot-seed:${colors.base}:${r}`, -edge, -edge, edge, edge, c => paintShotSeed(c, r, colors));
   }
+  // Bloom Rank seed trails (rank.js unlocks): a wide comet in the trail's colours under the seed's own. Bands run the
+  // colours along the tail from head to tip; Rainbow turns its hues as it flies; Sparkle trails shed twinkling stars
+  // along the tail. One gradient per seed per frame, no blur. Skipped with Animations off, like every comet.
+  function drawRankTrail(ctx, ball, look, time, x, y) {
+    const trail = ball.trail || [], r = ball.r || 5.5;
+    if (trail.length < 2 || !look || !look.colors) return;
+    let start = 0;
+    for (let i = trail.length - 1; i > 0; i--) if (trail[i].move) { start = i; break; }
+    const tail = trail[start];
+    if (!tail || !Number.isFinite(tail.x) || (tail.x === x && tail.y === y)) return;
+    const colors = look.colors, rainbow = look.look === 'rainbow';
+    ctx.save();
+    let fill = colors[0];
+    if (typeof ctx.createLinearGradient === 'function') {
+      const g = ctx.createLinearGradient(x, y, tail.x, tail.y), list = rainbow ? colors : colors.slice(0, 2), shift = rainbow ? (time * .6) % 1 : 0;
+      if (g && g.addColorStop) {
+        for (let i = 0; i < list.length; i++) g.addColorStop(i / Math.max(1, list.length - 1), list[(i + Math.floor(shift * list.length)) % list.length]);
+        fill = g;
+      }
+    }
+    cometTrail(ctx, trail, x, y, r * 2.7, fill, .62);
+    cometTrail(ctx, trail, x, y, r * 1.3, colors[2] || '#ffffff', .38);
+    if (look.look === 'sparkle' && feelQuality < 2) {
+      ctx.fillStyle = colors[2] || '#ffffff';
+      for (let i = trail.length - 2, k = 0; i > start && k < 5; i -= 3, k++) {
+        const p = trail[i], tw = .5 + .5 * Math.sin(time * 14 + i * 2.3), s = r * (.55 + tw * .45) * (1 - k * .12), off = Math.sin(i * 1.7) * r * 1.3;
+        ctx.globalAlpha = (.95 - k * .16) * (.5 + tw * .5);
+        ctx.beginPath(); ctx.moveTo(p.x + off, p.y - s); ctx.lineTo(p.x + off + s * .3, p.y - s * .3); ctx.lineTo(p.x + off + s, p.y); ctx.lineTo(p.x + off + s * .3, p.y + s * .3);
+        ctx.lineTo(p.x + off, p.y + s); ctx.lineTo(p.x + off - s * .3, p.y + s * .3); ctx.lineTo(p.x + off - s, p.y); ctx.lineTo(p.x + off - s * .3, p.y - s * .3); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1; ctx.restore();
+  }
+  // A Bloom Rank pod skin's pattern over the cup's rim (cup radius 19.5, mouth 14.7): ladybug spots, sunflower petals,
+  // berry seeds, seashell ridges, little stars, or a rainbow ring. Still shapes only, so Animations off shows the same.
+  function drawPodSkin(ctx, skin, x, y, under) {
+    const [rim, inner, ink] = skin.colors, look = skin.look;
+    if (under) {
+      if (look === 'petals') for (let i = 0; i < 12; i++) {
+        const a = i * TAU / 12; ctx.save(); ctx.translate(x + Math.cos(a) * 21.5, y + Math.sin(a) * 21.5); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(0, 0, 5.4, 3, 0, 0, TAU); ctx.fillStyle = rim; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = .8; ctx.stroke(); ctx.restore();
+      }
+      return;
+    }
+    if (look === 'rainbow') {
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 19.5, i * TAU / 5 - Math.PI / 2, (i + 1) * TAU / 5 - Math.PI / 2); ctx.closePath(); ctx.fillStyle = skin.colors[i]; ctx.fill(); }
+      circle(ctx, x, y, 19.5, null, '#ffffff', 1.5);
+      return;
+    }
+    if (look === 'spots') for (const [a, d, s] of [[-2.2, 17, 2.6], [-.9, 17.2, 2.4], [.5, 17, 2.6], [1.8, 17.1, 2.3], [3.1, 17, 2.5]]) circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, s, ink);
+    if (look === 'seeds') for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + .3; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * 17, y + Math.sin(a) * 17, 1, 1.7, a, 0, TAU); ctx.fillStyle = inner; ctx.fill(); }
+    if (look === 'ridges') { ctx.strokeStyle = ink; ctx.globalAlpha = .55; ctx.lineWidth = 1; for (let i = 0; i < 14; i++) { const a = i * TAU / 14; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 15.2, y + Math.sin(a) * 15.2); ctx.lineTo(x + Math.cos(a) * 19.2, y + Math.sin(a) * 19.2); ctx.stroke(); } ctx.globalAlpha = 1; }
+    if (look === 'stars') { ctx.fillStyle = ink; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4, px = x + Math.cos(a) * 17.1, py = y + Math.sin(a) * 17.1, s = i % 2 ? 1.8 : 2.4;
+      ctx.beginPath(); ctx.moveTo(px, py - s); ctx.lineTo(px + s * .3, py - s * .3); ctx.lineTo(px + s, py); ctx.lineTo(px + s * .3, py + s * .3); ctx.lineTo(px, py + s); ctx.lineTo(px - s * .3, py + s * .3); ctx.lineTo(px - s, py); ctx.lineTo(px - s * .3, py - s * .3); ctx.closePath(); ctx.fill(); } }
+  }
   const CHAIN_RIM = '#ffc93a';
   // Chain heat, shared by the hot seed trail and the HUD's combo meter: sunny gold at 8 in a row, then coral, rose
   // and finally violet from 40. t is 0..1 along that ramp; the colours are mixed in RGB so each step reads bright.
@@ -3971,13 +4029,15 @@
     return alpha >= 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
   }
   const heatOf = combo => clamp(((Number(combo) || 0) - 8) / 32, 0, 1);
-  function drawProjectile(ctx, ball, index, time, reducedMotion, fever, style) {
+  function drawProjectile(ctx, ball, index, time, reducedMotion, fever, style, rankTrail) {
     const offset = projectileOffset(ball), ox = offset.x, oy = offset.y;
     if (ball.power && POWER_TINT[ball.power]) {
       if (ox || oy) { ctx.save(); ctx.translate(ox, oy); drawPowerShot(ctx, ball, time, reducedMotion); ctx.restore(); }
       else drawPowerShot(ctx, ball, time, reducedMotion);
       return;
     }
+    // A Bloom Rank trail runs under the seed's own comet (and under a seed style's trail, a hot chain or Super Bloom).
+    if (rankTrail && !reducedMotion && !(feelQuality >= 1 && index >= 3)) drawRankTrail(ctx, ball, rankTrail, time, ball.x + ox, ball.y + oy);
     // A long chain (8 in a row) in Rush or a level: the seed wears a gold rim and its comet a wider glow and a longer,
     // brighter core, all in the flower's own color. The turning rainbow stays Super Bloom's alone.
     const warm = !(fever || ball.hot) && Boolean(ball.chainHot);
@@ -5386,14 +5446,15 @@
       if (foeArt) foeArt.aim(ctx, state, time, still, FOE_KIT, foeQuality);
       if (kitArt) kitArt.aim(ctx, state, time, still, FOE_KIT, foeQuality);
     }
-    drawLauncher(ctx, state, time, colors, options.keepsake, options.kick, options.reducedMotion);
+    drawLauncher(ctx, state, time, colors, options.keepsake, options.kick, options.reducedMotion, options.cosmetic && options.cosmetic.pod);
 
     const balls = Array.isArray(state.balls) ? state.balls : state.ball ? [state.ball] : [];
     if (rush) drawChainHud(ctx, state, time, options);
     for (const particle of state.particles || []) if (particle.kind !== 'light') drawParticle(ctx, particle, time, options.reducedMotion);
     if (!rush) drawGuide(ctx, state, balls, time, options.reducedMotion);
     drawChainLinks(ctx, state, time, options);
-    balls.forEach((ball, index) => drawProjectile(ctx, ball, index, time, options.reducedMotion, state.feverTime > 0, options.keepsake));
+    const rankTrail = options.cosmetic && options.cosmetic.trail;
+    balls.forEach((ball, index) => drawProjectile(ctx, ball, index, time, options.reducedMotion, state.feverTime > 0, options.keepsake, rankTrail));
 
     for (const floater of state.floaters || []) {
       if (floater.kind === 'pop') drawPop(ctx, floater, options.reducedMotion);

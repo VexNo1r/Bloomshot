@@ -1227,6 +1227,16 @@
       for (let i = 0; i < n; i++) { note(hz(pairs[i][0]), 0.07 + i * 0.16, 0.36, 0.045, -0.15, 'bell', 1); note(hz(pairs[i][1]), 0.13 + i * 0.16, 0.44, 0.04, 0.15, 'bell', 1); }
       note(hz(31), 0.2 + (n - 1) * 0.16, 0.42, 0.024, 0, 'chime', 2);
     }
+    // A Bloom Rank reached: a soft sub and clap under it, a quick pluck run up a C major arpeggio, then two FM bells
+    // and a chime on top that ring out. The run starts a chord tone higher every five ranks, so later ranks feel bigger.
+    else if (type === 'rankUp' && allowed('rankUp', 0.8)) {
+      const runs = [[12, 16, 19, 24], [14, 17, 21, 26], [16, 19, 24, 28], [19, 24, 28, 31]];
+      const run = runs[clamp(Math.floor((num(data.rank, 2) - 1) / 5), 0, runs.length - 1)];
+      note(hz(-12), 0, 0.42, 0.07, 0, 'sub', 2); clap(0, 0, 0.6);
+      phrase(run.map(hz), 0.055, 0.32, 0.075);
+      note(hz(run[2] + 12), 0.24, 0.7, 0.04, -0.25, 'fmbell', 2); note(hz(run[3] + 12), 0.3, 0.75, 0.036, 0.25, 'fmbell', 2);
+      note(hz(36), 0.38, 0.6, 0.024, 0, 'chime', 2);
+    }
     // Split is charged: a bright little rise.
     else if (type === 'splitReady' && allowed('splitReady', 0.5)) { note(hz(19), 0, 0.2, 0.05, 0, 'glass', 1); note(hz(26), 0.07, 0.32, 0.045, 0, 'glass', 1); }
     // Lullaby counting down its last seconds on a music box (E, D, C), then the flowers wake.

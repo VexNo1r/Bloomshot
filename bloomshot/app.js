@@ -14,6 +14,7 @@
   const reviewBosses = reviewAll && new URLSearchParams(location.search).has('bosses');
   const STORAGE = reviewAll || new URLSearchParams(location.search).has('qa') ? 'bloomshot.qa.v1' : 'bloomshot.save.v1';
   const Goals = window.BloomGoals;
+  const Rank = window.BloomRank;
   const Depths = window.BloomDepths;
   const Tutorial = window.BloomTutorial;
   const Powers = window.BloomPowers;
@@ -129,6 +130,8 @@
       if (Object.keys(badges).length) valid.badges = badges;
       // The bloom wreath (save.wreath), absent until the first flower, so an older save round-trips unchanged.
       if (raw.wreath !== undefined) valid.wreath = Goals.wreath.normalize(raw.wreath);
+      // Bloom Rank (save.rank: { xp, trail, pod }), absent until the first XP, so an older save round-trips unchanged.
+      if (raw.rank !== undefined) { const rank = Rank.normalize(raw.rank); if (rank) valid.rank = rank; }
       for (const world of Object.keys(chapters)) for (const level of chapters[world].levels) {
         const record = raw[world]?.[level.id];
         if (record && Number.isFinite(record.best) && Number.isInteger(record.stars) && record.stars >= 0 && record.stars <= 3) valid[world][level.id] = { best: Math.max(0, record.best), stars: record.stars, attempts: Math.max(0, Number(record.attempts) || 0) };
@@ -223,7 +226,7 @@
   const graphics = () => GRAPHICS[save.settings.graphics] || GRAPHICS.maximum;
   const frameMeter = typeof window.BloomFeel?.createFrameMeter === 'function' ? BloomFeel.createFrameMeter({ capacity: 1800, target: 60 }) : null;
   let meterAt = 0;
-  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog'];
+  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog', 'style-dialog'];
   // Play holds while a card is open, while a phone is sideways, and while the count after a pause is still running.
   let countLeft = 0, countShown = '';
   // Whether a card was up over the board on the last frame, so the frame a card goes away on starts the count.
@@ -598,7 +601,7 @@
     // A run picked up after the phone closed the app has already had its "New best!" if its kept points are past the best.
     game.bestState = game.resumed && game.bestBar && game.score > game.bestBar ? 2 : 0;
     displayScore = game.score || 0; hudKey = ''; countLeft = 0; countShown = ''; newFlower = null; newKeepsake = null; accumulator = 0; rushRecordBroken = false; depthNews = null; hallNews = null; badgeNews = []; lossNews = null; game.shieldSeen = false; game.shellSeen = false; game.geodeSeen = false; game.foesSeen = new Set();
-    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; runWreath = null; shotTrail = []; trailTotal = 0;
+    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; runWreath = null; shotTrail = []; trailTotal = 0; xpFrom = null; xpNews = null;
     if (!preview && typeof level.id === 'number') { save.lastLevel = level.id; persist(); }
     $('level-name').textContent = level.name;
     $('level-label').textContent = preview ? 'Preview' : typeof level.id === 'number' ? `Garden ${level.id}/${levels.length}` : 'Daily garden';
@@ -1429,8 +1432,145 @@
       save.garden = grant.state; paid += grant.awarded;
     }
     if (paid) showSeeds();
+    // Each goal done (and the all-three bonus) adds Bloom Rank XP too.
+    gainXp(Rank.forGoals(result.done.length, result.bonus));
     renderGoals();
     return { paid, finished: result.done.map(slot => list[slot]), bonus: result.bonus, done: result.state.done.filter(Boolean).length };
+  }
+  // ---------- Bloom Rank ----------
+  // Every finished game (and each of today's goals) adds XP (rank.js). The result card counts the run's XP up into the
+  // rank bar, with a chime and a burst on a rank-up; set ranks unlock a seed trail or a pod skin, worn from the Style
+  // panel. Earn-only: nothing here is sold, random or ever taken away. xpFrom is the XP before the run whose result is
+  // showing (null when no run result is being shown, so XP earned elsewhere says its own rank-up in a toast).
+  let xpFrom = null, xpNews = null;
+  const rankXp = () => save.rank?.xp || 0;
+  function gainXp(amount) {
+    if (!(amount > 0) || preview) return null;
+    const result = Rank.gain(save.rank, amount);
+    save.rank = result.state;
+    if (xpFrom === null && result.ranks.length) {
+      const item = result.unlocked.at(-1);
+      BloomSound.play('rankUp', { rank: result.ranks.at(-1) }); haptic('surge');
+      toast(`Rank ${result.ranks.at(-1)}!${item ? ` ${item.name} unlocked.` : ''}`);
+    }
+    return result;
+  }
+  const lookName = entry => entry ? entry.name.replace(/ (trail|pod)$/, '') : '';
+  // "120 XP to Rainbow trail", or once every unlock is earned, the XP to the next rank.
+  function rankLine(xp) {
+    const next = Rank.next(xp), at = Rank.at(xp);
+    return next ? `${fmt(next.left)} XP to ${next.item.name}` : `${fmt(at.next - xp)} XP to rank ${at.rank + 1}`;
+  }
+  // What the board wears: the picked trail and pod skin (art.js draws them), kept as one object until the pick changes.
+  let lookKey = null, look = null;
+  function rankLook() {
+    const r = save.rank, key = r ? `${r.trail}|${r.pod}` : '';
+    if (key !== lookKey) { lookKey = key; look = r && (r.trail || r.pod) ? { trail: Rank.byId[r.trail] || null, pod: Rank.byId[r.pod] || null } : null; }
+    return look;
+  }
+  // The Style panel's little pictures, drawn in code from the same colours the board uses. A trail is a comet with its
+  // seed at the head; a pod is the cup seen from above with its skin's pattern. Plain is the classic coral comet and
+  // the mint cup. tag keeps gradient ids apart when the same picture shows twice.
+  const PLAIN_TRAIL = ['#ff7a6b', '#ffb4a8'], PLAIN_POD = ['#50d7bb', '#d6ffee', '#0e8f86'];
+  function lookSVG(kind, entry, tag = 'a') {
+    const id = `lk-${tag}-${kind}-${entry ? entry.id : 'plain'}`;
+    if (kind === 'trail') {
+      const colors = entry ? entry.colors : PLAIN_TRAIL, stops = colors.map((c, i) => `<stop offset="${(i / Math.max(1, colors.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('');
+      const sparkle = entry && entry.look === 'sparkle' ? [[16, 31], [27, 21], [37, 22]].map(([x, y], i) => `<path d="M${x} ${y - 3.2}l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9Z" fill="${colors[2] || '#fff'}" opacity="${.95 - i * .15}"/>`).join('') : '';
+      return `<svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0">${stops}</linearGradient></defs>`
+        + `<path d="M6 38C18 36 30 28 46 12" fill="none" stroke="url(#${id})" stroke-width="${entry ? 9 : 6}" stroke-linecap="round" opacity=".92"/>`
+        + `<path d="M22 31C31 27 38 21 46 12" fill="none" stroke="#fffbe1" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>${sparkle}`
+        + `<circle cx="47" cy="11" r="6" fill="${colors[0]}" stroke="#2c4a3e" stroke-width="1.4"/><ellipse cx="47" cy="11" rx="2.6" ry="3.6" fill="#f6e4b0"/></svg>`;
+    }
+    const [rim, inner, ink] = entry ? entry.colors : PLAIN_POD, look = entry ? entry.look : '';
+    let deco = '';
+    if (look === 'spots') deco = [[24, 13], [39, 15], [27, 30], [40, 28], [32, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${ink}"/>`).join('');
+    if (look === 'petals') deco = Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5; return `<ellipse cx="${(32 + Math.cos(a) * 17.5).toFixed(1)}" cy="${(22 + Math.sin(a) * 17.5).toFixed(1)}" rx="4.4" ry="2.4" transform="rotate(${(a * 180 / Math.PI).toFixed(0)} ${(32 + Math.cos(a) * 17.5).toFixed(1)} ${(22 + Math.sin(a) * 17.5).toFixed(1)})" fill="${rim}" stroke="${ink}" stroke-width=".8"/>`; }).join('');
+    if (look === 'seeds') deco = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + .3; return `<ellipse cx="${(32 + Math.cos(a) * 12.6).toFixed(1)}" cy="${(22 + Math.sin(a) * 12.6).toFixed(1)}" rx="1.1" ry="1.8" fill="${inner}"/>`; }).join('');
+    if (look === 'ridges') deco = Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i * Math.PI / 8; return `<path d="M32 22L${(32 + Math.cos(a) * 14).toFixed(1)} ${(22 + Math.sin(a) * 14).toFixed(1)}" stroke="${ink}" stroke-width="1" opacity=".55"/>`; }).join('');
+    if (look === 'stars') deco = [[21, 16], [42, 13], [25, 30], [43, 30]].map(([x, y]) => `<path d="M${x} ${y - 2.8}l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z" fill="${ink}"/>`).join('');
+    const ring = look === 'rainbow' ? entry.colors.map((c, i) => { const a0 = i * 2 * Math.PI / 5 - Math.PI / 2, a1 = a0 + 2 * Math.PI / 5;
+      return `<path d="M32 22L${(32 + Math.cos(a0) * 15).toFixed(1)} ${(22 + Math.sin(a0) * 15).toFixed(1)}A15 15 0 0 1 ${(32 + Math.cos(a1) * 15).toFixed(1)} ${(22 + Math.sin(a1) * 15).toFixed(1)}Z" fill="${c}"/>`; }).join('') : `<circle cx="32" cy="22" r="15" fill="${rim}"/>`;
+    const under = look === 'petals' ? deco : '', over = look === 'petals' ? '' : deco;
+    return `<svg viewBox="0 0 64 44" aria-hidden="true">${under}${ring}<circle cx="32" cy="22" r="15" fill="none" stroke="#fff" stroke-width="1.6"/>`
+      + `<circle cx="32" cy="22" r="10.5" fill="${look === 'rainbow' ? '#fffdf4' : inner}" stroke="${look === 'rainbow' ? '#ffffff' : ink}" stroke-width="1" stroke-opacity=".5"/>${over}`
+      + `<ellipse cx="32" cy="22" rx="3.4" ry="4.6" fill="#f2dda0" stroke="#a98750" stroke-width=".8"/></svg>`;
+  }
+  function renderStyle(message = '') {
+    const xp = rankXp(), at = Rank.at(xp), worn = save.rank || { trail: '', pod: '' };
+    $('style-rank').textContent = message || `Rank ${at.rank} · ${rankLine(xp)}`;
+    const option = (kind, entry) => {
+      const id = entry ? entry.id : '', open = !entry || Rank.unlocked(xp, id), on = (worn[kind] || '') === id;
+      const name = entry ? lookName(entry) : kind === 'trail' ? 'Classic' : 'Mint';
+      return `<button class="style-option${on ? ' on' : ''}${open ? '' : ' locked'}" type="button" data-style-kind="${kind}" data-style="${id}" aria-pressed="${on}"${open ? '' : ' aria-disabled="true"'}`
+        + ` aria-label="${escape(name)} ${kind === 'trail' ? 'trail' : 'pod'}. ${open ? on ? 'Wearing.' : 'Tap to wear.' : `Unlocks at rank ${entry.rank}.`}">`
+        + `<span class="style-art" aria-hidden="true">${lookSVG(kind, entry, 'st')}${open ? '' : '<i class="level-lock style-lock"></i>'}</span>`
+        + `<span class="style-name" aria-hidden="true">${escape(name)}</span><span class="style-tag" aria-hidden="true">${open ? on ? 'Wearing' : 'Wear' : `Rank ${entry.rank}`}</span></button>`;
+    };
+    $('style-trails').innerHTML = [null, ...Rank.trails].map(entry => option('trail', entry)).join('');
+    $('style-pods').innerHTML = [null, ...Rank.pods].map(entry => option('pod', entry)).join('');
+  }
+  // The rank card (the Collection, and the Play home): the rank, its bar, the next unlock, and a way into Style.
+  function renderRankCard(el) {
+    if (!el) return;
+    const xp = rankXp(), at = Rank.at(xp), pct = Math.round(at.into / at.need * 100), line = rankLine(xp);
+    el.setAttribute('aria-label', `Bloom Rank ${at.rank}. ${line}. Opens Style, to pick your seed trail and pod.`);
+    el.innerHTML = `<span class="rank-medal" aria-hidden="true">${at.rank}</span><span class="rank-card-copy" aria-hidden="true"><span class="rank-card-top"><strong>Rank ${at.rank}</strong>`
+      + `<span class="rank-card-go">Style<svg viewBox="0 0 20 20" fill="none"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>`
+      + `<span class="rank-bar" style="--fill:${pct}%"><i></i></span><span class="rank-card-next">${escape(line)}</span></span>`;
+  }
+  function openStyle() { BloomSound.wake(); BloomSound.play('tap'); renderStyle(); showDialog('style-dialog'); }
+  function wearLook(kind, id) {
+    const entry = Rank.byId[id] || null;
+    if (entry && !Rank.unlocked(rankXp(), id)) return false;
+    save.rank = Rank.pick(save.rank, kind, id); persist();
+    BloomSound.play('tap'); haptic('tap');
+    return true;
+  }
+  function styleTap(event) {
+    const button = event.target.closest('[data-style-kind]'); if (!button) return;
+    const kind = button.dataset.styleKind, id = button.dataset.style || '', entry = Rank.byId[id] || null;
+    BloomSound.wake();
+    if (!wearLook(kind, id)) {
+      BloomSound.play('tap');
+      const left = Math.max(0, Rank.total(entry.rank) - rankXp()), text = `${entry.name} unlocks at rank ${entry.rank}. ${fmt(left)} XP to go.`;
+      renderStyle(text); say(text); return;
+    }
+    renderStyle(); say(`Wearing the ${entry ? entry.name : kind === 'trail' ? 'classic trail' : 'mint pod'}.`);
+  }
+  // The result card's rank block: the XP the run earned, counted up into the bar (Animations off: shown at rest).
+  function renderRankMeter(xp) {
+    const at = Rank.at(xp), pct = Math.round(at.into / at.need * 100);
+    put($('result-rank-medal'), 'textContent', String(at.rank)); put($('result-rank-title'), 'textContent', `Rank ${at.rank}${xpNews?.reached === at.rank ? '!' : ''}`);
+    put($('result-rank-next'), 'textContent', rankLine(xp));
+    const bar = $('result-rank-bar'); putVar(bar, '--fill', `${pct}%`);
+    bar.setAttribute('aria-valuenow', String(pct)); bar.setAttribute('aria-valuetext', `Rank ${at.rank}, ${fmt(at.into)} of ${fmt(at.need)} XP`);
+  }
+  function showRankNews() {
+    const box = $('result-rank'), to = rankXp(), show = xpFrom !== null && !preview && to > xpFrom;
+    box.hidden = !show; box.classList.remove('rank-up'); $('result-unlock').hidden = true;
+    if (!show) { xpNews = null; return; }
+    const from = xpFrom, before = Rank.at(from).rank, after = Rank.at(to).rank;
+    xpNews = { from, to, fresh: Rank.unlocks.filter(entry => entry.rank > before && entry.rank <= after), up: after > before };
+    $('result-xp').textContent = `+${fmt(to - from)} XP`;
+    renderRankMeter(save.settings.motion ? from : to);
+    if (!save.settings.motion && xpNews.up) rankUpMoment(after);
+  }
+  // A rank reached on the result card: the medal bursts, a chime plays, and anything it unlocks pops in with Wear it.
+  function rankUpMoment(rank) {
+    const box = $('result-rank');
+    box.classList.remove('rank-up'); void box.offsetWidth; box.classList.add('rank-up');
+    if (xpNews) xpNews.reached = rank;
+    put($('result-rank-title'), 'textContent', `Rank ${rank}!`);
+    BloomSound.play('rankUp', { rank }); haptic('surge');
+    const fresh = (xpNews?.fresh || []).filter(entry => entry.rank <= rank), unlock = $('result-unlock');
+    if (fresh.length) {
+      const worn = save.rank || {};
+      unlock.hidden = false;
+      unlock.innerHTML = fresh.map(entry => `<div class="unlock-row"><span class="unlock-art" aria-hidden="true">${lookSVG(entry.kind, entry, 'rs')}</span><span class="unlock-words"><span class="card-tag green">Unlocked!</span><strong>${escape(entry.name)}</strong></span>`
+        + `<button class="keepsake-wear" type="button" data-rank-wear="${entry.id}" data-rank-kind="${entry.kind}"${worn[entry.kind] === entry.id ? ' disabled' : ''}>${worn[entry.kind] === entry.id ? 'Wearing' : 'Wear it'}</button></div>`).join('');
+    }
+    say(`Rank ${rank}!${fresh.length ? ` ${fresh.map(entry => entry.name).join(' and ')} unlocked.` : ''}`);
   }
   const goalNews = goals => goals.bonus ? `All 3 goals done! +${BloomGarden.daily.goalBonus} bonus seeds.` : goals.finished.length > 1 ? `${goals.finished.length} goals done!` : `Goal done! ${goals.finished[0].text}.`;
   const starry = text => escape(text).replace(/★+/g, stars => `<span class="goal-stars">${stars}</span>`);
@@ -1518,6 +1658,7 @@
     toast(done ? `Bloom wreath complete! +1 ${Powers.byId[Powers.ids[(w.wreaths - 1) % Powers.ids.length]].name}.` : `Bloom wreath: day ${day} of ${Goals.wreath.size}. +${wreathSeeds(day)} seeds.`);
   }
   function renderCollection() {
+    renderRankCard($('collection-rank'));
     $('collection-grid').innerHTML = flowers.map(flower => {
       const has = earned(flower);
       return `<article class="flower-card ${has ? 'unlocked' : 'locked'}">${flowerGraphic(flower, !has)}<span class="flower-index">#${flowers.indexOf(flower) + 1}</span><h3>${has ? escape(flower.name) : '???'}</h3><p>${has ? escape(flower.description) : `Clear garden ${flower.unlockLevel} to find it.`}</p><span class="flower-status">${has ? 'Found!' : `Garden ${flower.unlockLevel}`}</span></article>`;
@@ -3504,6 +3645,8 @@
         $('game-hint').textContent = isChapter() ? `${game.shotsLeft} ${game.shotsLeft === 1 ? 'seed' : 'seeds'} left. ${game.level.hint || (isKoi() ? 'Watch where the water goes.' : 'Check the gate exit first.')}` : event.blooms ? 'Turn a petal or line up your next shot.' : 'Missed! Try turning a petal.';
         say(`${game.bloomedCount} of ${game.buds.length} bloomed. ${game.shotsLeft} ${isChapter() ? 'seeds' : 'shots'} left.`);
       } else if (event.type === 'won' || event.type === 'lost') {
+        // The XP before this run, so the result card can count up what it earned (Bloom Rank; nothing for a preview).
+        if (!preview && !isTutorial()) xpFrom = rankXp();
         if (!isRush() && game.bloomedCount > trailTotal) { shotTrail.push(game.bloomedCount - trailTotal); trailTotal = game.bloomedCount; }
         if (event.type === 'won') {
           // The last wave of a level, won without losing a life, is a clean wave too.
@@ -3523,7 +3666,9 @@
           const seconds = Depths.hall.tenths(game.hallTime ?? hallSeconds());
           const recorded = Depths.hall.record(hallSave(), id, { won, livesLost: 3 - game.lives, seconds });
           // A ribbon counts for today's "Earn a Hall ribbon" goal, the one goal a rematch can move.
-          if (won) { save.hall = recorded.hall; if (recorded.ribbon) runGoals = trackGoals({ type: 'hall', ribbon: recorded.ribbon }); persist(); }
+          if (won) { save.hall = recorded.hall; if (recorded.ribbon) runGoals = trackGoals({ type: 'hall', ribbon: recorded.ribbon }); }
+          // A rematch pays Bloom Rank XP, won or lost, and never seeds.
+          gainXp(Rank.forRun({ kind: 'hall', won })); persist();
           hallNews = { won, seconds, ribbon: recorded.ribbon, newRibbon: recorded.newRibbon, newBest: recorded.newBest, before };
           hudKey = '';
           const name = Depths.bosses[id - 1].name;
@@ -3537,6 +3682,7 @@
           awardSeeds({ mode: 'depths', levelId: id, stars: 0, blooms: game.bloomedCount, wave: game.wave });
           runGoals = trackGoals({ type: 'rush', level: true, won: false, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'taste', won, waves: game.wave }));
           persist(); hudKey = '';
           $('game-hint').textContent = won ? `That was the first ${TASTE.waves} waves!` : 'Out of lives. Try a new angle.';
           say(won ? `You played the first ${TASTE.waves} waves of level ${id}. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
@@ -3551,7 +3697,8 @@
             save.bossLosses[id] = Math.min(Number.MAX_SAFE_INTEGER, (save.bossLosses[id] || 0) + 1);
             game.bossLossRecorded = true;
           }
-          const recorded = Depths.record(save.depths, id, { won, lives: game.startWave === 10 ? Math.min(1, game.lives) : game.startWave > 1 ? Math.min(2, game.lives) : game.lives, score: game.score, wave: game.wave });
+          const kept = game.startWave === 10 ? Math.min(1, game.lives) : game.startWave > 1 ? Math.min(2, game.lives) : game.lives;
+          const recorded = Depths.record(save.depths, id, { won, lives: kept, score: game.score, wave: game.wave });
           save.depths = recorded.progress;
           save.met = guideMet(save.met, save.depths); // what this run reached counts now, as it will on the next load
           depthNews = { firstClear: recorded.firstClear, newStars: recorded.newStars, opened: recorded.firstClear && Depths.level(id + 1) && depthOpen(id + 1) ? id + 1 : null,
@@ -3574,6 +3721,7 @@
           badgeNews = badges.fresh;
           runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'level', won, stars: won ? kept : 0, waves: game.wave - (game.startWave || 1) + 1 }));
           dropRun(false); persist(); hudKey = '';
           $('game-hint').textContent = won ? 'Level clear!' : 'Out of lives. Try a new angle.';
           say(won ? `Level ${id} clear. ${game.stars} stars. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
@@ -3590,6 +3738,7 @@
           awardSeeds({ mode: 'rush', blooms: game.bloomedCount, wave: game.wave });
           runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'rush', wave: game.wave }));
           persist(); hudKey = '';
           $('game-hint').textContent = 'Run over. Your best is saved.';
           say(`Run complete. Wave ${game.wave}, ${game.bloomedCount} blooms, ${game.score} points.`);
@@ -3613,6 +3762,7 @@
           if (isMoon() && !moonWasCleared && Keepsakes.moonCleared(save.moon, BloomMoon.levels)) newKeepsake = Keepsakes.byId.moonlit;
           if (event.type === 'won') { runGoals = trackGoals({ type: 'clear', mode: isDaily() ? 'daily' : isChapter() ? game.level.worldId : 'campaign', stars: game.stars }); runAward += runGoals.paid; }
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'puzzle', won: event.type === 'won', stars: game.stars }));
           persist();
         }
         $('game-hint').textContent = event.type === 'won' ? 'Cleared!' : 'Try a new angle.';
@@ -3648,6 +3798,8 @@
     party = { at: null, last: null, score: game.score, stars: $('result-stars').hidden ? 0 : game.stars, chimed: 0, ticks: 0, shower: null, dpr: 1 };
     // A Guardian Hall result counts its time up instead of a score; a lost rematch shows its best time as it is.
     if (isHall()) { party.hall = true; party.score = won && hallNews ? hallNews.seconds : 0; }
+    // The run's XP counts up into the rank bar once the stars have landed (a rank-up bursts as the bar passes it).
+    if (xpNews) party.xp = { from: xpNews.from, to: xpNews.to, shown: xpNews.from, delay: .8 + party.stars * .17, span: 1.1, done: false };
     if (!won || !Petals || !petalLayer || typeof petalLayer.showPopover !== 'function') return;
     try {
       const dpr = Math.min(2, window.devicePixelRatio || 1), width = innerWidth, height = innerHeight, banner = $('result-eyebrow').getBoundingClientRect();
@@ -3747,7 +3899,12 @@
       Petals.draw(layer, party.shower); if (!(timestamp - (party.holeAt || 0) < 120)) { party.holeAt = timestamp; petalHole(); }
       if (!alive) { try { petalLayer.hidePopover(); } catch (_) {} party.shower = null; }
     }
-    if (k >= 1 && !party.shower && party.chimed >= party.stars) party = null;
+    if (party.xp && !party.xp.done) {
+      const x = party.xp, kx = clamp((t - x.delay) / x.span, 0, 1), value = Math.round(x.from + (x.to - x.from) * (1 - Math.pow(1 - kx, 3)));
+      if (value !== x.shown) { const before = Rank.at(x.shown).rank, now = Rank.at(value).rank; x.shown = value; renderRankMeter(value); if (now > before) rankUpMoment(now); }
+      if (kx >= 1) x.done = true;
+    }
+    if (k >= 1 && !party.shower && party.chimed >= party.stars && (!party.xp || party.xp.done)) party = null;
   }
   function showResult() {
     resultShown = true; const won = game.status === 'won', scoreLabel = $('result-dialog').querySelector('.score-label');
@@ -3764,7 +3921,7 @@
     $('result-goals').hidden = !news;
     $('result-track').hidden = true; $('result-badges').hidden = true; $('result-badges').innerHTML = '';
     if (news) $('result-goals').innerHTML = `<span class="goal-check" aria-hidden="true"></span><span>${starry(goalNews(runGoals))}</span>${runGoals.done < 3 ? `<span class="goal-today">${runGoals.done}/3 today</span>` : ''}`;
-    showWreathNews();
+    showWreathNews(); showRankNews();
     $('result-stars').hidden = isRush() && !(isDepth() && won);
     $('result-dialog').classList.toggle('lost', isDepth() ? !won : isRush() ? !rushRecordBroken : !won);
     $('result-garden-btn').textContent = isRush() ? 'All levels' : isChapter() ? isKoi() ? 'All pools' : 'All trials' : 'Back to the meadow';
@@ -4410,6 +4567,18 @@
     save.keepsake = wear.dataset.wear; persist(); BloomSound.wake(); BloomSound.play('tap');
     wear.disabled = true; wear.textContent = 'Wearing'; toast(`Wearing ${Keepsakes.byId[save.keepsake].name}!`);
   });
+  $('result-unlock').addEventListener('click', event => {
+    const wear = event.target.closest('[data-rank-wear]'); if (!wear) return;
+    BloomSound.wake();
+    if (!wearLook(wear.dataset.rankKind, wear.dataset.rankWear)) return;
+    for (const button of $('result-unlock').querySelectorAll?.(`[data-rank-kind="${wear.dataset.rankKind}"]`) || []) { button.disabled = false; button.textContent = 'Wear it'; }
+    wear.disabled = true; wear.textContent = 'Wearing'; toast(`Wearing the ${Rank.byId[wear.dataset.rankWear].name}!`);
+  });
+  $('collection-rank').addEventListener('click', openStyle);
+  $('style-dialog').addEventListener('close', () => { if (route === 'collection') renderRankCard($('collection-rank')); });
+  $('style-trails').addEventListener('click', styleTap);
+  $('style-pods').addEventListener('click', styleTap);
+  $('close-style').addEventListener('click', () => closeDialog('style-dialog'));
   $('daily-btn').addEventListener('click', () => startLevel(BloomLevels.dailyLevel(localDate())));
   $('retry-btn').addEventListener('click', replay);
   $('share-btn').addEventListener('click', shareResult);
@@ -4845,7 +5014,7 @@
     if (recoil) shake = { x: (shake ? shake.x : 0) + Math.cos(game.recoilAngle) * recoil, y: (shake ? shake.y : 0) + Math.sin(game.recoilAngle) * recoil, r: shake ? shake.r : 0 };
     const worn = currentKeepsake(), view = feel && !isTutorial() ? feel.out : null;
     if (fullScene) ctx.clearRect(0, 0, 420, 560);
-    BloomArt.draw(ctx, game, game.time, { theme, backdrop: !fullScene, reducedMotion: !save.settings.motion, keepsake: worn.seed ? worn : null, pointer, shake, flash, kick, showAim: isRush() ? aiming || game.aim.length > 0 : game.status === 'aiming', selectedBumper: game.over ? null : isRush() ? game.rotateCooldown <= 0 ? game.bumpers[0]?.id : null : game.status === 'aiming' && !game.rotationUsed ? game.bumpers[0]?.id : null,
+    BloomArt.draw(ctx, game, game.time, { theme, backdrop: !fullScene, reducedMotion: !save.settings.motion, keepsake: worn.seed ? worn : null, cosmetic: rankLook(), pointer, shake, flash, kick, showAim: isRush() ? aiming || game.aim.length > 0 : game.status === 'aiming', selectedBumper: game.over ? null : isRush() ? game.rotateCooldown <= 0 ? game.bumpers[0]?.id : null : game.status === 'aiming' && !game.rotationUsed ? game.bumpers[0]?.id : null,
       camera: view && view.zoom > 1.001 ? view : null, vignette: view ? view.vignette : 0, quality: game.quality || 0, interpolation: clamp(accumulator * 120, 0, 1), danger, realTime: nt });
     // Warm-up a frame at a time until everything the level can need is painted (and rasterized on the board's own
     // context, so the first bloom that uses a sprite does not pay for it). Keep roughly half a 60 Hz frame for
