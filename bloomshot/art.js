@@ -1689,6 +1689,19 @@
       circle(ctx, x, y, 20 + (1 - k) * 18, null, next ? next.light : '#ffffff', 3 * k);
       ctx.translate(x, y); ctx.scale(1 + .13 * k, 1 - .13 * k); ctx.translate(-x, -y);
     }
+    // The muzzle flash: a short star of light in the seed's colour at the cup's mouth, pointing along the shot.
+    if (k > .35 && Number.isFinite(state.recoilAngle)) {
+      const a = state.recoilAngle, f = (k - .35) / .65, mx = x + Math.cos(a) * 21, my = y + Math.sin(a) * 21;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f; ctx.translate(mx, my); ctx.rotate(a);
+      ctx.beginPath();
+      for (const [ang, len, w] of [[0, 20, 5], [.75, 11, 3.5], [-.75, 11, 3.5], [1.6, 7, 2.6], [-1.6, 7, 2.6]]) {
+        const c = Math.cos(ang), sn = Math.sin(ang), L = len * (.6 + .4 * f);
+        ctx.moveTo(-sn * w, c * w); ctx.lineTo(c * L, sn * L); ctx.lineTo(sn * w, -c * w);
+      }
+      ctx.fillStyle = next ? next.light : '#fff3b0'; ctx.fill();
+      circle(ctx, 0, 0, 4.5 * f + 2, '#ffffff');
+      ctx.restore();
+    }
     const halo = reducedMotion ? null : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
     if (halo) drawGlowSprite(ctx, halo, x, y + 2);
     else { ctx.shadowColor = '#12bcc199'; ctx.shadowBlur = 16; }

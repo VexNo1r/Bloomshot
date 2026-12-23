@@ -4702,7 +4702,10 @@
     trauma = Math.max(0, trauma - dt * 1.7); flash = Math.max(0, flash - dt * 3.2); kick = Math.max(0, kick - dt * 5);
     // While the camera is zoomed in, the shake is divided by the zoom so the leaned-in frame stays steady.
     const t2 = trauma * trauma / (feel ? feel.out.zoom : 1), nt = timestamp / 1000;
-    const shake = t2 > .001 ? { x: Math.sin(nt * 47.3) * Math.cos(nt * 13.1) * 9 * t2, y: Math.sin(nt * 39.7 + 1.3) * 9 * t2, r: Math.sin(nt * 29.1) * .018 * t2 } : null;
+    let shake = t2 > .001 ? { x: Math.sin(nt * 47.3) * Math.cos(nt * 13.1) * 9 * t2, y: Math.sin(nt * 39.7 + 1.3) * 9 * t2, r: Math.sin(nt * 29.1) * .018 * t2 } : null;
+    // A shot nudges the camera up to 1.6 px along the shot for a blink (Animations on only), so firing has weight.
+    const recoil = save.settings.motion && kick > .3 && Number.isFinite(game.recoilAngle) ? 1.6 * Math.pow((kick - .3) / .7, 2) : 0;
+    if (recoil) shake = { x: (shake ? shake.x : 0) + Math.cos(game.recoilAngle) * recoil, y: (shake ? shake.y : 0) + Math.sin(game.recoilAngle) * recoil, r: shake ? shake.r : 0 };
     const worn = currentKeepsake(), view = feel && !isTutorial() ? feel.out : null;
     if (fullScene) ctx.clearRect(0, 0, 420, 560);
     BloomArt.draw(ctx, game, game.time, { theme, backdrop: !fullScene, reducedMotion: !save.settings.motion, keepsake: worn.seed ? worn : null, pointer, shake, flash, kick, showAim: isRush() ? aiming || game.aim.length > 0 : game.status === 'aiming', selectedBumper: game.over ? null : isRush() ? game.rotateCooldown <= 0 ? game.bumpers[0]?.id : null : game.status === 'aiming' && !game.rotationUsed ? game.bumpers[0]?.id : null,
