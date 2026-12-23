@@ -1023,6 +1023,15 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
 .hall-entry-copy span{font-size:13.5px;line-height:1.3;color:#4d675b}
 .hall-entry-go{flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-edge)}
 .hall-entry-go svg{width:18px;height:18px}
+/* Short phones (320 x 568): with the Today strip and the bloom wreath above it, the Hall card slims to one row so the
+   first level still sits whole above the bottom bar. Its subtitle stays in the button for screen readers. */
+@media(max-height:600px){
+  .hall-entry{min-height:52px;gap:12px;padding-block:6px;margin-bottom:12px}
+  .hall-entry-icon{flex-basis:40px;height:40px}
+  .hall-entry-icon svg{width:26px;height:32px;margin-top:3px}
+  .hall-entry-copy strong{font-size:18px}
+  .hall-entry-copy span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+}
 /* The Hall itself: a back pill, the ribbon title, then ten guardian cards in level order. */
 .hall-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 6px;padding:0 16px 0 10px;border-radius:999px;color:var(--ink);font:600 15.5px/1 var(--display);
   background:linear-gradient(180deg,#fffef8,var(--cream-2));box-shadow:inset 0 0 0 2px var(--edge-dark),0 4px 0 var(--edge-dark);transition:transform .12s var(--press)}

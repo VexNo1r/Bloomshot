@@ -86,7 +86,7 @@ async function main() {
     });
     await page.addInitScript(() => {
       // The Guardian Hall pass reloads with three guardians beaten (one with a gold ribbon) and the rest still locked.
-      const hall = sessionStorage.getItem('qa-hall') ? { depths: { 1: { stars: 3, best: 3000, wave: 10 }, 2: { stars: 2, best: 2000, wave: 10 }, 3: { stars: 1, best: 1000, wave: 10 } }, hall: { 1: { wins: 2, bestTime: 18.4, ribbon: 'gold' } } } : {};
+      const hall = sessionStorage.getItem('qa-hall') ? { depths: { 1: { stars: 3, best: 3000, wave: 10 }, 2: { stars: 2, best: 2000, wave: 10 }, 3: { stars: 1, best: 1000, wave: 10 } }, hall: { 1: { wins: 2, bestTime: 18.4, ribbon: 'gold' } }, badges: { 1: ['chain'] }, wreath: { flowers: 3, last: '2026-10-12', wreaths: 0, seen: '2026-10-12' } } : {};
       // The Bloom Master pass: every level cleared, some badges and two Hall ribbons.
       const all = {}; for (let id = 1; id <= 10; id++) all[id] = { stars: id < 9 ? 3 : 2, best: 3000, wave: 10 };
       const master = sessionStorage.getItem('qa-master') ? { depths: all, badges: { 1: ['guardian', 'chain', 'climb'], 2: ['chain'], 3: ['guardian', 'climb'] }, hall: { 1: { wins: 1, bestTime: 18, ribbon: 'gold' }, 2: { wins: 1, bestTime: 40, ribbon: 'silver' } } } : {};
@@ -364,6 +364,22 @@ async function main() {
       bottom: r.bottom + scrollY, ladder: document.querySelector('.depth-card').getBoundingClientRect().top + scrollY, view: innerHeight }; });
     assert(entry.bottom <= entry.ladder && entry.bottom <= entry.view, `${key}: the Guardian Hall card is above the levels, in the first screen ${JSON.stringify(entry)}`);
     assert(!entry.hidden && entry.height >= 44 && entry.x >= 0 && entry.x + entry.width <= size.width + .6, `${key}: the Guardian Hall card shows on the map ${JSON.stringify(entry)}`);
+    // With the Today strip, the bloom wreath and the Hall card all showing, the first level still sits whole above the
+    // bottom bar on the smallest phone (320 x 568), and on 360 x 640; the slim Hall card is still a 44 px target. Phones
+    // this small have no notch, so this runs in the pass without synthetic safe areas, on the player's map (not the QA
+    // all-levels preview, whose note adds a line).
+    const smallStack = !size.desktop && !size.top && !size.bottom && size.width < 700;
+    if (smallStack) { await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); }
+    if (smallStack) for (const [w, h] of [[320, 568], [360, 640]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.clock.runFor(300);
+      const stack = await page.evaluate(() => { scrollTo(0, 0); const box = el => { const r = el.getBoundingClientRect(); return { y: r.y, bottom: r.bottom, height: r.height, right: r.right }; };
+        return { wreath: !document.getElementById('wreath').hidden, hall: box(document.getElementById('hall-btn')), first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')),
+          sub: document.getElementById('hall-btn').textContent.includes(document.getElementById('hall-entry-sub').textContent), width: document.documentElement.scrollWidth }; });
+      assert(stack.wreath && stack.first.bottom <= stack.nav.y + .6, `${w}x${h}: the first level sits above the bottom bar with the wreath and Hall card ${JSON.stringify(stack)}`);
+      assert(stack.hall.height >= 44 && stack.hall.right <= w + .6 && stack.width === w && stack.sub, `${w}x${h}: the Hall card fits and keeps its subtitle for screen readers ${JSON.stringify(stack)}`);
+      await page.screenshot({ path: path.join(output, `${w}x${h}-levels-wreath-hall.png`) });
+    }
+    if (smallStack) { await page.setViewportSize({ width: size.width, height: size.height }); await page.goto('http://localhost/?qa&alllevels', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); }
     await page.locator('#hall-btn').scrollIntoViewIfNeeded(); await page.locator('#hall-btn').click(); await page.clock.runFor(1500);
     const hallLayout = () => page.evaluate(() => {
       const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right }; };
