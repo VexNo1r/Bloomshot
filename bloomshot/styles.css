@@ -22,18 +22,18 @@
 }
 body[data-theme="moon"]{--bg-top:#b9a6ff;--bg:#e9b9f2;--accent:#8063cf;--accent-edge:#5c44a3;--accent-deep:#4b3590}
 body[data-theme="koi"]{--bg-top:#7fe6e0;--bg:#b8f3cf;--accent:#22a99b;--accent-edge:#167b70;--accent-deep:#11655c}
-/* Each level has its own bright identity (dominant, accent, pop; the same palette grades its scene in scenery.js):
+/* Each level has its own bright identity (dominant, accent, pop; the same palette grades its scene in scenery.js), in play only (the menus keep their own colours after a level):
    the page washes from the dominant to the accent, and the level's UI accent and pop colour follow it. */
-body[data-theme="depth-meadow"]{--bg-top:#7fdcff;--bg:#8ff0b0;--accent:#2fbf6a;--accent-edge:#1f9a52;--accent-deep:#16733c;--pop:#ffd23f}
-body[data-theme="depth-roots"]{--bg-top:#ffc36b;--bg:#ff9a6a;--accent:#e86a33;--accent-edge:#b84a1c;--accent-deep:#8f3612;--pop:#ff9f1c}
-body[data-theme="depth-grotto"]{--bg-top:#f19cff;--bg:#8ff0e2;--accent:#c62fe6;--accent-edge:#9418b3;--accent-deep:#7a0f96;--pop:#c6ff4a}
-body[data-theme="depth-crystal"]{--bg-top:#7fb0ff;--bg:#9feeff;--accent:#2f5bff;--accent-edge:#1f3fcf;--accent-deep:#1a32a8;--pop:#ff4fa3}
-body[data-theme="depth-lake"]{--bg-top:#4fd8c6;--bg:#9af7e4;--accent:#00897b;--accent-edge:#006b60;--accent-deep:#005a51;--pop:#ffb300}
-body[data-theme="depth-fossil"]{--bg-top:#ffc98a;--bg:#ff9f86;--accent:#d97a2c;--accent-edge:#a85612;--accent-deep:#87430c;--pop:#1dd3b0}
-body[data-theme="depth-ember"]{--bg-top:#ff8a7a;--bg:#ffb347;--accent:#e63946;--accent-edge:#b8202e;--accent-deep:#961624;--pop:#ffe066}
-body[data-theme="depth-geode"]{--bg-top:#c9a0ff;--bg:#ffb3e2;--accent:#8e44ff;--accent-edge:#6a22d6;--accent-deep:#5418b3;--pop:#ffe14d}
-body[data-theme="depth-briar"]{--bg-top:#ff8fb6;--bg:#a6eab4;--accent:#ff3d7f;--accent-edge:#d11a5c;--accent-deep:#a8104a;--pop:#ffd6a5}
-body[data-theme="depth-core"]{--bg-top:#8f7dff;--bg:#d98cff;--accent:#5a2fd6;--accent-edge:#3a0ca3;--accent-deep:#2c0880;--pop:#fff275}
+body[data-view="game"][data-theme="depth-meadow"]{--bg-top:#7fdcff;--bg:#8ff0b0;--accent:#2fbf6a;--accent-edge:#1f9a52;--accent-deep:#16733c;--pop:#ffd23f}
+body[data-view="game"][data-theme="depth-roots"]{--bg-top:#ffc36b;--bg:#ff9a6a;--accent:#e86a33;--accent-edge:#b84a1c;--accent-deep:#8f3612;--pop:#ff9f1c}
+body[data-view="game"][data-theme="depth-grotto"]{--bg-top:#f19cff;--bg:#8ff0e2;--accent:#c62fe6;--accent-edge:#9418b3;--accent-deep:#7a0f96;--pop:#c6ff4a}
+body[data-view="game"][data-theme="depth-crystal"]{--bg-top:#7fb0ff;--bg:#9feeff;--accent:#2f5bff;--accent-edge:#1f3fcf;--accent-deep:#1a32a8;--pop:#ff4fa3}
+body[data-view="game"][data-theme="depth-lake"]{--bg-top:#4fd8c6;--bg:#9af7e4;--accent:#00897b;--accent-edge:#006b60;--accent-deep:#005a51;--pop:#ffb300}
+body[data-view="game"][data-theme="depth-fossil"]{--bg-top:#ffc98a;--bg:#ff9f86;--accent:#d97a2c;--accent-edge:#a85612;--accent-deep:#87430c;--pop:#1dd3b0}
+body[data-view="game"][data-theme="depth-ember"]{--bg-top:#ff8a7a;--bg:#ffb347;--accent:#e63946;--accent-edge:#b8202e;--accent-deep:#961624;--pop:#ffe066}
+body[data-view="game"][data-theme="depth-geode"]{--bg-top:#c9a0ff;--bg:#ffb3e2;--accent:#8e44ff;--accent-edge:#6a22d6;--accent-deep:#5418b3;--pop:#ffe14d}
+body[data-view="game"][data-theme="depth-briar"]{--bg-top:#ff8fb6;--bg:#a6eab4;--accent:#ff3d7f;--accent-edge:#d11a5c;--accent-deep:#a8104a;--pop:#ffd6a5}
+body[data-view="game"][data-theme="depth-core"]{--bg-top:#8f7dff;--bg:#d98cff;--accent:#5a2fd6;--accent-edge:#3a0ca3;--accent-deep:#2c0880;--pop:#fff275}
 
 *{box-sizing:border-box}
 html{min-height:100%;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
