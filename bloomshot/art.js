@@ -3070,16 +3070,16 @@
     meadow: { petals: ['#ff8fb1', '#ffd45c', '#c2a2ff', '#ffffff'], mote: '255,246,190', grass: ['#2fb57c', '#5fd193', '#8de074'] },
     koi: { petals: ['#ff9d7a', '#ffe08a', '#ffffff', '#ffb4cf'], mote: '230,255,250', grass: ['#1f9d86', '#47c3a9', '#89e6bb'] },
     moon: { petals: ['#d9b8ff', '#9ff4ff', '#ffc8ef', '#ffffff'], mote: '200,180,255', grass: ['#4b3ca6', '#6a5bd0', '#8f7ff0'] },
-    'depth-meadow': { petals: ['#ff8fb1', '#ffd45c', '#ffffff', '#c2a2ff'], mote: '255,246,190', motes: false },
-    'depth-roots': { petals: ['#e6c492', '#f3dcb0', '#c99460'], mote: '255,232,190', butterfly: false, motes: false },
-    'depth-grotto': { petals: ['#9ff7e6', '#c8fff4', '#f2b75a'], mote: '160,255,230', butterfly: false, motes: false },
-    'depth-crystal': { petals: ['#b9f6ff', '#e3d5ff', '#ffffff'], mote: '190,240,255', butterfly: false, motes: false },
-    'depth-lake': { petals: ['#a8f5e0', '#d2f6ee', '#7fd6c8'], mote: '170,255,225', butterfly: false },
-    'depth-fossil': { petals: ['#e9cf9f', '#f6e4c0', '#c9a173'], mote: '255,240,200', butterfly: false, motes: false },
-    'depth-ember': { petals: ['#5e4a46', '#7d625a', '#3f302e'], mote: '255,150,80', butterfly: false },
-    'depth-geode': { petals: ['#c9a8ff', '#efdcff', '#9be8ff'], mote: '220,190,255', butterfly: false, motes: false },
-    'depth-briar': { petals: ['#c8506a', '#e88aa0', '#d9e9a8'], mote: '230,255,170', butterfly: false },
-    'depth-core': { petals: ['#ffe3a8', '#ffc46b', '#f7b0d0'], mote: '255,220,150', butterfly: false }
+    'depth-meadow': { petals: ['#ff8fb1', '#ffd23f', '#ffffff', '#4fc3ff'], mote: '255,246,190', motes: false },
+    'depth-roots': { petals: ['#ff9f1c', '#ffd08a', '#7bc950'], mote: '255,232,190', butterfly: false, motes: false },
+    'depth-grotto': { petals: ['#c6ff4a', '#2ec4b6', '#ff8af0'], mote: '160,255,230', butterfly: false, motes: false },
+    'depth-crystal': { petals: ['#7fe7ff', '#ff4fa3', '#ffffff'], mote: '190,240,255', butterfly: false, motes: false },
+    'depth-lake': { petals: ['#2ef2d0', '#ffb300', '#d2f6ee'], mote: '170,255,225', butterfly: false },
+    'depth-fossil': { petals: ['#ff6f59', '#1dd3b0', '#ffe0b0'], mote: '255,240,200', butterfly: false, motes: false },
+    'depth-ember': { petals: ['#ff7b00', '#ffe066', '#5e3a36'], mote: '255,150,80', butterfly: false },
+    'depth-geode': { petals: ['#ff8fd1', '#ffe14d', '#c9a8ff'], mote: '220,190,255', butterfly: false, motes: false },
+    'depth-briar': { petals: ['#ff3d7f', '#ffd6a5', '#45c46b'], mote: '230,255,170', butterfly: false },
+    'depth-core': { petals: ['#fff275', '#b517ff', '#ffe3a8'], mote: '255,220,150', butterfly: false }
   };
   function drawAmbient(ctx, time, theme) {
     const a = AMBIENT[theme] || AMBIENT.meadow;

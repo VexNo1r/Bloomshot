@@ -1954,8 +1954,16 @@
     }
   }
   // ring: false where the flower art already draws its own bloom rings for this bud.
+  // The level's own pop colour (scenery.js PALETTES) lights the sparks and motes of every burst, so a bloom in Ember
+  // Hollows throws gold and one in Crystal Caves throws hot pink, while the petals keep the flower's colour.
+  let popTheme = '', popColor = '#fff7be';
+  function levelPop() {
+    if (popTheme !== theme) { popTheme = theme; const p = window.BloomScenery && BloomScenery.palette ? BloomScenery.palette(theme) : null; popColor = p ? p.pop : '#fff7be'; }
+    return popColor;
+  }
   function burst(bud, count = 24, into = game.particles, style = currentKeepsake(), ring = true) {
     if (!save.settings.motion) return;
+    const pop = levelPop();
     // A phone that cannot keep up gets lighter bursts (feel.js governor tiers).
     count = Math.max(4, Math.round(count * [1, .6, .35][game?.quality || 0]));
     const colors = { coral: '#ff5d94', gold: '#ffd148', lilac: '#a47dff', sky: '#45adff', poppy: '#ff7433' };
@@ -1966,14 +1974,14 @@
     for (let i = 0; i < count; i++) {
       const a = i / count * Math.PI * 2 + Math.random() * .3, speed = 60 + Math.random() * 150, life = .7 + Math.random() * 1.3;
       const kind = i % 5 === 0 ? 'spark' : i % 3 === 0 ? 'pollen' : 'petal';
-      into.push({ x: ox, y: oy, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 40, life, maxLife: life, color: kind === 'spark' ? '#fff7be' : colors[bud.type] || colors.coral, size: kind === 'pollen' ? 1.2 + Math.random() * 2 : 2.5 + Math.random() * 4, kind, rotation: a, spin: (Math.random() - .5) * 9, drag: kind === 'petal' ? 1.1 : .7, gravity: kind === 'petal' ? 90 : 35, flutter: kind === 'petal' ? 18 + Math.random() * 30 : 0, phase: Math.random() * 6.28 });
+      into.push({ x: ox, y: oy, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 40, life, maxLife: life, color: kind === 'spark' ? pop : colors[bud.type] || colors.coral, size: kind === 'pollen' ? 1.2 + Math.random() * 2 : 2.5 + Math.random() * 4, kind, rotation: a, spin: (Math.random() - .5) * 9, drag: kind === 'petal' ? 1.1 : .7, gravity: kind === 'petal' ? 90 : 35, flutter: kind === 'petal' ? 18 + Math.random() * 30 : 0, phase: Math.random() * 6.28 });
     }
     // A colored shockwave ring and a couple of drifting glow motes per burst.
     const tint = colors[bud.type] || colors.coral;
     if (ring) into.push({ x: bud.x, y: bud.y, vx: 0, vy: 0, life: .55, maxLife: .55, kind: 'ring', color: tint, size: (bud.r || 12) * .8, grow: 30 + Math.min(40, count), gravity: 0, drag: 0 });
     for (let i = 0; i < (bud.boss ? 0 : ring ? 3 : 1); i++) {
       const a = Math.random() * Math.PI * 2, life = 1 + Math.random() * .8;
-      into.push({ x: bud.x, y: bud.y, vx: Math.cos(a) * 30, vy: Math.sin(a) * 30 - 25, life, maxLife: life, kind: 'glow', color: tint, size: 2.5 + Math.random() * 2, gravity: -12, drag: .9 });
+      into.push({ x: bud.x, y: bud.y, vx: Math.cos(a) * 30, vy: Math.sin(a) * 30 - 25, life, maxLife: life, kind: 'glow', color: i % 2 ? pop : tint, size: 2.5 + Math.random() * 2, gravity: -12, drag: .9 });
     }
     // The worn keepsake adds its own signature particles on top of the flower's petals.
     if (style.burst) for (const extra of Keepsakes.burstExtras(style, bud.x, bud.y, count)) into.push(extra);

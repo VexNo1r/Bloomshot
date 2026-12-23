@@ -3641,27 +3641,59 @@
   };
   function has(theme) { return Object.prototype.hasOwnProperty.call(SCENES, theme); }
   // The board keeps its painted frame; a level card shows the same scene without it.
-  // The last pass over every scene: a few pools of complementary colored light (split toning, so a one-color cave
-  // still has a warm side and a cool side), then a vibrance lift that richens the quiet colors most and leaves the
-  // already-bright ones alone, with a touch of contrast. Each pool is [x, y, radius, color, blend, strength].
+  // Each level has its own bright identity: one dominant hue, one accent and one "pop" colour (the overhaul's
+  // candy-storybook palette). They tint the page around the board (styles.css body[data-theme]), the scene's grade
+  // here, and the particles in play (art.js asks for `palette(theme)`).
+  const PALETTES = {
+    'depth-meadow': { dominant: '#3ddc84', accent: '#4fc3ff', pop: '#ffd23f' },
+    'depth-roots': { dominant: '#e86a33', accent: '#7bc950', pop: '#ff9f1c' },
+    'depth-grotto': { dominant: '#d63af9', accent: '#2ec4b6', pop: '#c6ff4a' },
+    'depth-crystal': { dominant: '#2f5bff', accent: '#7fe7ff', pop: '#ff4fa3' },
+    'depth-lake': { dominant: '#00897b', accent: '#2ef2d0', pop: '#ffb300' },
+    'depth-fossil': { dominant: '#f4a259', accent: '#ff6f59', pop: '#1dd3b0' },
+    'depth-ember': { dominant: '#e63946', accent: '#ff7b00', pop: '#ffe066' },
+    'depth-geode': { dominant: '#8e44ff', accent: '#ff8fd1', pop: '#ffe14d' },
+    'depth-briar': { dominant: '#ff3d7f', accent: '#45c46b', pop: '#ffd6a5' },
+    'depth-core': { dominant: '#3a0ca3', accent: '#b517ff', pop: '#fff275' }
+  };
+  // The hue shift that moves a painted scene into its palette: a vertical wash of [stop, colour] in a blend mode at a
+  // strength. 'color' keeps the painting's light and shade and swaps its hue, so a level that was painted purple
+  // becomes crimson without losing a brush stroke; 'soft-light' only warms or cools.
+  const TONES = {
+    'depth-meadow': ['soft-light', .42, [[0, '#4fc3ff'], [.55, '#3ddc84'], [1, '#2fbf6a']]],
+    'depth-roots': ['color', .3, [[0, '#ff9f1c'], [.5, '#e86a33'], [1, '#c8501f']]],
+    'depth-grotto': ['color', .55, [[0, '#f03ae0'], [.58, '#ff45d0'], [.85, '#9a6ad8'], [1, '#2ec4b6']]],
+    'depth-crystal': ['color', .5, [[0, '#2f5bff'], [.7, '#2f6bff'], [1, '#30c8ff']]],
+    'depth-lake': ['color', .34, [[0, '#00a08f'], [.6, '#00897b'], [1, '#0aa596']]],
+    'depth-fossil': ['soft-light', .5, [[0, '#ffb36b'], [.6, '#f4a259'], [1, '#ff8a5c']]],
+    'depth-ember': ['color', .58, [[0, '#e63946'], [.55, '#ef3f3a'], [1, '#ff7b00']]],
+    'depth-geode': ['color', .3, [[0, '#8e44ff'], [.5, '#7a3cff'], [1, 'rgba(142,68,255,.4)']]],
+    'depth-briar': ['color', .46, [[0, '#ff2f86'], [.55, '#ff3d7f'], [.8, 'rgba(255,61,127,.3)'], [1, 'rgba(69,196,107,.9)']]],
+    'depth-core': ['color', .6, [[0, '#2414c8'], [.45, '#3a0ca3'], [.75, 'rgba(181,23,255,.6)'], [1, 'rgba(181,23,255,0)']]]
+  };
+  // Then a few pools of the level's accent and pop light (split toning, so a one-colour cave still has a warm side and
+  // a cool side), then a vibrance lift that richens the quiet colours most and leaves the already-bright ones alone,
+  // with a touch of contrast. Each pool is [x, y, radius, colour, blend, strength].
   const POOLS = {
-    'depth-meadow': [[330, 90, 260, '#ffd36b', 'soft-light', .55], [60, 470, 240, '#ff7fb0', 'soft-light', .35]],
-    'depth-roots': [[320, 60, 320, '#ffd36b', 'soft-light', .65], [60, 400, 300, '#ff6f9a', 'soft-light', .5], [400, 540, 240, '#4fd6c8', 'soft-light', .5]],
-    'depth-grotto': [[90, 120, 280, '#ff7ad9', 'soft-light', .55], [350, 430, 280, '#3fe0c5', 'soft-light', .55]],
-    'depth-crystal': [[340, 120, 300, '#d07cff', 'soft-light', .65], [60, 480, 280, '#4ff0e0', 'soft-light', .6]],
-    'depth-lake': [[210, 100, 320, '#8fe9ff', 'soft-light', .55], [380, 470, 260, '#ff8fca', 'soft-light', .5], [40, 300, 220, '#b8ff7a', 'soft-light', .45]],
-    'depth-fossil': [[60, 80, 300, '#ff6f95', 'soft-light', .65], [400, 300, 320, '#2fb4ff', 'overlay', .32], [200, 580, 280, '#ffc93a', 'soft-light', .55]],
-    'depth-ember': [[210, 520, 320, '#ffb03a', 'soft-light', .65], [60, 110, 280, '#b65cff', 'soft-light', .55], [400, 260, 220, '#ff4f8a', 'soft-light', .4]],
-    'depth-geode': [[100, 150, 280, '#ff5fd2', 'soft-light', .6], [330, 430, 280, '#3fe0ff', 'soft-light', .6]],
-    'depth-briar': [[340, 90, 300, '#ffe066', 'overlay', .35], [40, 430, 320, '#ff4f8f', 'overlay', .34], [400, 540, 260, '#3fc8ff', 'soft-light', .5]],
-    'depth-core': [[210, 520, 320, '#ffcf5a', 'soft-light', .6], [60, 140, 260, '#ff6fc2', 'soft-light', .5], [380, 160, 260, '#58d6ff', 'soft-light', .5]]
+    'depth-meadow': [[330, 90, 260, '#ffd23f', 'soft-light', .6], [60, 470, 240, '#ff7fb0', 'soft-light', .35], [40, 120, 220, '#4fc3ff', 'soft-light', .4]],
+    'depth-roots': [[320, 60, 320, '#ff9f1c', 'soft-light', .7], [60, 420, 300, '#7bc950', 'soft-light', .45], [400, 540, 240, '#ff9f1c', 'soft-light', .5]],
+    'depth-grotto': [[90, 120, 280, '#ff6be6', 'soft-light', .55], [350, 450, 280, '#2ec4b6', 'soft-light', .6], [330, 80, 160, '#c6ff4a', 'soft-light', .5]],
+    'depth-crystal': [[340, 120, 300, '#7fe7ff', 'soft-light', .65], [60, 480, 280, '#ff4fa3', 'soft-light', .5]],
+    'depth-lake': [[210, 100, 320, '#2ef2d0', 'soft-light', .6], [70, 470, 220, '#ffb300', 'soft-light', .6], [380, 300, 220, '#2ef2d0', 'soft-light', .4]],
+    'depth-fossil': [[60, 80, 300, '#ff6f59', 'soft-light', .65], [400, 300, 320, '#1dd3b0', 'soft-light', .5], [200, 580, 280, '#ffc93a', 'soft-light', .55]],
+    'depth-ember': [[210, 520, 320, '#ff7b00', 'soft-light', .7], [60, 110, 280, '#ffe066', 'soft-light', .4], [400, 260, 220, '#ff7b00', 'soft-light', .45]],
+    'depth-geode': [[100, 150, 280, '#ff8fd1', 'soft-light', .7], [330, 430, 280, '#ffe14d', 'soft-light', .55], [380, 90, 200, '#ff8fd1', 'soft-light', .45]],
+    'depth-briar': [[340, 90, 300, '#ffd6a5', 'soft-light', .55], [40, 430, 320, '#ff3d7f', 'soft-light', .45], [380, 540, 260, '#45c46b', 'soft-light', .5]],
+    'depth-core': [[210, 540, 300, '#fff275', 'overlay', .55], [210, 520, 320, '#ffc94a', 'soft-light', .5], [60, 140, 260, '#b517ff', 'soft-light', .55], [380, 160, 260, '#fff275', 'soft-light', .35]]
   };
   function pop(ctx, theme) {
+    const tone = TONES[theme];
+    if (tone) wash(ctx, lin(ctx, 0, 0, 0, 560, tone[2]), tone[0], tone[1]);
     for (const [x, y, r, color, mode, strength] of POOLS[theme] || []) {
       ctx.save(); ctx.globalCompositeOperation = mode; ctx.globalAlpha = strength;
       ctx.fillStyle = rad(ctx, x, y, r, [[0, color], [1, 'rgba(0,0,0,0)']]); ctx.fillRect(-20, -20, 460, 600); ctx.restore();
     }
-    vivid(ctx, .24, .38, 1.06);
+    vivid(ctx, .3, .42, 1.07);
   }
   // Vibrance works on the pixels the scene covers (wherever the current transform puts it on the canvas).
   function vivid(ctx, lift, vibrance, contrast) {
@@ -3722,5 +3754,5 @@
   }
   // A few brushes from the painter's kit, for the other painted screens (the Garden tab's map).
   const kit = Object.freeze({ lin, rad, rgba, soft, bloom, grain, clump, scallop, shape, smooth, clipTo });
-  root.BloomScenery = Object.freeze({ has, paint, garden, paintGarden, lifePlan, drawRock, kit, dark: theme => has(theme) && SCENES[theme].dark, ink: theme => has(theme) ? SCENES[theme].ink : null, themes: Object.keys(SCENES) });
+  root.BloomScenery = Object.freeze({ has, paint, palette: theme => PALETTES[theme] || null, garden, paintGarden, lifePlan, drawRock, kit, dark: theme => has(theme) && SCENES[theme].dark, ink: theme => has(theme) ? SCENES[theme].ink : null, themes: Object.keys(SCENES) });
 })(typeof window !== 'undefined' ? window : globalThis);

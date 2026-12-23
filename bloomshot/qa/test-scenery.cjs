@@ -116,6 +116,23 @@ test('Level 7\'s basking salamander is scenery: under the danger line at the boa
   for (const bright of ['#c8462a', '#e86438', '#ffa45e', '#ffd36a', '#d4502e', '#b8402a']) assert(!colors.has(bright), `${bright} is gone from the scene`);
 });
 
+test('every level has its own bright palette: three colours, a dominant no other level shares, saturated', () => {
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+  const hsl = c => { const [r, g, b] = hex(c), max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)); let h = 0;
+    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s, l }; };
+  const seen = [];
+  for (const theme of Scenery.themes) {
+    const p = Scenery.palette(theme);
+    assert(p && ['dominant', 'accent', 'pop'].every(k => /^#[0-9a-f]{6}$/.test(p[k])), `${theme} has dominant, accent and pop`);
+    for (const k of ['dominant', 'accent', 'pop']) assert(hsl(p[k]).s >= .45, `${theme} ${k} ${p[k]} is saturated`);
+    seen.push(p.dominant);
+  }
+  assert.equal(new Set(seen).size, 10, 'ten different dominant colours');
+  assert.equal(Scenery.palette('nowhere'), null, 'an unknown theme has none');
+});
+
 const report = { passed: results.filter(r => r.passed).length, failed: results.filter(r => !r.passed).length, results };
 console.log(JSON.stringify(report, null, 2));
 process.exitCode = report.failed ? 1 : 0;
