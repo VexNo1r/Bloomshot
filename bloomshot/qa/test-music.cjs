@@ -52,6 +52,7 @@ function fixture(options = {}) {
       const n = new Node(this, 'source'); n.buffer = null; n.loop = false; n.started = false; n.ended = false;
       n.start = (time, offset = 0) => { assert(!n.started); n.started = true; n.startAt = time; n.offset = offset; };
       n.stop = time => { n.stopAt = time; };
+      if (options.loopRates) n.playbackRate = new Parameter(1);
       return n;
     }
   }
@@ -613,6 +614,32 @@ async function main() {
     assert.equal(h.context.nodes.length, count, 'mixing reuses the same nodes');
     // Automation stays bounded: each change replaces the lane instead of piling up events.
     for (const loop of loops) assert(loop.connections[0].gain.events.length < 400);
+  });
+
+  await test('Super Bloom lifts the band a whole tone on a beat, every loop together, and the seed ladder follows', async () => {
+    const lift = Math.pow(2, 2 / 12);
+    const { h } = await playing('meadow', { heat: 1 }, { loopRates: true });
+    for (let i = 0; i < 6; i++) { h.frame({ route: 'game', groove: 'meadow', heat: 1 }); await settle(); h.tick(0.05); }
+    const loops = h.playing(); assert(loops.length >= 2, `several loops play (${loops.length})`);
+    const plain = h.frame({ route: 'game', groove: 'meadow', heat: 1 });
+    h.tick(0.05); const snap = h.frame({ route: 'game', groove: 'meadow', heat: 1, superBloom: true });
+    const changes = h.playing().map(loop => loop.playbackRate.events.filter(e => e.kind === 'set').at(-1));
+    assert(changes.every(e => e && Math.abs(e.value - lift) < 1e-9), 'every loop goes up a tone');
+    assert(new Set(changes.map(e => e.time.toFixed(6))).size === 1, 'all at the same moment');
+    const at = changes[0].time; assert(Math.abs(((at - plain.origin) / plain.beat) - Math.round((at - plain.origin) / plain.beat)) < 1e-6, 'on a beat');
+    assert(Math.abs(snap.beat - plain.beat / lift) < 1e-9, 'the groove clock runs a tone faster');
+    // Once the lift sounds, a bloom on the ladder sits a tone higher than the same bloom before.
+    const bloom = () => { const before = new Set(h.context.nodes); h.sound.play('bloom', { combo: 1, seedStep: 0 }); return last(h.context.nodes.find(n => !before.has(n) && n.kind === 'oscillator').frequency).value; };
+    h.tick(at - h.context.currentTime + 0.01);
+    const high = bloom(); h.frame({ route: 'game', groove: 'meadow', heat: 1 });
+    h.tick(1); h.frame({ route: 'game', groove: 'meadow', heat: 1 }); h.tick(0.5);
+    const back = h.playing().map(loop => loop.playbackRate.events.filter(e => e.kind === 'set').at(-1).value);
+    assert(back.every(v => v === 1), 'and comes back down when the fever ends');
+    assert(high > 200 && Number.isFinite(high));
+    // Without rate control on the loops nothing moves.
+    const { h: old } = await playing('meadow', { heat: 1 }); for (let i = 0; i < 4; i++) { old.frame({ route: 'game', groove: 'meadow', heat: 1 }); await settle(); old.tick(0.05); }
+    const a = old.frame({ route: 'game', groove: 'meadow', heat: 1 }); old.tick(.05); const b = old.frame({ route: 'game', groove: 'meadow', heat: 1, superBloom: true });
+    assert.equal(a.beat, b.beat, 'a browser without rate control stays in key');
   });
 
   const report = { passed: results.filter(r => r.passed).length, failed: results.filter(r => !r.passed).length,

@@ -859,7 +859,7 @@
       const combo = Number.isFinite(suppliedCombo) ? Math.max(1, Math.floor(suppliedCombo)) : 1;
       // With a seed step the note climbs the music's chord; without one it walks the garden chords by combo.
       const seedStep = data.seedStep === null || data.seedStep === undefined ? NaN : Math.floor(Number(data.seedStep));
-      const pitch = Number.isFinite(seedStep) && seedStep >= 0 ? ladderPitch(seedStep, combo) : step(gardenFor(combo)[(combo - 1) % 5]);
+      const pitch = (Number.isFinite(seedStep) && seedStep >= 0 ? ladderPitch(seedStep, combo) : step(gardenFor(combo)[(combo - 1) % 5])) * musicShift();
       // A long chain rings a little brighter; Super Bloom brighter still.
       const bright = Math.min(data.super ? 1.15 : 1, 0.8 + combo * 0.015 + (data.super ? 0.15 : 0));
       const flower = flowerOf(data), [style, level] = flower ? FLOWER_VOICES[flower] : ['bell', 1];
@@ -1059,9 +1059,9 @@
     }
     // A long chain lets go on a soft chord, the one the music is on.
     else if (type === 'chainEnd' && allowed('chainEnd', 0.4)) {
-      const current = musicChord() || chord([0]), root = place(current.degree, -1), level = 0.045 + Math.min(0.02, num(data.chain) / 200);
-      note(step(root), 0, 0.9, 0.03, 0, 'pad', 1, { chord: [step(root + 2), step(root + 4)], swell: 0.08 });
-      [0, 2, 4].forEach((n, i) => note(step(root + 7 + n), 0.04 + i * 0.045, 0.5, level, pan * 0.4, 'bell', 1));
+      const current = musicChord() || chord([0]), root = place(current.degree, -1), level = 0.045 + Math.min(0.02, num(data.chain) / 200), up = musicShift();
+      note(step(root) * up, 0, 0.9, 0.03, 0, 'pad', 1, { chord: [step(root + 2) * up, step(root + 4) * up], swell: 0.08 });
+      [0, 2, 4].forEach((n, i) => note(step(root + 7 + n) * up, 0.04 + i * 0.045, 0.5, level, pan * 0.4, 'bell', 1));
     }
     else if (type === 'trick' && allowed('trick', 0.1)) trick(String(data.kind || 'trick'), pan);
     // The finale: an impact chord, a sub thump and a burst of noise. It cuts the roll and ducks the music.
@@ -1657,12 +1657,13 @@
       if (!entry) continue;
       const now = context.currentTime, buffer = entry.buffer;
       if (playing.origin === null) {
-        playing.origin = now + 0.05; playing.span = buffer.duration; playing.beat = buffer.duration / BEATS;
+        playing.origin = now + 0.05; playing.span = buffer.duration / playing.rate; playing.beat = playing.span / BEATS;
         laneHold(playing.lane, now); laneSet(playing.lane, playing.origin, 0); laneRamp(playing.lane, playing.origin + 0.9, 1);
       }
       const when = layer === 'bed' && now < playing.origin ? playing.origin : nextBeat(playing, now + 0.03);
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer; source.loop = true;
+      if (playing.rate !== 1 && source.playbackRate) setParam(source.playbackRate, playing.rate);
       const nodes = [source, gain];
       source.connect(gain);
       if (typeof context.createStereoPanner === 'function' && PLACE[layer]) {
@@ -1675,7 +1676,7 @@
         for (const node of nodes) { try { node.disconnect(); } catch (_) {} }
         if (--playing.live <= 0 && playing.gone) finish(playing);
       };
-      source.start(when, ((when - playing.origin) % playing.span + playing.span) % playing.span);
+      source.start(when, (((when - playing.origin) % playing.span + playing.span) % playing.span) * playing.rate);
       setLayer(playing, layer, playing.targets[layer] || 0, when);
     }
   }
@@ -1690,7 +1691,7 @@
   function newBand(name) {
     const gain = context.createGain();
     gain.connect(mixer.input);
-    return { name, origin: null, span: 0, beat: 60 / GROOVES[name].bpm, gain, lane: lane(gain.gain, 0), layers: {}, targets: {}, wanted: {}, live: 0, gone: false };
+    return { name, origin: null, span: 0, beat: 60 / GROOVES[name].bpm, rate: 1, rateAt: 0, gain, lane: lane(gain.gain, 0), layers: {}, targets: {}, wanted: {}, live: 0, gone: false };
   }
   // Fades a groove out and lets its sources go; its last source to end disconnects the groove.
   function leave(playing, seconds) {
@@ -1713,6 +1714,24 @@
   function stopMusic(seconds = 0.4) {
     queue.length = 0;
     if (band) { leave(band, seconds); band = null; }
+  }
+  // Super Bloom lifts the whole band a whole tone (and with it, a touch faster) on the next beat, and lets it back
+  // down when the fever ends. Every playing loop changes rate at the same instant and the groove's clock is re-anchored
+  // there, so the layers stay locked and later layers start in step. Cues that follow the music's chord (the seed
+  // ladder, a chain's last chord) move up with it. A browser whose loops cannot change rate simply stays in key.
+  const LIFT = Math.pow(2, 2 / 12);
+  function liftBand(playing, rate) {
+    if (playing.origin === null || playing.rate === rate) return;
+    const live = Object.values(playing.layers);
+    if (!live.length || !live.every(layer => layer.source.playbackRate && typeof layer.source.playbackRate.setValueAtTime === 'function')) return;
+    const at = nextBeat(playing, context.currentTime + 0.03), place = (((at - playing.origin) % playing.span) + playing.span) % playing.span * playing.rate;
+    const base = playing.span * playing.rate;
+    for (const layer of live) { try { layer.source.playbackRate.setValueAtTime(rate, at); } catch (_) {} }
+    playing.rate = rate; playing.rateAt = at; playing.span = base / rate; playing.beat = playing.span / BEATS; playing.origin = at - place / rate;
+  }
+  // How far the music sits above C right now: LIFT while Super Bloom's lift is sounding, otherwise 1.
+  function musicShift() {
+    return band && band.rate !== 1 && context && context.currentTime >= band.rateAt && musicOn && enabled ? band.rate : 1;
   }
   function layersFor(menus, heat, threat, superBloom, boss) {
     const on = { bed: true };
@@ -1816,6 +1835,7 @@
       });
       for (const layer of LAYERS) band.targets[layer] = on[layer] ? MIX[layer] : 0;
       attachReady(band);
+      liftBand(band, state.superBloom && !menus ? LIFT : 1);
       for (const layer of LAYERS) setLayer(band, layer, band.targets[layer]);
       for (const layer of Object.keys(band.layers)) touch(keyOf(name, layer));
     }
