@@ -1701,13 +1701,26 @@ test('Super Bloom, trick shots and long chains reach the board, the hint line an
   const run = app.games.at(-1); assert.equal(run.plan, null); run.started = true; run.trickCount = 3; run.totalBlooms = 30; run.wave = 4; run._lose(); settleLevel(app);
   assert.match(app.$('result-message').textContent, / · 3\u00a0tricks$/); assert.equal(app.$('checkpoint-btn').hidden, true);
 });
+test('A bloom throws its own colour\'s shapes, more of them down a chain, with light rays at 5, 10 and 20', () => {
+  const app = boot(moving()); app.click('depth-map', { depth: '1' });
+  const game = depthGame(app); settleLevel(app); game.started = true; game.status = 'flying'; app.frame();
+  const bud = game.buds.find(b => !b.bloomed);
+  const at = (combo, type) => { frames(app, .2); game.particles = []; game.event('bloom', { bud: { ...bud, type }, gain: 10, combo, mult: 1, chain: false }); app.frame(); return game.particles; };
+  for (const [type, shape] of [['gold', 'star'], ['coral', 'heart'], ['sky', 'drop'], ['lilac', 'gem'], ['poppy', 'blossom5']])
+    assert(at(2, type).some(p => p.kind === 'shape' && p.shape === shape), `${type} throws ${shape}s`);
+  const shapes = combo => at(combo, 'gold').filter(p => p.kind === 'shape').length;
+  assert(shapes(12) > shapes(1), 'a long chain throws more');
+  for (const combo of [5, 10, 20, 30]) assert(at(combo, 'gold').some(p => p.kind === 'streak'), `rays at ${combo}`);
+  for (const combo of [4, 6, 11]) assert(!at(combo, 'gold').some(p => p.kind === 'streak'), `no rays at ${combo}`);
+  assert(!at(4, 'gold').some(p => p.chain) && at(6, 'gold').some(p => p.chain), 'a chain ring from 5 in a row');
+});
 test('Chain milestones past 50 open wider rings around the flower each time', () => {
   const app = boot(moving()); app.click('depth-map', { depth: '1' });
   const game = depthGame(app); settleLevel(app); game.started = true; game.status = 'flying'; app.frame();
   const bud = game.buds.find(b => !b.bloomed);
   const praise = () => game.floaters.filter(f => f.kind === 'combo').map(f => f.text);
   // A milestone's hit-stop holds the next frame or two, so each bloom is given a few frames to land.
-  const ringsAt = combo => { frames(app, .2); game.floaters = []; game.particles = []; game.event('bloom', { bud, gain: 100, combo, mult: 5, chain: false }); frames(app, .12); return game.particles.filter(p => p.kind === 'ring'); };
+  const ringsAt = combo => { frames(app, .2); game.floaters = []; game.particles = []; game.event('bloom', { bud, gain: 100, combo, mult: 5, chain: false }); frames(app, .12); return game.particles.filter(p => p.kind === 'ring' && !p.chain); }; // (chain: the chain step's own ring)
   const reach = rings => Math.max(...rings.map(r => r.size + r.grow));
   assert.equal(ringsAt(50).length, 0, 'the old milestones keep their look');
   const r75 = ringsAt(75); assert.deepEqual(praise(), ['Spectacular!']);

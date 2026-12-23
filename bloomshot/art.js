@@ -4122,6 +4122,17 @@
       if (!reducedMotion) ctx.globalAlpha *= .4 + .6 * Math.abs(Math.sin(time * 6 + (particle.phase || 0)));
       sparkle(ctx, particle.x, particle.y, size * 1.4, color, particle.rotation || 0); ctx.restore(); return;
     }
+    if (particle.kind === 'streak') {
+      // A chain step's light: thin rays that shoot out from the flower and fade, added in one 'lighter' pass.
+      const q = 1 - f, inner = (particle.size || 12) + ease(q) * (particle.grow || 50) * .35, outer = (particle.size || 12) + ease(Math.min(1, q * 1.6)) * (particle.grow || 50);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f * .9; ctx.strokeStyle = color; ctx.lineCap = 'round';
+      const n = particle.rays || 8, rot = particle.rotation || 0;
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) { const a = rot + k / n * TAU, c = Math.cos(a), s = Math.sin(a), long = k % 2 ? .72 : 1; ctx.moveTo(particle.x + c * inner, particle.y + s * inner); ctx.lineTo(particle.x + c * outer * long, particle.y + s * outer * long); }
+      ctx.lineWidth = 1 + f * 2.6; ctx.stroke();
+      ctx.restore(); return;
+    }
+    if (particle.kind === 'shape') { burstShape(ctx, particle, size, color, reducedMotion); ctx.restore(); return; }
     if (particle.kind === 'flake') { goldFlake(ctx, particle.x, particle.y, size, color, particle.rotation || 0); ctx.restore(); return; }
     if (particle.kind === 'splash' || particle.kind === 'berry' || particle.kind === 'maple') { drawGrownParticle(ctx, particle, size, color, f, reducedMotion); ctx.restore(); return; }
     if (particle.kind === 'blossom') {
@@ -4152,6 +4163,29 @@
       ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = .65; ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // A bloom's colour shape (app.js chainBurst): stars, hearts, drops, crystals or little blossoms, each a flat fill
+  // with a soft darker edge and a white glint, so they read as cut paper rather than glow.
+  function burstShape(ctx, p, size, color, still) {
+    ctx.translate(p.x, p.y); ctx.rotate(still ? 0 : p.rotation || 0);
+    const s = size;
+    ctx.beginPath();
+    if (p.shape === 'star') {
+      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? s * .45 : s * 1.15; k ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.closePath();
+    } else if (p.shape === 'heart') {
+      ctx.moveTo(0, s * .95); ctx.bezierCurveTo(-s * 1.4, -s * .05, -s * .7, -s * 1.15, 0, -s * .38); ctx.bezierCurveTo(s * .7, -s * 1.15, s * 1.4, -s * .05, 0, s * .95);
+    } else if (p.shape === 'drop') {
+      ctx.moveTo(0, -s * 1.15); ctx.quadraticCurveTo(s * .95, s * .05, s * .62, s * .5); ctx.arc(0, s * .38, s * .64, .2, Math.PI - .2); ctx.quadraticCurveTo(-s * .95, s * .05, 0, -s * 1.15);
+    } else if (p.shape === 'gem') {
+      ctx.moveTo(0, -s * 1.15); ctx.lineTo(s * .72, -s * .2); ctx.lineTo(0, s * 1.05); ctx.lineTo(-s * .72, -s * .2); ctx.closePath();
+    } else {
+      for (let k = 0; k < 5; k++) { const a = k * TAU / 5, cx = Math.cos(a) * s * .55, cy = Math.sin(a) * s * .55; ctx.moveTo(cx + s * .5, cy); ctx.arc(cx, cy, s * .5, 0, TAU); }
+    }
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = .7; ctx.strokeStyle = 'rgba(70,30,60,.35)'; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(-s * .28, -s * .3, s * .22, 0, TAU); ctx.fill();
   }
 
   // Callout lettering: gold for numbers and the first praise word, then each bigger word in a new flower's color.

@@ -1937,6 +1937,25 @@
     // The worn keepsake adds its own signature particles on top of the flower's petals.
     if (style.burst) for (const extra of Keepsakes.burstExtras(style, bud.x, bud.y, count)) into.push(extra);
   }
+  // Each flower colour throws its own shape on a bloom: gold stars, coral hearts, sky drops, lilac crystals and poppy
+  // blossoms, in two bright tints. The chain step scales it: more shapes, a wider ring in the flower's colour from 5 in
+  // a row, and a short burst of light rays at 5, 10, 20 and every 10 after. Skipped with Animations off; lighter
+  // when the frame governor steps down.
+  const BURST_TINTS = { coral: ['#ff4f8b', '#ffa3c6'], gold: ['#ffc81f', '#fff07a'], lilac: ['#9a6bff', '#d6c2ff'], sky: ['#2fa2ff', '#a3e0ff'], poppy: ['#ff6a1f', '#ffb661'] };
+  const BURST_SHAPES = { coral: 'heart', gold: 'star', lilac: 'gem', sky: 'drop', poppy: 'blossom5' };
+  function chainBurst(bud, combo) {
+    if (!save.settings.motion || !bud) return;
+    const type = BURST_TINTS[bud.type] ? bud.type : 'coral', tints = BURST_TINTS[type], tier = game?.quality || 0;
+    const count = Math.round(Math.min(12, 3 + combo * .45) * [1, .6, .3][tier]), r = bud.r || 12;
+    for (let i = 0; i < count; i++) {
+      const a = i / Math.max(1, count) * Math.PI * 2 + Math.random() * .5, speed = 70 + Math.random() * 90 + Math.min(80, combo * 4), life = .65 + Math.random() * .5;
+      game.particles.push({ x: bud.x + Math.cos(a) * r * .5, y: bud.y + Math.sin(a) * r * .5, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 50, life, maxLife: life,
+        kind: 'shape', shape: BURST_SHAPES[type], color: tints[i % 2], size: 3.2 + Math.random() * 2.2 + Math.min(2, combo * .06), rotation: a, spin: (Math.random() - .5) * 6, drag: 1.6, gravity: 110 });
+    }
+    if (combo >= 5) game.particles.push({ x: bud.x, y: bud.y, vx: 0, vy: 0, life: .5, maxLife: .5, kind: 'ring', chain: true, color: tints[0], size: r, grow: 26 + Math.min(70, combo * 2.2), gravity: 0, drag: 0 });
+    if (tier < 2 && (combo === 5 || combo === 10 || combo === 20 || (combo > 20 && combo % 10 === 0)))
+      game.particles.push({ x: bud.x, y: bud.y, vx: 0, vy: 0, life: .42, maxLife: .42, kind: 'streak', color: tints[1], size: r, grow: 40 + Math.min(60, combo * 2), rays: combo >= 20 ? 12 : combo >= 10 ? 10 : 8, rotation: Math.random() * Math.PI, gravity: 0, drag: 0 });
+  }
   // A flower that feeds the pod sends a little seed of light down to the slot it filled. The tray already shows the
   // true count; this only shows where it came from, so it is skipped with motion off and kept to a few at a time.
   function podSpark(event) {
@@ -3140,8 +3159,12 @@
         // The flower's own crack, shards and unfurl are the show: a few petals around it, no shock ring over it (the
         // flower art draws its own), and after the finale's impact only a whisper as the cascade opens.
         burst(event.bud, held ? 5 : golden ? 8 : Math.min(14, 8 + Math.floor(combo / 2)), game.particles, currentKeepsake(), false);
+        if (!held) chainBurst(event.bud, combo);
         if (save.settings.motion && event.gain && !held && !(isTutorial() && tutorial.quiet())) scorePop(event, golden);
-        if (!held) jolt(.08 + Math.min(.2, combo * .015), milestone >= 0 ? .055 : 0, milestone >= 0 ? .4 : 0);
+        // From 5 in a row each chain step lands with a blink of hit-stop (30 to 50 ms, inside feel.js's shared budget of
+        // .09 s a second). The stop holds the whole board for that blink, the same as a dropped frame: no game timer
+        // runs faster or slower, so play and the practice bots' measurements are untouched.
+        if (!held) jolt(.08 + Math.min(.2, combo * .015), milestone >= 0 ? .055 : combo >= 5 ? .03 + Math.min(.02, (combo - 5) * .002) : 0, milestone >= 0 ? .4 : 0);
         bumpScore();
         if (milestone >= 0 && !held) {
           BloomSound.play('shimmer', event);
