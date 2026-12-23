@@ -1,5 +1,5 @@
 {
-  "passed": 106,
+  "passed": 111,
   "failed": 0,
   "methodology": "Executes the complete current app.js in an isolated Node VM using real garden/level/engine modules, fake localStorage, and DOM/canvas adapters. Completion fixtures exercise actual engine completion events and app handlers. No real browser or user saves are read or changed.",
   "limitations": [
@@ -17,6 +17,10 @@
     },
     {
       "name": "Startup migrates an old save once and preserves all existing progress and preferences",
+      "passed": true
+    },
+    {
+      "name": "Every rehaul field survives a reload together: badges, their seed receipts, the wreath, hedges, Rush milestones, boss losses and Hall ribbons",
       "passed": true
     },
     {
@@ -168,7 +172,7 @@
       "passed": true
     },
     {
-      "name": "The Today strip on the Levels map shows the day's three goals and the bonus, and each goal goes where it is played",
+      "name": "The Today strip on the Play home shows the day's three goals and the bonus, and each goal goes where it is played",
       "passed": true
     },
     {
@@ -208,7 +212,7 @@
       "passed": true
     },
     {
-      "name": "Played through on the real board, the tutorial finishes in under 46 seconds, spends none of the player's powerups and records nothing",
+      "name": "Played through on the real board, the tutorial finishes in under 30 seconds, spends none of the player's powerups and records nothing",
       "passed": true
     },
     {
@@ -216,7 +220,7 @@
       "passed": true
     },
     {
-      "name": "The petal card lights the petal on the board and the Turn petal button; touching the petal never turns it, the button does",
+      "name": "The petal, Split and each powerup are taught once, in play, where they are first needed; a save from before knows them",
       "passed": true
     },
     {
@@ -344,7 +348,11 @@
       "passed": true
     },
     {
-      "name": "Two losses at a paid-level boss offer a free boss-only run and remember the offer after reloading",
+      "name": "One loss at any level's guardian offers a free boss-only run, for one star at most, and remembers the offer after reloading",
+      "passed": true
+    },
+    {
+      "name": "Try the boss comes on the free levels too, from the first guardian loss, and a boss-only win never beats its one-star cap",
       "passed": true
     },
     {
@@ -353,6 +361,18 @@
     },
     {
       "name": "Super Bloom, trick shots and long chains reach the board, the hint line and the run summary",
+      "passed": true
+    },
+    {
+      "name": "A bloom throws its own colour's shapes, more of them down a chain, with light rays at 5, 10 and 20",
+      "passed": true
+    },
+    {
+      "name": "Super Bloom turns up the scene's colour while it lasts",
+      "passed": true
+    },
+    {
+      "name": "The heat meter under the score fills and warms with the chain",
       "passed": true
     },
     {
