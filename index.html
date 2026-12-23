@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <!-- Bloomshot playtest bundle of 6aa03cbe0111e98cca9cda64c173cd4058de3c0a, built from bloomshot/ -->
+  <!-- Bloomshot playtest bundle of 5b4be45380d4ff315f9a869f5319199df8623267, built from bloomshot/ -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d7f0df">
@@ -114,6 +114,11 @@ body[data-view="game"] .back-button{display:grid}
 /* ---------- Play screen ---------- */
 .game-view{display:flex;flex-direction:column;flex:1;padding:0 12px}
 #scene-canvas,#life-canvas{display:none;pointer-events:none}
+/* Super Bloom: the painted scene behind the board gets its colour turned up while the fever lasts. */
+#scene-canvas,#life-canvas{transition:filter .35s ease-out}
+body[data-fever="on"] #scene-canvas,body[data-fever="on"] #life-canvas{filter:saturate(1.55) brightness(1.06) contrast(1.04)}
+body[data-graphics="performance"] #scene-canvas,body[data-graphics="performance"] #life-canvas{filter:none}
+@media (prefers-reduced-motion:reduce){#scene-canvas,#life-canvas{transition:none}}
 .game-hud{flex:0 0 auto;padding:9px 14px 8px;border-radius:20px;background:var(--cream);box-shadow:var(--tile)}
 .game-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .level-title-group{min-width:0}
@@ -135,6 +140,15 @@ body[data-view="game"] .back-button{display:grid}
   box-shadow:0 0 10px 2px rgba(255,214,112,.55);will-change:transform}
 @keyframes score-bump{0%{transform:scale(1)}35%{transform:scale(1.2) rotate(-2deg)}100%{transform:scale(1)}}
 .best-caption{margin-top:2px;font:500 12px/1.2 var(--display);color:var(--ink-soft)}
+/* The chain's heat (Rush and the levels): a slim pill hung under the score, filling and warming from sky blue through
+   gold, coral and rose to violet as the chain grows to 40. It sits over the scene above the board, never on it. */
+.score-display{position:relative}
+.heat-meter{position:absolute;top:calc(100% + 5px);left:6px;right:6px;height:9px;border-radius:999px;background:#fffaf0e6;box-shadow:inset 0 0 0 1.5px var(--edge),0 2px 0 var(--edge-dark);overflow:hidden;pointer-events:none}
+.heat-meter[hidden]{display:none}
+.heat-fill{position:absolute;left:2px;top:2px;bottom:2px;width:calc((100% - 4px) * var(--heat-fill,0));min-width:5px;border-radius:999px;background:var(--heat,#45adff);box-shadow:inset 0 -1.5px 0 #0000002e,inset 0 1.5px 0 #ffffff80;transition:width .18s ease-out,background-color .3s}
+.heat-meter.blazing .heat-fill{animation:heat-glow .5s ease-in-out infinite alternate}
+@keyframes heat-glow{from{filter:brightness(1)}to{filter:brightness(1.25) saturate(1.2)}}
+@media (prefers-reduced-motion:reduce){.heat-fill{transition:none;animation:none}}
 .garden-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:2px dashed var(--edge)}
 .status-item{display:flex;align-items:center;gap:6px;white-space:nowrap;font:600 14px/1 var(--display)}
 .status-item svg{width:18px;height:18px;color:var(--pink)}
@@ -993,9 +1007,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   body[data-view="game"] .game-actions #restart-btn{width:46px;height:46px}
   /* The board already paints attack warnings. Keep its lower edge for the pod and thumb controls. */
   body[data-view="game"][data-mode="rush"] .game-hint{display:none}
-  /* Tips in play slide down over the whole level-and-score bar for a moment, never over the board, the pod or the
-     powerups. */
-  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast{left:12px;right:12px;bottom:auto;top:calc(env(safe-area-inset-top) + 60px);display:grid;place-items:center;min-height:52px;width:auto;max-width:none;padding:6px 16px;border-radius:18px;font-size:14px;transform:translateY(-8px)}
+  /* Tips in play slide down over the level's name for a moment as a cream note, leaving the score (and its heat
+     meter) in view, and never cover the board, the pod or the powerups. */
+  body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast{left:calc(env(safe-area-inset-left) + 12px);right:var(--toast-right,calc(env(safe-area-inset-right) + 96px));bottom:auto;top:calc(env(safe-area-inset-top) + 60px);display:grid;place-items:center;min-height:48px;width:auto;max-width:none;padding:5px 12px;border-radius:15px;background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge),0 3px 0 var(--edge-dark);font-size:13px;line-height:1.25;transform:translateY(-8px)}
   body[data-view="game"][data-mode="rush"]:not([data-tutorial="on"]) .toast.visible{transform:none}
   /* The pod shows lives and refilling; Split carries its own charge. Give those duplicate rows to play. */
   body[data-view="game"][data-mode="rush"] .play-strip{display:none}
@@ -1204,6 +1218,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
               <span class="score-caption">Score</span>
               <span id="score-value" class="score-value">0</span>
               <span class="best-caption">Best <span id="best-value">0</span></span>
+              <span id="heat-meter" class="heat-meter" role="meter" aria-label="Chain" aria-valuemin="0" aria-valuemax="40" aria-valuenow="0" hidden><span class="heat-fill"></span></span>
             </div>
           </div>
           <div class="garden-status">
@@ -1487,7 +1502,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     <div class="dialog-heading"><h2 id="help-title">How to play</h2><button id="close-help" class="close-button" type="button" aria-label="Close how to play">×</button></div>
     <details id="levels-help" class="help-mode" open>
       <summary><span>Levels</span><small>Ten waves</small></summary>
-      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">4</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">5</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">6</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Lose at wave 6 or later and you can try again from wave 6, free, for up to ★★. Lose to a guardian and you can try the boss on its own, free, for ★.</p></div></li><li><span class="help-number">7</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or levels.</p></div></li><li><span class="help-number">8</span><div><h3>Badges</h3><p>Each level has three badges: beat its guardian without losing a life on that wave, make a chain of 25, and clear it from wave 1 with no checkpoint restart.</p></div></li><li><span class="help-number">9</span><div><h3>Goals and the bloom wreath</h3><p>Three new goals sit at the top of the map each day, 4 seeds each. Finish any game on a day to add a flower to your bloom wreath. Missed days just wait. The seventh flower brings a free powerup.</p></div></li><li><span class="help-number">10</span><div><h3>Seeds</h3><p>Every level run pays seeds for its blooms, and deeper levels pay more. Grow your meadow with them. Once it is complete, the Hedge Garden opens with eight topiaries to trim.</p></div></li></ol>
+      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">4</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. The bar under your score warms from blue to gold as the chain grows. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">5</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">6</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Lose at wave 6 or later and you can try again from wave 6, free, for up to ★★. Lose to a guardian and you can try the boss on its own, free, for ★.</p></div></li><li><span class="help-number">7</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or levels.</p></div></li><li><span class="help-number">8</span><div><h3>Badges</h3><p>Each level has three badges: beat its guardian without losing a life on that wave, make a chain of 25, and clear it from wave 1 with no checkpoint restart.</p></div></li><li><span class="help-number">9</span><div><h3>Goals and the bloom wreath</h3><p>Three new goals sit at the top of the map each day, 4 seeds each. Finish any game on a day to add a flower to your bloom wreath. Missed days just wait. The seventh flower brings a free powerup.</p></div></li><li><span class="help-number">10</span><div><h3>Seeds</h3><p>Every level run pays seeds for its blooms, and deeper levels pay more. Grow your meadow with them. Once it is complete, the Hedge Garden opens with eight topiaries to trim.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your shots.</p>
     </details>
     <details id="guide-help" class="help-mode guide-help">
@@ -1497,7 +1512,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     </details>
     <details id="rush-help" class="help-mode">
       <summary><span>Meadow Rush</span><small>Endless</small></summary>
-      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Aim and fire</h3><p>Drag up from the seed, then let go. Your pod holds 4 seeds, and every flower you hit wins seeds back.</p></div></li><li><span class="help-number">2</span><div><h3>Split</h3><p>Six direct hits charge Split. Tap it while a seed is flying for two more.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun. When it is full, you get 6 seconds of golden seeds for double points. Quick blooms raise the &times;N badge, and Super Bloom doubles it.</p></div></li><li><span class="help-number">4</span><div><h3>Hold the line</h3><p>A crowned flower blooms its whole bunch. Each wave falls a little faster and scores a little more, up to double. A free gift floats down every other wave. Three clusters over the line ends the run.</p></div></li><li><span class="help-number">5</span><div><h3>Today's meadow</h3><p>The board changes every day<span class="rush-help-today">: today it is <strong id="rush-help-day">a new one</strong></span>. Clear levels and their foes visit on waves 5, 15 and 25, and a guardian drops in on waves 10, 20 and 30. Reach waves 10, 20 and 30 for a one-time seed gift.</p></div></li></ol>
+      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Aim and fire</h3><p>Drag up from the seed, then let go. Your pod holds 4 seeds, and every flower you hit wins seeds back.</p></div></li><li><span class="help-number">2</span><div><h3>Split</h3><p>Six direct hits charge Split. Tap it while a seed is flying for two more.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun. When it is full, you get 6 seconds of golden seeds for double points. Quick blooms raise the &times;N badge and warm the bar under your score, and Super Bloom doubles it.</p></div></li><li><span class="help-number">4</span><div><h3>Hold the line</h3><p>A crowned flower blooms its whole bunch. Each wave falls a little faster and scores a little more, up to double. A free gift floats down every other wave. Three clusters over the line ends the run.</p></div></li><li><span class="help-number">5</span><div><h3>Today's meadow</h3><p>The board changes every day<span class="rush-help-today">: today it is <strong id="rush-help-day">a new one</strong></span>. Clear levels and their foes visit on waves 5, 15 and 25, and a guardian drops in on waves 10, 20 and 30. Reach waves 10, 20 and 30 for a one-time seed gift.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your next shots.</p>
     </details>
     <details id="campaign-help" class="help-mode">
@@ -15463,6 +15478,19 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       circle(ctx, x, y, 20 + (1 - k) * 18, null, next ? next.light : '#ffffff', 3 * k);
       ctx.translate(x, y); ctx.scale(1 + .13 * k, 1 - .13 * k); ctx.translate(-x, -y);
     }
+    // The muzzle flash: a short star of light in the seed's colour at the cup's mouth, pointing along the shot.
+    if (k > .35 && Number.isFinite(state.recoilAngle)) {
+      const a = state.recoilAngle, f = (k - .35) / .65, mx = x + Math.cos(a) * 21, my = y + Math.sin(a) * 21;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f; ctx.translate(mx, my); ctx.rotate(a);
+      ctx.beginPath();
+      for (const [ang, len, w] of [[0, 20, 5], [.75, 11, 3.5], [-.75, 11, 3.5], [1.6, 7, 2.6], [-1.6, 7, 2.6]]) {
+        const c = Math.cos(ang), sn = Math.sin(ang), L = len * (.6 + .4 * f);
+        ctx.moveTo(-sn * w, c * w); ctx.lineTo(c * L, sn * L); ctx.lineTo(sn * w, -c * w);
+      }
+      ctx.fillStyle = next ? next.light : '#fff3b0'; ctx.fill();
+      circle(ctx, 0, 0, 4.5 * f + 2, '#ffffff');
+      ctx.restore();
+    }
     const halo = reducedMotion ? null : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
     if (halo) drawGlowSprite(ctx, halo, x, y + 2);
     else { ctx.shadowColor = '#12bcc199'; ctx.shadowBlur = 16; }
@@ -16626,6 +16654,16 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     ctx.restore();
   }
 
+  // The locked-on bud's rim light: a bright arc on its top-left edge and a thin ring in its flower's light colour.
+  function lockRim(ctx, bud, r, still, time) {
+    const c = FLOWERS[bud.type] || FLOWERS.coral, rr = (Number(r) || 12) + 1.6;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.globalAlpha = still ? .8 : .7 + .2 * Math.sin(feelClock(time) * 8);
+    ctx.beginPath(); ctx.arc(bud.x, bud.y, rr, 0, TAU); ctx.strokeStyle = c.light; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .9;
+    ctx.beginPath(); ctx.arc(bud.x, bud.y, rr - .6, Math.PI * 1.05, Math.PI * 1.6); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.restore();
+  }
   function paintGate(ctx, r, violet) {
     const color = violet ? '#b992ff' : '#76efde', light = violet ? '#f0d8ff' : '#dcfff0';
     const halo = ctx.createRadialGradient(0, 0, r * .75, 0, 0, r + 12);
@@ -17249,10 +17287,24 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     if (age < 0) return;
     const bump = Number.isFinite(floater.bumpAt) ? (floater.maxLife - life) - floater.bumpAt : Infinity;
     const scale = reducedMotion ? 1 : (Math.min(1, .45 + age * 8) - Math.max(0, age - .15) * .12) * (bump >= 0 && bump < .14 ? 1 + .12 * Math.sin(bump / .14 * Math.PI) : 1);
-    const size = clamp(Number(floater.size) || 15, 8, 40), grow = Math.max(.7, scale) * size / 15;
-    ctx.save(); ctx.translate(floater.x, floater.y - (reducedMotion ? 0 : ease(age / duration) * 26));
+    const size = clamp(Number(floater.size) || 15, 8, 40);
+    let grow = Math.max(.7, scale) * size / 15, px = floater.x, py = floater.y - (reducedMotion ? 0 : ease(Math.min(1, age / duration)) * 26), alpha = Math.min(1, life / .25);
+    // A flying pop (app.js scorePop with Animations on) reads above its flower for about half a second, then swoops in
+    // an arc into the score readout, shrinking as it goes; the app bumps the score as it lands.
+    if (floater.fly && !reducedMotion) {
+      const hold = Math.min(.5, duration * .55), q = clamp((age - hold) / Math.max(.05, duration - hold), 0, 1);
+      py = floater.y - ease(Math.min(1, age / hold)) * 22;
+      if (q > 0) {
+        const e = q * q * (3 - 2 * q), sx = px, sy = py, tx = HARVEST_TO.x, ty = HARVEST_TO.y, cx = (sx + tx) / 2 - 30, cy = Math.min(sy, ty) - 40;
+        px = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * cx + e * e * tx; py = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * cy + e * e * ty;
+        grow *= 1 - .45 * e; alpha = q > .85 ? (1 - q) / .15 : 1;
+        // The name under a guardian's vine stays readable: a pop passing over it is see-through there.
+        if (floater.guard && py < 60) alpha *= .35;
+      }
+    }
+    ctx.save(); ctx.translate(px, py);
     ctx.scale(grow, grow);
-    ctx.globalAlpha = Math.min(1, life / .25); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = alpha; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = '700 15px Fredoka, system-ui, sans-serif'; ctx.lineJoin = 'round';
     if (floater.golden) { ctx.lineWidth = 6.2; ctx.strokeStyle = '#ffd04a'; ctx.strokeText(floater.text, 0, 0); }
     ctx.lineWidth = floater.golden ? 3 : 3.4; ctx.strokeStyle = floater.golden ? '#fffbe8' : '#ffffff'; ctx.strokeText(floater.text, 0, 0);
@@ -17268,54 +17320,47 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     ctx.fillStyle = color; ctx.fill(); ctx.restore();
   }
 
-  // Super Bloom gilds the frame, never the play area: a warm glow along the edges and a lit rim, painted once, and a
-  // thin shimmer of light that climbs through the garden. Gold laid over a teal lake or a blue cave greys it, so the
-  // middle of the board keeps its own colors. A frame draws both with an alpha that fades in over .35 s and out over
-  // the last .6 s.
-  function paintGoldSky(c) {
-    // Narrow and rich rather than wide and pale: a thin strong glow stays gold, a wide faint one only greys.
-    const edge = (x0, y0, x1, y1, a) => {
-      const g = c.createLinearGradient(x0, y0, x1, y1);
-      g.addColorStop(0, `rgba(255,186,40,${a})`); g.addColorStop(.5, `rgba(255,200,70,${a * .32})`); g.addColorStop(1, 'rgba(255,210,90,0)');
-      return g;
-    };
-    // Inside the rim only, so the board's dark frame keeps its own color instead of going muddy.
-    c.save(); roundRect(c, 18, 18, 384, 524, 25); c.clip();
-    c.fillStyle = edge(0, 18, 0, 52, .7); c.fillRect(18, 18, 384, 34);
-    c.fillStyle = edge(0, 542, 0, 512, .6); c.fillRect(18, 512, 384, 30);
-    c.fillStyle = edge(18, 0, 38, 0, .6); c.fillRect(18, 18, 20, 524);
-    c.fillStyle = edge(402, 0, 382, 0, .6); c.fillRect(382, 18, 20, 524);
-    c.restore();
-    c.save(); c.shadowColor = '#ffa810'; c.shadowBlur = 8; c.strokeStyle = '#ffd95c'; c.lineWidth = 3.4; c.globalAlpha = .95;
-    roundRect(c, 18, 18, 384, 524, 25); c.stroke(); c.restore();
-    c.strokeStyle = 'rgba(255,253,236,.8)'; c.lineWidth = 1.2; roundRect(c, 18, 18, 384, 524, 25); c.stroke();
-  }
-  function paintGoldBand(c) {
-    // A slim tilted ribbon of warm light, brightest along its spine, with a hairline of white through the middle.
-    c.save(); c.translate(210, 120); c.rotate(-.16);
-    const g = c.createLinearGradient(0, -24, 0, 24);
-    g.addColorStop(0, 'rgba(255,214,110,0)'); g.addColorStop(.4, 'rgba(255,214,110,.18)'); g.addColorStop(.5, 'rgba(255,244,200,.32)');
-    g.addColorStop(.6, 'rgba(255,214,110,.18)'); g.addColorStop(1, 'rgba(255,214,110,0)');
-    c.fillStyle = g; c.fillRect(-260, -24, 520, 48);
-    c.restore();
+  // Super Bloom is a fever, painted in the pieces' own colours rather than laid over them: the board's rim glows in a
+  // band of all five flower colours that slowly travels round, and two ribbons in flower colours wave up through the
+  // garden. No wash crosses the play area (a pale veil over a blue cave only greyed it), and the scene behind the board
+  // gets its colour turned up through CSS (app.js sets body[data-fever]). It fades in over .35 s and out over the
+  // last .6 s; with Animations off the rim shows still and the ribbons stay away.
+  const FEVER_HUES = ['#ff4f8b', '#ffc81f', '#2fa2ff', '#9a6bff', '#ff6a1f'];
+  // The travelling rim's gradients, one per step of its loop, made once per canvas instead of every frame.
+  const FEVER_STEPS = 120, feverRims = new WeakMap();
+  function feverRim(ctx, step) {
+    let rims = feverRims.get(ctx);
+    if (!rims) { rims = []; feverRims.set(ctx, rims); }
+    if (rims[step]) return rims[step];
+    const shift = step / FEVER_STEPS, rim = ctx.createLinearGradient(18, 18, 402, 542);
+    const stops = FEVER_HUES.map((c, i) => [((i / FEVER_HUES.length) + shift) % 1, c]).sort((p, q) => p[0] - q[0]);
+    rim.addColorStop(0, stops[stops.length - 1][1]);
+    for (const [at, c] of stops) rim.addColorStop(at, c);
+    rim.addColorStop(1, stops[0][1]);
+    return (rims[step] = rim);
   }
   function drawGoldSky(ctx, state, time, still) {
     const left = Number(state.superBloom) || 0, fade = Math.min(1, (6 - left) / .35, left / .6);
     if (!(fade > 0)) return;
-    const sky = hudSprite('sky:gold', 420, 560, paintGoldSky, 1), band = hudSprite('sky:band', 420, 240, paintGoldBand, 1);
     ctx.save(); ctx.globalAlpha = fade;
-    if (sky) ctx.drawImage(sky.surface, 0, 0, 420, 560);
-    else { ctx.strokeStyle = '#ffe28a'; ctx.lineWidth = 3.2; roundRect(ctx, 18, 18, 384, 524, 25); ctx.stroke(); }
-    if (band) {
-      // The band climbs from below the pod to above the top in about five seconds, then starts again.
-      const y = still ? 120 : 560 - ((time * 150) % 800);
-      ctx.globalAlpha = fade * (still ? .7 : .9); ctx.drawImage(band.surface, 0, y - 120, 420, 240);
+    const rim = feverRim(ctx, still ? 0 : Math.floor(((time * .3) % 1) * FEVER_STEPS) % FEVER_STEPS);
+    roundRect(ctx, 18, 18, 384, 524, 25); ctx.strokeStyle = rim; ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,253,236,.9)'; ctx.lineWidth = 1.2; roundRect(ctx, 20.5, 20.5, 379, 519, 23); ctx.stroke();
+    if (!still && feelQuality < 2) {
+      ctx.save(); roundRect(ctx, 18, 18, 384, 524, 25); ctx.clip(); ctx.lineCap = 'round';
+      for (let r = 0; r < 2; r++) {
+        const y0 = 600 - ((time * 110 + r * 330) % 700), c = FEVER_HUES[(Math.floor(time * .5) + r * 2) % FEVER_HUES.length];
+        ctx.beginPath();
+        for (let x = 18; x <= 402; x += 16) { const y = y0 + Math.sin(x * .021 + time * 2.4 + r * 2) * 20 - (x - 210) * .12 * (r ? -1 : 1); x === 18 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        ctx.globalAlpha = fade * .8; ctx.strokeStyle = c; ctx.lineWidth = 6.5; ctx.stroke();
+        ctx.globalAlpha = fade * .75; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      ctx.restore();
     }
     ctx.restore();
   }
   function drawAtmosphere(ctx, state, time, options) {
-    const golden = state.mode === 'rush' && state.superBloom > 0;
-    if (golden) drawGoldSky(ctx, state, time, options.reducedMotion);
+    const golden = state.mode === 'rush' && state.superBloom > 0; // its rim and ribbons are drawn on the board itself (draw)
     if (options.reducedMotion) return;
     ctx.save();
     const fever = state.feverTime > 0 && !golden;
@@ -17679,6 +17724,15 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     return atlasSprite(`shot-seed:${colors.base}:${r}`, -edge, -edge, edge, edge, c => paintShotSeed(c, r, colors));
   }
   const CHAIN_RIM = '#ffc93a';
+  // Chain heat, shared by the hot seed trail and the HUD's combo meter: sunny gold at 8 in a row, then coral, rose
+  // and finally violet from 40. t is 0..1 along that ramp; the colours are mixed in RGB so each step reads bright.
+  const HEAT_STOPS = [[255, 201, 58], [255, 122, 69], [255, 61, 154], [155, 77, 255]];
+  function heatColor(t, alpha = 1) {
+    const x = clamp(Number(t) || 0, 0, 1) * (HEAT_STOPS.length - 1), i = Math.min(HEAT_STOPS.length - 2, Math.floor(x)), f = x - i;
+    const a = HEAT_STOPS[i], b = HEAT_STOPS[i + 1], c = a.map((v, k) => Math.round(v + (b[k] - v) * f));
+    return alpha >= 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+  }
+  const heatOf = combo => clamp(((Number(combo) || 0) - 8) / 32, 0, 1);
   function drawProjectile(ctx, ball, index, time, reducedMotion, fever, style) {
     const offset = projectileOffset(ball), ox = offset.x, oy = offset.y;
     if (ball.power && POWER_TINT[ball.power]) {
@@ -17700,8 +17754,21 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     // A comet: one tapered ribbon in the flower's color (a turning rainbow when the chain runs hot) and a bright
     // core along its last few samples. On a struggling phone only the first three seeds keep their tails.
     if (!reducedMotion && trail.length > 1 && !(feelQuality >= 1 && index >= 3)) {
-      if (warm) cometTrail(ctx, trail, x, y, r * 1.45, c.light, .5);
+      // The long chain's hot trail: a wide flame in the chain's heat colour (gold, then coral, rose and violet as the
+      // chain grows) under the flower-coloured comet, with a few embers shed along it.
+      const heat = warm ? heatColor(Number(ball.heat) || 0) : null;
+      if (warm) { cometTrail(ctx, trail, x, y, r * 2.1, heat, .42); cometTrail(ctx, trail, x, y, r * 1.45, c.light, .5); }
+      // Super Bloom's rainbow ribbon: a wide band a third of the way round the colour wheel under the turning hue.
+      if (fever) cometTrail(ctx, trail, x, y, r * 1.7, `hsl(${(Math.round(time * 240) + 140) % 360},95%,64%)`, .4);
       cometTrail(ctx, trail, x, y, r * .95, hot ? `hsl(${Math.round(time * 240) % 360},95%,66%)` : c.base, warm ? .75 : .55);
+      if (warm && feelQuality < 2) {
+        ctx.fillStyle = heat;
+        for (let i = trail.length - 3, k = 0; i > 0 && k < 4; i -= 3, k++) {
+          const p = trail[i], wob = Math.sin(time * 19 + i * 1.7) * r * .9;
+          ctx.globalAlpha = .75 - k * .16; ctx.beginPath(); ctx.arc(p.x + wob * .6, p.y - wob * .4 - k * 1.5, r * (.42 - k * .07), 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
       const start = Math.max(0, trail.length - (warm ? 11 : 7));
       ctx.beginPath(); ctx.moveTo(trail[start].x, trail[start].y);
       for (let i = start + 1; i < trail.length; i++) {
@@ -17876,6 +17943,17 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       if (!reducedMotion) ctx.globalAlpha *= .4 + .6 * Math.abs(Math.sin(time * 6 + (particle.phase || 0)));
       sparkle(ctx, particle.x, particle.y, size * 1.4, color, particle.rotation || 0); ctx.restore(); return;
     }
+    if (particle.kind === 'streak') {
+      // A chain step's light: thin rays that shoot out from the flower and fade, added in one 'lighter' pass.
+      const q = 1 - f, inner = (particle.size || 12) + ease(q) * (particle.grow || 50) * .35, outer = (particle.size || 12) + ease(Math.min(1, q * 1.6)) * (particle.grow || 50);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f * .9; ctx.strokeStyle = color; ctx.lineCap = 'round';
+      const n = particle.rays || 8, rot = particle.rotation || 0;
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) { const a = rot + k / n * TAU, c = Math.cos(a), s = Math.sin(a), long = k % 2 ? .72 : 1; ctx.moveTo(particle.x + c * inner, particle.y + s * inner); ctx.lineTo(particle.x + c * outer * long, particle.y + s * outer * long); }
+      ctx.lineWidth = 1 + f * 2.6; ctx.stroke();
+      ctx.restore(); return;
+    }
+    if (particle.kind === 'shape') { burstShape(ctx, particle, size, color, reducedMotion); ctx.restore(); return; }
     if (particle.kind === 'flake') { goldFlake(ctx, particle.x, particle.y, size, color, particle.rotation || 0); ctx.restore(); return; }
     if (particle.kind === 'splash' || particle.kind === 'berry' || particle.kind === 'maple') { drawGrownParticle(ctx, particle, size, color, f, reducedMotion); ctx.restore(); return; }
     if (particle.kind === 'blossom') {
@@ -17906,6 +17984,29 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = .65; ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // A bloom's colour shape (app.js chainBurst): stars, hearts, drops, crystals or little blossoms, each a flat fill
+  // with a soft darker edge and a white glint, so they read as cut paper rather than glow.
+  function burstShape(ctx, p, size, color, still) {
+    ctx.translate(p.x, p.y); ctx.rotate(still ? 0 : p.rotation || 0);
+    const s = size;
+    ctx.beginPath();
+    if (p.shape === 'star') {
+      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? s * .45 : s * 1.15; k ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.closePath();
+    } else if (p.shape === 'heart') {
+      ctx.moveTo(0, s * .95); ctx.bezierCurveTo(-s * 1.4, -s * .05, -s * .7, -s * 1.15, 0, -s * .38); ctx.bezierCurveTo(s * .7, -s * 1.15, s * 1.4, -s * .05, 0, s * .95);
+    } else if (p.shape === 'drop') {
+      ctx.moveTo(0, -s * 1.15); ctx.quadraticCurveTo(s * .95, s * .05, s * .62, s * .5); ctx.arc(0, s * .38, s * .64, .2, Math.PI - .2); ctx.quadraticCurveTo(-s * .95, s * .05, 0, -s * 1.15);
+    } else if (p.shape === 'gem') {
+      ctx.moveTo(0, -s * 1.15); ctx.lineTo(s * .72, -s * .2); ctx.lineTo(0, s * 1.05); ctx.lineTo(-s * .72, -s * .2); ctx.closePath();
+    } else {
+      for (let k = 0; k < 5; k++) { const a = k * TAU / 5, cx = Math.cos(a) * s * .55, cy = Math.sin(a) * s * .55; ctx.moveTo(cx + s * .5, cy); ctx.arc(cx, cy, s * .5, 0, TAU); }
+    }
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = .7; ctx.strokeStyle = 'rgba(70,30,60,.35)'; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(-s * .28, -s * .3, s * .22, 0, TAU); ctx.fill();
   }
 
   // Callout lettering: gold for numbers and the first praise word, then each bigger word in a new flower's color.
@@ -18805,6 +18906,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       drawAtmosphere(light, state, time, options);
       if (rush && !options.reducedMotion) drawTempo(light, state, time);
     });
+    // Super Bloom's rim and ribbons go straight onto the board at full resolution: through the board-light layer
+    // (1x, faded at the edges) they came out as a pale grey veil.
+    if (rush && state.superBloom > 0) drawGoldSky(ctx, state, time, options.reducedMotion);
     const shake = options.shake;
     if (shake && !options.reducedMotion) { ctx.translate(210 + shake.x, 280 + shake.y); ctx.rotate(shake.r || 0); ctx.translate(-210, -280); }
 
@@ -18956,6 +19060,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
           // A spent flower draws in a little as it fades, so it reads as leaving, not as a pale bud still to shoot.
           if (age > SPENT_HOLD && sink < 1) breathe *= .8 + .2 * spentAlpha(bud, time);
         }
+        // The bud the aim line is locked on swells 6% (draw only; its hit circle never changes).
+        else if (bud === lockTarget && options.showAim) breathe = 1 + .06 * easeBack(clamp((feelClock(time) - lockSince) / .16, 0, 1));
         ctx.translate(bud.x, bud.y); ctx.rotate(sway); ctx.scale(breathe, breathe); ctx.translate(-bud.x, -bud.y);
       }
       const crack = bossCrack(bud, age, options.reducedMotion);
@@ -18975,6 +19081,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       else if (effect && effect.kind === 'puff') drawVeiledFlower(ctx, bud, radius, time, effect);
       else if (!options.reducedMotion && (bud.bloomed ? !bud.boss && age >= 0 && age < FLASH : time - bud.hitAt >= 0 && time - bud.hitAt < FLASH)) drawSilhouette(ctx, bud.x, bud.y, radius, bud.type, 1.08);
       else drawFlower(ctx, bud.x, bud.y, radius, bud.type, openness, time, flowerVariants.get(bud));
+      if (bud === lockTarget && options.showAim && !bud.bloomed && !bud.boss) lockRim(ctx, bud, radius, Boolean(options.reducedMotion), time);
       drawIgnitedBud(ctx, bud, state, time, Boolean(options.reducedMotion));
       if (bud.briar && bud.bloomed && bud.regrowAt) drawRegrow(ctx, bud, time);
       if (bud.shield && !bud.bloomed) drawCup(ctx, bud);
@@ -19186,7 +19293,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   const FOE_KIT = Object.freeze({ atlasSprite, blit, drawFlower, circle, sparkle, starPath, roundRect, shade, FLOWERS, TAU, clamp, ease, smooth, easeBounce, easeBack,
     drawPuffcap, paintTargetPart, drawBossFace, BOSS_LOOKS, paintGlyph, GLYPH, budShift }); // paintGlyph and GLYPH: the Chroma Crystal wears its color's glyph
   root.BloomArt = { draw, drawSceneLife, drawFlower, drawGarden, drawMoon, koiFish, drawProjectile, drawParticle, drawSeed, drawPowerIcon, drawUnfurl, drawChainLinks,
-    prewarm, setHarvestTarget, spentFlower, paints: () => painted, GLYPH, glyphSprite, glyphDisc, // the seed color glyphs, which qa/test-seed-art.cjs measures
+    prewarm, setHarvestTarget, spentFlower, heatColor, heatOf, paints: () => painted, GLYPH, glyphSprite, glyphDisc, // the seed color glyphs, which qa/test-seed-art.cjs measures
     // Where a pod seed sits: slot 0 is the cup, 1-3 the tray beside it.
     podSlot: i => i >= 1 && i <= 3 ? { x: TRAY.slots[i - 1], y: TRAY.sy } : { x: 210, y: 498 } };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -27377,7 +27484,14 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   //   pan: a steel pan; its octave blooms a moment after the strike.
   //   timp: a kettle drum's modes (1, 1.5, 2) for rolls and landings.
   //   thump: a low felt drum that drops into its pitch, with a knock on top so phones still hear it.
+  //   pluck: a bright plucked string, saw-like: the first harmonics strike hard and die within a tenth of a second.
+  //   fmbell: an FM bell, a modulator at 3.5x whose depth falls away, so the strike shimmers and settles to a pure tone.
+  //   sub: a deep sine that drops into its pitch with one soft octave, the weight under a big hit (callers add a click).
+  //   (The clap is a noise voice: CRUNCH.clap struck three times in quick succession by clap() below.)
   const TIMBRES = {
+    pluck: { attack: 0.003, body: [0.03, 0.32], bend: [1.002, 0.02], space: 'mid', partials: [[2, 0.5, 0.11], [3, 0.34, 0.065], [4, 0.22, 0.04]] },
+    fmbell: { attack: 0.003, body: [0.05, 0.45], bend: [1, 0], space: 'high', partials: [[4.01, 0.06, 0.12]], fm: [3.5, 2.4, 0.22] },
+    sub: { attack: 0.004, body: null, bend: [1.5, 0.05], space: 'low', partials: [[2, 0.22, 0.05]] },
     bell: { attack: 0.005, body: [0.07, 0.5], bend: [1.003, 0.05], space: 'mid', partials: [[2, 0.24, 0.24], [4.07, 0.07, 0.045]] },
     marimba: { attack: 0.004, body: [0.05, 0.42], bend: [1.006, 0.03], space: 'mid', partials: [[3.98, 0.26, 0.07], [9.2, 0.05, 0.02]] },
     wood: { attack: 0.004, body: [0.03, 0.35], bend: [1.045, 0.022], space: 'low', partials: [[2.76, 0.36, 0.045], [5.4, 0.12, 0.016]] },
@@ -27393,12 +27507,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   // Each flower has its own instrument for its bloom note: [timbre, level].
   const FLOWER_VOICES = { gold: ['bell', 1], coral: ['marimba', 1], lilac: ['harp', 0.88], sky: ['glass', 0.8], poppy: ['pan', 0.9] };
   // Short noise transients under the notes: [bandpass Hz, seconds, level]. Every band stays at or under 3.6 kHz.
-  const CRUNCH = { crack: [1200, 0.03, 0.09], pop: [2000, 0.025, 0.07], thock: [300, 0.02, 0.12], click: [2400, 0.012, 0.06], burst: [1800, 0.16, 0.11] };
+  const CRUNCH = { clap: [1500, 0.05, 0.1], crack: [1200, 0.03, 0.09], pop: [2000, 0.025, 0.07], thock: [300, 0.02, 0.12], click: [2400, 0.012, 0.06], burst: [1800, 0.16, 0.11] };
   let context, master, cueBus = null, sends = null, enabled = true, resuming = null, suspending = null;
   // The master fade is tracked here, so every new fade starts exactly where the last one is now.
   // (A ramp with no anchor before it would start from the context's time zero and jump: a click.)
   let fade = { from: 0, to: 0, start: 0, end: 0 };
-  const voices = new Set(), recent = Object.create(null);
+  const voices = new Set(), recent = Object.create(null), starts = [];
+  const DENSITY_WINDOW = 0.12, DENSITY_MAX = 10, DENSITY_DECOR = 6;
   let waiting = [], cueName = '', crunchNoise = null, crunchCursor = 0, transients = 0, roll = null;
 
   // Tiny per-note variation keeps repeats from sounding mechanical. It only ever softens a note,
@@ -27562,6 +27677,17 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     let budget = MAX_OSCILLATORS;
     for (const voice of voices) budget -= voice.oscillators.length;
     if (budget < 1) return null;
+    // Density limiter: in any 120 ms at most ten ordinary notes start (six of them decoration), so a cascade of blooms,
+    // bounces and cracks reads as a flurry rather than a wall. Result cues (priority 2) are never held back.
+    const at0 = context.currentTime + delay;
+    while (starts.length && starts[0] < context.currentTime - DENSITY_WINDOW) starts.shift();
+    if (priority < 2) {
+      let near = 0; for (const t of starts) if (Math.abs(t - at0) < DENSITY_WINDOW) near++;
+      if (near >= (priority <= 0 ? DENSITY_DECOR : DENSITY_MAX)) return null;
+    }
+    // Decoration (priority 0) never takes the last dozen oscillators, so a warning or a payoff always has room.
+    if (priority <= 0 && budget <= 12) return null;
+    if (priority === 1 && budget <= 4) return null; // and ordinary cues leave the last few for the result cues
     const timbre = TIMBRES[style] || TIMBRES.bell;
     const at = context.currentTime + delay, end = at + duration + 0.018;
     const touch = 1 - 0.1 * chance(), cents = (chance() - 0.5) * (style === 'wood' ? 16 : 8);
@@ -27588,6 +27714,15 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     };
     tune(oscillator, 1);
     oscillator.connect(gain);
+    // FM: a modulator whose depth (in Hz) falls away over `decay`, wired into the carrier's frequency.
+    if (timbre.fm && !options.chord && budget > 1 && frequency * timbre.fm[0] <= 3600) {
+      const [ratio, index, decay] = timbre.fm, modulator = context.createOscillator(), depth = context.createGain();
+      tune(modulator, ratio);
+      depth.gain.setValueAtTime(frequency * index * bright, at);
+      depth.gain.exponentialRampToValueAtTime(Math.max(1e-3, frequency * index * 0.01), at + Math.min(decay, duration));
+      modulator.connect(depth); depth.connect(oscillator.frequency);
+      voice.nodes.push(modulator, depth); voice.oscillators.push(modulator);
+    }
     if (options.chord) {
       // Pad notes share the envelope at equal level, gently detuned against each other for warmth.
       options.chord.slice(0, Math.min(3, budget - 1)).forEach((pitch, index) => {
@@ -27617,6 +27752,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     const send = sends && sends[options.space || timbre.space];
     if (send) gain.connect(send);
     voices.add(voice);
+    if (priority < 2) { let i = starts.length; while (i > 0 && starts[i - 1] > at0) i--; starts.splice(i, 0, at0); }
+    // As the pool fills, the cue bus eases down a little (to about -3 dB at a full pool), so a busy moment is never harsh.
+    if (cueBus && cueBus.gain && typeof cueBus.gain.setTargetAtTime === 'function') { try { cueBus.gain.setTargetAtTime(1 / (1 + Math.max(0, voices.size - 6) * 0.04), context.currentTime, 0.05); } catch (_) {} }
     oscillator.onended = () => {
       voice.released = false;
       release(voice, true);
@@ -27668,6 +27806,10 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       source.start(at, crunchCursor, length + 0.008);
       source.stop(at + length + 0.008);
     } catch (_) { /* A transient is decoration; never let it interrupt a cue. */ }
+  }
+  // A hand clap: three quick noise strikes a hair apart, the way several palms never land at once.
+  function clap(delay = 0, pan = 0, scale = 1) {
+    crunch('clap', delay, pan, scale * 0.8); crunch('clap', delay + 0.011, pan, scale * 0.7); crunch('clap', delay + 0.024, pan, scale);
   }
   // A snare roll: the seeded noise looping through a band, struck faster and louder until the impact,
   // over a timpani swell on G that the finale resolves to C. The finale cuts it; otherwise it fades.
@@ -28158,16 +28300,18 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   BOSS_ACTS['core:starfall:land'] = [['wood', step(-1), 0, .1, .06], ['crunch', 'thock', 0, .8], ['bell', step(4), .06, .25, .035]];
   BOSS_ACTS['core:supernova:start'] = [['bell', step(0), 0, .4, .06], ['bell', step(4), .1, .4, .055], ['bell', step(7), .2, .5, .05], ['crunch', 'burst', 0, .8], ['chime', step(14), .3, .5, .04]];
 
-  // How many scale steps a wave's chord sits above home. Rush climbs one step a wave from wave `first` and stops at
-  // a fifth (4 steps), so its endless run never gets shrill. A level knows its last wave: waves 2 to finalWave - 1
+  // How many scale steps a wave's chord sits above home. Rush climbs one step a wave from wave `first` to an octave,
+  // then a step every five waves to RUSH_LIFT, so its endless run keeps climbing but never gets shrill. A level knows its last wave: waves 2 to finalWave - 1
   // are spread evenly over 0 to 7 steps, so every wave up to the last starts (and clears) higher than the one before;
   // each clear sits where the next wave will start.
-  const LEVEL_LIFT = 7;
+  const LEVEL_LIFT = 7, RUSH_LIFT = 9;
   // The long-chain octave on the bloom note: from this chain length, at this share of the note's level.
   const OCTAVE_FROM = 25, OCTAVE_LEVEL = 0.35;
   function waveLift(data, first) {
     const wave = Number(data.wave) || 1, last = Math.floor(Number(data.finalWave));
-    if (!(Number.isFinite(last) && last >= 2)) return Math.min(4, Math.max(0, wave - first));
+    // Endless Rush: one step a wave up to an octave (wave 9), then one more step every five waves up to nine steps, so
+    // a long run keeps rising without getting shrill.
+    if (!(Number.isFinite(last) && last >= 2)) { const d = Math.max(0, wave - first); return d <= 7 ? d : Math.min(RUSH_LIFT, 7 + Math.floor((d - 7) / 5)); }
     // A clear (first = 1) rings one wave ahead of that wave's start, so it keeps its one-step lead and can reach a step
     // past the starts' top.
     const span = Math.max(1, last - 3), lead = 2 - first;
@@ -28196,7 +28340,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       const combo = Number.isFinite(suppliedCombo) ? Math.max(1, Math.floor(suppliedCombo)) : 1;
       // With a seed step the note climbs the music's chord; without one it walks the garden chords by combo.
       const seedStep = data.seedStep === null || data.seedStep === undefined ? NaN : Math.floor(Number(data.seedStep));
-      const pitch = Number.isFinite(seedStep) && seedStep >= 0 ? ladderPitch(seedStep, combo) : step(gardenFor(combo)[(combo - 1) % 5]);
+      const pitch = (Number.isFinite(seedStep) && seedStep >= 0 ? ladderPitch(seedStep, combo) : step(gardenFor(combo)[(combo - 1) % 5])) * musicShift();
       // A long chain rings a little brighter; Super Bloom brighter still.
       const bright = Math.min(data.super ? 1.15 : 1, 0.8 + combo * 0.015 + (data.super ? 0.15 : 0));
       const flower = flowerOf(data), [style, level] = flower ? FLOWER_VOICES[flower] : ['bell', 1];
@@ -28206,6 +28350,20 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       // bloom's own rate limit above and asks for no reserved room, so a fast chain never crowds out other cues.
       if (combo >= OCTAVE_FROM) note(pitch * 2, 0, length * .85, volume * OCTAVE_LEVEL, pan, 'pad', 0, { space: 'high' });
       crunch('pop', 0, pan, data.chain ? 0.55 : 1);
+      // Layers that grow with the chain, each asking for no reserved room (priority 0), so they drop out first when
+      // things get busy: from 3 in a row a sub "thoomp" an octave or more under the note, heavier as the chain grows;
+      // from 5 a high shimmer (an FM bell, or a chime where the bell would ring too high) until the long-chain octave takes
+      // over at 25; and from 4 the combo riser,
+      // a short glassy glide whose target climbs the scale every two steps of the chain.
+      if (combo >= 3) {
+        let low = pitch; while (low >= 130.8) low /= 2; while (low < 65.4) low *= 2;
+        if (allowed('bloomSub', 0.06)) note(low, 0, 0.16, 0.035 + Math.min(0.05, combo * 0.0025), 0, 'sub', 0);
+      }
+      if (combo >= 5 && combo < OCTAVE_FROM) {
+        const high = pitch * 2, bell = high <= 1028;
+        if (allowed('bloomShine', 0.07)) note(high, 0, 0.36, 0.022 + Math.min(0.02, combo * 0.001), pan * 0.6, bell ? 'fmbell' : 'chime', 0);
+      }
+      if (combo >= 4 && allowed('riser', 0.09)) note(step(7 + Math.min(14, Math.floor(combo / 2))) * musicShift(), 0, 0.24, 0.02 + Math.min(0.015, combo * 0.0006), 0, 'glass', 0, { from: 0.86, bend: 0.2 });
     } else if (type === 'bounce') {
       if (!allowed('bounce', 0.075)) return;
       // Soft knocks: a rock sounds deeper than a wall, and the leaf answers with a small tuned tok.
@@ -28215,7 +28373,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     } else if (type === 'launch') {
       if (!allowed('launch', 0.065)) return;
       // A soft thump that dips into its pitch, then a quiet kalimba ping as the seed leaves.
-      note(hz(-3), 0, 0.12, 0.09, pan, 'marimba', 1, { from: 1.12, bend: 0.03, space: 'low' }); note(hz(4), 0.025, 0.16, 0.055, pan);
+      note(hz(-3), 0, 0.12, 0.09, pan, 'marimba', 1, { from: 1.12, bend: 0.03, space: 'low' }); note(hz(4), 0.025, 0.16, 0.055, pan, 'pluck');
+      // A soft sub thump under the shot, so a phone's speaker feels it.
+      note(hz(-24), 0, 0.12, 0.07, 0, 'sub', 0);
     } else if (type === 'rotate' || type === 'tap') {
       if (allowed('touch', 0.05)) note(hz(9), 0, 0.1, 0.075, pan, 'marimba', 0, { space: 'low' });
     } else if (type === 'crack') {
@@ -28230,7 +28390,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       if (!(Number(data.stars) < 3)) note(hz(24), wait + 0.4, 0.5, 0.04, 0, 'chime', 2);
     } else if ((type === 'burst' || type === 'split') && allowed('split', 0.16)) phrase([7, 12, 16].map(hz), 0.038, 0.32, 0.085, pan);
     else if (type === 'wave' && allowed('wave', 0.4)) {
-      // Each Rush wave starts one step higher up the C major scale, up to a fifth, so the run audibly climbs. A level
+      // Each Rush wave starts one step higher up the C major scale (waveLift), so the run audibly climbs. A level
       // (finalWave given) climbs through all its waves instead, up to an octave and a fifth's worth of steps.
       const lift = waveLift(data, 2);
       phrase([0, 4, 5].map(n => step(n + lift)), 0.075, 0.4, 0.1);
@@ -28380,6 +28540,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       pad([0, 2, 4], 0, 1.0, 0.032);
       phrase([12, 16, 19, 24].map(hz), 0.065, 0.55, 0.1);
       [28, 31, 36].forEach((n, i) => note(hz(n), 0.27 + i * 0.06, 0.5, 0.028, (i - 1) * 0.3, 'chime', 2));
+      // The fever kicks off with a deep hit, a clap and an FM bell sparkle on top.
+      note(hz(-24), 0, 0.4, 0.09, 0, 'sub', 2); clap(0.26, 0, 1); note(hz(19), 0.26, 0.6, 0.035, 0.2, 'fmbell', 2);
     }
     // It ends on a soft falling fifth, home again.
     else if (type === 'superBloomEnd' && allowed('superBloomEnd', 0.5)) { note(hz(7), 0, 0.32, 0.07, 0, 'bell', 1); note(hz(0), 0.15, 0.55, 0.065, 0, 'bell', 1); }
@@ -28396,9 +28558,9 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     }
     // A long chain lets go on a soft chord, the one the music is on.
     else if (type === 'chainEnd' && allowed('chainEnd', 0.4)) {
-      const current = musicChord() || chord([0]), root = place(current.degree, -1), level = 0.045 + Math.min(0.02, num(data.chain) / 200);
-      note(step(root), 0, 0.9, 0.03, 0, 'pad', 1, { chord: [step(root + 2), step(root + 4)], swell: 0.08 });
-      [0, 2, 4].forEach((n, i) => note(step(root + 7 + n), 0.04 + i * 0.045, 0.5, level, pan * 0.4, 'bell', 1));
+      const current = musicChord() || chord([0]), root = place(current.degree, -1), level = 0.045 + Math.min(0.02, num(data.chain) / 200), up = musicShift();
+      note(step(root) * up, 0, 0.9, 0.03, 0, 'pad', 1, { chord: [step(root + 2) * up, step(root + 4) * up], swell: 0.08 });
+      [0, 2, 4].forEach((n, i) => note(step(root + 7 + n) * up, 0.04 + i * 0.045, 0.5, level, pan * 0.4, 'bell', 1));
     }
     else if (type === 'trick' && allowed('trick', 0.1)) trick(String(data.kind || 'trick'), pan);
     // The finale: an impact chord, a sub thump and a burst of noise. It cuts the roll and ducks the music.
@@ -28994,12 +29156,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       if (!entry) continue;
       const now = context.currentTime, buffer = entry.buffer;
       if (playing.origin === null) {
-        playing.origin = now + 0.05; playing.span = buffer.duration; playing.beat = buffer.duration / BEATS;
+        playing.origin = now + 0.05; playing.span = buffer.duration / playing.rate; playing.beat = playing.span / BEATS;
         laneHold(playing.lane, now); laneSet(playing.lane, playing.origin, 0); laneRamp(playing.lane, playing.origin + 0.9, 1);
       }
       const when = layer === 'bed' && now < playing.origin ? playing.origin : nextBeat(playing, now + 0.03);
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer; source.loop = true;
+      if (playing.rate !== 1 && source.playbackRate) setParam(source.playbackRate, playing.rate);
       const nodes = [source, gain];
       source.connect(gain);
       if (typeof context.createStereoPanner === 'function' && PLACE[layer]) {
@@ -29012,7 +29175,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         for (const node of nodes) { try { node.disconnect(); } catch (_) {} }
         if (--playing.live <= 0 && playing.gone) finish(playing);
       };
-      source.start(when, ((when - playing.origin) % playing.span + playing.span) % playing.span);
+      source.start(when, (((when - playing.origin) % playing.span + playing.span) % playing.span) * playing.rate);
       setLayer(playing, layer, playing.targets[layer] || 0, when);
     }
   }
@@ -29027,7 +29190,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   function newBand(name) {
     const gain = context.createGain();
     gain.connect(mixer.input);
-    return { name, origin: null, span: 0, beat: 60 / GROOVES[name].bpm, gain, lane: lane(gain.gain, 0), layers: {}, targets: {}, wanted: {}, live: 0, gone: false };
+    return { name, origin: null, span: 0, beat: 60 / GROOVES[name].bpm, rate: 1, rateAt: 0, gain, lane: lane(gain.gain, 0), layers: {}, targets: {}, wanted: {}, live: 0, gone: false };
   }
   // Fades a groove out and lets its sources go; its last source to end disconnects the groove.
   function leave(playing, seconds) {
@@ -29048,8 +29211,96 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     try { leave(playing, 0.1); } catch (_) { try { playing.gain.disconnect(); } catch (__) {} }
   }
   function stopMusic(seconds = 0.4) {
-    queue.length = 0;
+    queue.length = 0; stopAmbience(seconds);
     if (band) { leave(band, seconds); band = null; }
+  }
+  // Super Bloom lifts the whole band a whole tone (and with it, a touch faster) on the next beat, and lets it back
+  // down when the fever ends. Every playing loop changes rate at the same instant and the groove's clock is re-anchored
+  // there, so the layers stay locked and later layers start in step. Cues that follow the music's chord (the seed
+  // ladder, a chain's last chord) move up with it. A browser whose loops cannot change rate simply stays in key.
+  const LIFT = Math.pow(2, 2 / 12);
+  function liftBand(playing, rate) {
+    if (playing.origin === null || playing.rate === rate) return;
+    const live = Object.values(playing.layers);
+    if (!live.length || !live.every(layer => layer.source.playbackRate && typeof layer.source.playbackRate.setValueAtTime === 'function')) return;
+    const at = nextBeat(playing, context.currentTime + 0.03), place = (((at - playing.origin) % playing.span) + playing.span) % playing.span * playing.rate;
+    const base = playing.span * playing.rate;
+    for (const layer of live) { try { layer.source.playbackRate.setValueAtTime(rate, at); } catch (_) {} }
+    playing.rate = rate; playing.rateAt = at; playing.span = base / rate; playing.beat = playing.span / BEATS; playing.origin = at - place / rate;
+  }
+  // How far the music sits above C right now: LIFT while Super Bloom's lift is sounding, otherwise 1.
+  function musicShift() {
+    return band && band.rate !== 1 && context && context.currentTime >= band.rateAt && musicOn && enabled ? band.rate : 1;
+  }
+  // Ambience: a quiet bed of each level's own air under its groove, made in code (seeded, so it is the same every
+  // time): breeze and birds in the meadow, a low earthy rumble with drips in the roots, drips and a breathy shimmer in
+  // the grotto, crystal tinkles in the caves, lapping water at the lake, dry sifting wind on the fossil beds, crackle
+  // in the ember hollows, a deep hum and clinks in the geode mine, rustling leaves and crickets in the briars, and a
+  // low starry chord at the core. Six seconds, mono, 22 kHz, crossfaded into itself so the loop never clicks; only the
+  // current level's bed is kept. It rides the music's own chain (pause muffles it, menus drop it, the Music switch
+  // stops it) at a level well under the groove.
+  const AMBIENCE_RATE = 22050, AMBIENCE_SECONDS = 6, AMBIENCE_FADE = 0.4, AMBIENCE_LEVEL = 0.55;
+  const AMBIENCES = ['meadow', 'roots', 'grotto', 'crystal', 'lake', 'fossil', 'ember', 'geode', 'briar', 'core'];
+  let ambience = null;
+  function ambienceData(name) {
+    const rate = AMBIENCE_RATE, length = Math.floor(rate * AMBIENCE_SECONDS), fade = Math.floor(rate * AMBIENCE_FADE), raw = new Float32Array(length + fade);
+    let seed = 0x9e3779b9 ^ (AMBIENCES.indexOf(name) + 1) * 0x85ebca6b;
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const T = i => i / rate, TAU2 = Math.PI * 2;
+    // One-pole filtered noise: lp follows the noise at `k` (0..1); bp is the difference of two lowpasses.
+    let lp1 = 0, lp2 = 0;
+    const tone = (at, f, dur, amp, glide = 1) => { // a soft sine ping added in place
+      const start = Math.floor(at * rate), n = Math.floor(dur * rate);
+      for (let j = 0; j < n && start + j < raw.length; j++) { const t = j / rate, e = Math.min(1, t / 0.006) * Math.exp(-t / (dur * 0.3)); raw[start + j] += Math.sin(TAU2 * f * t * (1 + (glide - 1) * Math.min(1, t / dur))) * amp * e; }
+    };
+    const events = (count, fn) => { for (let k = 0; k < count; k++) fn(rand() * (AMBIENCE_SECONDS - 0.4), k); };
+    const P = {
+      meadow: { k1: 0.02, k2: 0.004, noise: 0.5, swell: 0.18 }, roots: { k1: 0.006, k2: 0.001, noise: 0.9, swell: 0.08 },
+      grotto: { k1: 0.05, k2: 0.02, noise: 0.25, swell: 0.3 }, crystal: { k1: 0.08, k2: 0.04, noise: 0.12, swell: 0.4 },
+      lake: { k1: 0.03, k2: 0.008, noise: 0.6, swell: 0.5 }, fossil: { k1: 0.09, k2: 0.03, noise: 0.35, swell: 0.22 },
+      ember: { k1: 0.01, k2: 0.002, noise: 0.7, swell: 0.12 }, geode: { k1: 0.005, k2: 0.001, noise: 0.5, swell: 0.1 },
+      briar: { k1: 0.12, k2: 0.05, noise: 0.3, swell: 0.6 }, core: { k1: 0.015, k2: 0.004, noise: 0.25, swell: 0.15 }
+    }[name];
+    for (let i = 0; i < raw.length; i++) {
+      const w = rand() * 2 - 1; lp1 += (w - lp1) * P.k1; lp2 += (w - lp2) * P.k2;
+      const t = T(i), swell = 1 - P.swell + P.swell * (0.5 + 0.5 * Math.sin(TAU2 * t / AMBIENCE_SECONDS * 2 + 1.3 * Math.sin(TAU2 * t / AMBIENCE_SECONDS)));
+      raw[i] = (lp1 - lp2) * P.noise * swell * 3;
+    }
+    const C = f => 261.6255653 * Math.pow(2, f / 12);
+    if (name === 'meadow') events(5, at => { const f = C(24 + [0, 4, 7, 9][Math.floor(rand() * 4)]); tone(at, f, 0.07, 0.05, 1.12); tone(at + 0.09, f * 1.12, 0.08, 0.04, 0.95); });
+    if (name === 'roots' || name === 'grotto' || name === 'lake') events(name === 'roots' ? 3 : 6, () => tone(rand() * 5.4, C(19 + Math.floor(rand() * 8)), 0.12, 0.05, 1.5));
+    if (name === 'crystal') events(9, () => tone(rand() * 5.5, C(28 + [0, 2, 4, 7, 9, 11][Math.floor(rand() * 6)]), 0.5, 0.025));
+    if (name === 'ember') for (let k = 0; k < 90; k++) { const at = Math.floor(rand() * (raw.length - 40)), amp = 0.06 + rand() * 0.12; for (let j = 0; j < 30; j++) raw[at + j] += (rand() * 2 - 1) * amp * Math.exp(-j / 6); }
+    if (name === 'fossil') for (let i = 0; i < raw.length; i++) raw[i] *= 0.7 + 0.3 * Math.sin(TAU2 * T(i) * 0.5);
+    if (name === 'geode') { for (let i = 0; i < raw.length; i++) raw[i] += Math.sin(TAU2 * 65.41 * T(i)) * 0.03 + Math.sin(TAU2 * 98.0 * T(i)) * 0.018; events(3, () => tone(rand() * 5.4, C(24 + Math.floor(rand() * 3) * 7), 0.3, 0.03)); }
+    if (name === 'briar') for (let i = 0; i < raw.length; i++) { const t = T(i), chirp = Math.max(0, Math.sin(TAU2 * t * 3.3)) ** 8 * (Math.floor(t * 3.3) % 3 !== 2 ? 1 : 0); raw[i] += Math.sin(TAU2 * 4100 / 1.2 * t) * 0.012 * chirp; }
+    if (name === 'core') { for (let i = 0; i < raw.length; i++) { const t = T(i); raw[i] += (Math.sin(TAU2 * C(-14) * t) + Math.sin(TAU2 * C(-10) * t) * 0.7 + Math.sin(TAU2 * C(-7) * t) * 0.6) * 0.016; } events(6, () => tone(rand() * 5.5, C(26 + [0, 4, 7][Math.floor(rand() * 3)]), 0.35, 0.02)); }
+    // Crossfade the tail over the head so the loop is seamless, and keep it well under full scale.
+    const out = new Float32Array(length);
+    for (let i = 0; i < length; i++) out[i] = i < fade ? raw[i] * (i / fade) + raw[length + i] * (1 - i / fade) : raw[i];
+    let top = 0; for (let i = 0; i < length; i++) top = Math.max(top, Math.abs(out[i]));
+    const scale = top > 0 ? 0.35 / top : 0; for (let i = 0; i < length; i++) out[i] *= scale;
+    return out;
+  }
+  function stopAmbience(seconds = 0.6) {
+    if (!ambience || !context) { ambience = null; return; }
+    const now = context.currentTime, a = ambience; ambience = null;
+    try { hold(a.gain.gain, now); a.gain.gain.linearRampToValueAtTime(0, now + seconds); a.source.stop(now + seconds + 0.05); } catch (_) {}
+  }
+  function ambienceFrame(name, on) {
+    if (!on || !AMBIENCES.includes(name)) { if (ambience) stopAmbience(); return; }
+    if (ambience && ambience.name === name) return;
+    if (ambience) stopAmbience();
+    if (typeof context.createBuffer !== 'function' || typeof context.createBufferSource !== 'function' || !mixer) return;
+    const data = ambienceData(name), buffer = context.createBuffer(1, data.length, AMBIENCE_RATE);
+    if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(data, 0); else buffer.getChannelData(0).set(data);
+    const source = context.createBufferSource(), gain = context.createGain(), now = context.currentTime;
+    source.buffer = buffer; source.loop = true; source.ambience = true;
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(AMBIENCE_LEVEL, now + 1.2);
+    source.connect(gain); gain.connect(mixer.input);
+    source.onended = () => { try { source.disconnect(); gain.disconnect(); } catch (_) {} };
+    source.start(now);
+    ambience = { name, source, gain };
   }
   function layersFor(menus, heat, threat, superBloom, boss) {
     const on = { bed: true };
@@ -29153,9 +29404,11 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       });
       for (const layer of LAYERS) band.targets[layer] = on[layer] ? MIX[layer] : 0;
       attachReady(band);
+      liftBand(band, state.superBloom && !menus ? LIFT : 1);
       for (const layer of LAYERS) setLayer(band, layer, band.targets[layer]);
       for (const layer of Object.keys(band.layers)) touch(keyOf(name, layer));
     }
+    ambienceFrame(name, !menus && !ended);
     setLevel(menus ? MENU_LEVEL : state.paused ? PAUSE_LEVEL : 1);
     const base = !menus && state.paused ? PAUSE_CUTOFF : OPEN_CUTOFF;
     if (mixer.base !== base) { mixer.base = base; planFilter(0.12); }
@@ -29659,11 +29912,13 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   // The toast is aria-hidden, so #announcement is the one live region and a pop-up is read once.
   // speak: false when the caller has already said it (a guardian's mood line carries its new rule).
   const TOAST_LIFE = 2800, TIP_HELD = 1500;
-  let toastAt = -Infinity, tipTimer = null, tipQueue = [], tipShown = null;
+  let toastAt = -Infinity, tipTimer = null, tipQueue = [], tipShown = null, scoreDigits = 0;
   // A guardian's entrance is its own: while its name card is up, plain pop-ups (a gift bubble, a foe's first hint) and
   // headlines other than the card wait, and show once it has gone. Chain praise is dropped instead, since a late
   // "Lovely!" reads wrong. A guardian's own tip (a 'guard:' level tip) still shows.
-  const bossCardUp = () => Boolean(route === 'game' && game && game.stage && game.stage.vine && game.stage.vine.cardUntil > game.time && !game.stage.vine.bud?.bloomed);
+  // A guardian still dropping in counts too (stage.land), so a pop-up never lands on its entrance.
+  const landing = () => { try { return Boolean(stage.land && stage.game === game); } catch (_) { return false; } }; // (stage is set up further down)
+  const bossCardUp = () => Boolean(route === 'game' && game && (landing() || (game.stage && game.stage.vine && game.stage.vine.cardUntil > game.time && !game.stage.vine.bud?.bloomed)));
   let heldPopups = [];
   function holdPopup(entry) { heldPopups = heldPopups.filter(held => held.run === game).concat({ ...entry, run: game }).slice(-4); }
   function releasePopups() {
@@ -29682,6 +29937,14 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     if (bossCardUp()) { if (!heldPopups.some(held => held.text === text && held.run === game)) holdPopup({ text, speak }); return; }
     toast(text, speak);
   }
+  // In play the note sits beside the score: it ends where the score box starts, however many digits the score has
+  // grown. Measured when a note shows and when the score gains a digit, never every frame.
+  function toastRoom() {
+    try {
+      const box = $('score-display').getBoundingClientRect();
+      if (box.width > 0) putVar($('toast'), '--toast-right', `${Math.max(96, Math.round(window.innerWidth - box.left + 8))}px`);
+    } catch (_) { /* no layout (tests): the stylesheet's own margin stands */ }
+  }
   function toast(text, speak = true, tip = null) {
     // A plain toast (a gift bubble, a foe's first hint) that lands on a tip barely read puts the tip back to show next.
     if (!tip && tipShown && tipShown.tip.run === game && performance.now() - tipShown.at < TIP_HELD && !tipQueue.some(t => t.key === tipShown.tip.key)) {
@@ -29690,6 +29953,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     tipShown = tip ? { tip, at: performance.now() } : null;
     toastAt = performance.now();
     $('toast').textContent = text; $('toast').classList.add('visible');
+    toastRoom();
     clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), TOAST_LIFE);
     if (speak) say(text);
     if (tipQueue.length) pumpTips(); // a tip that was waiting goes after this toast, never instead of it
@@ -30017,6 +30281,21 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     if (!seen) { seen = new Map(); styleCache.set(el, seen); }
     if (seen.get(name) !== value) { seen.set(name, value); el.style.setProperty(name, value); }
   }
+  // The heat meter's colour: cool sky blue at 2 in a row warming to gold by 8, then the hot trail's ramp to violet at 40.
+  // Remembered per chain length, so the HUD builds no new colour string each frame.
+  const heatTints = new Map();
+  function heatTint(combo) {
+    const known = heatTints.get(combo);
+    if (known) return known;
+    let tint;
+    if (combo >= 8 && typeof BloomArt.heatColor === 'function') tint = BloomArt.heatColor(BloomArt.heatOf(combo));
+    else {
+      const t = Math.max(0, Math.min(1, (combo - 2) / 6)), a = [69, 173, 255], b = [255, 201, 58];
+      tint = `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
+    }
+    if (heatTints.size < 64) heatTints.set(combo, tint);
+    return tint;
+  }
   function putClass(el, name, on) { if (el.classList.contains(name) !== Boolean(on)) el.classList.toggle(name, Boolean(on)); }
   function updateHud() {
     const rush = isRush();
@@ -30039,14 +30318,18 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     }
     // A rematch is timed, not scored: its headline is the running clock, over the best time.
     put($('score-value'), 'textContent', isHall() ? clock(hallSeconds(), false) : fmt(displayScore));
+    if ($('score-value').textContent.length !== scoreDigits) { scoreDigits = $('score-value').textContent.length; if ($('toast').classList.contains('visible')) toastRoom(); }
     putClass($('score-value'), 'record', game.bestState > 0);
     put($('pause-btn'), 'hidden', !(rush && !isTutorial() && !preview && !game.over));
     putData(canvas, 'balls', game.balls.length);
     putData(canvas, 'world', isChapter() ? game.level.worldId : 'meadow');
     putData(canvas, 'gatePasses', game.gatePasses || 0);
     putData(document.body, 'boss', rush && game.bossWave && !game.over ? 'on' : '');
+    // Super Bloom turns up the scene's colour behind the board (styles.css), unless the phone is on the lightest preset.
+    putData(document.body, 'fever', rush && game.superBloom > 0 && !game.over && (game.quality || 0) < 2 ? 'on' : '');
     // A new wave's number rides the top edge where the Super Bloom banner sits; the banner steps aside while it shows.
     putData(document.body, 'ribbon', rush && game.floaters.some(item => item.kind === 'title' && item.size === 'small' && item.life > 0) ? 'on' : '');
+    if (!rush && $('heat-meter')) put($('heat-meter'), 'hidden', true);
     if (!isChapter() && $('combo-meter').getAttribute('aria-valuetext') !== null) $('combo-meter').removeAttribute('aria-valuetext');
     if (isKoi()) {
       const rides = game.currentRides || 0, words = `${rides} ${rides === 1 ? 'current' : 'currents'} ridden`;
@@ -30083,10 +30366,21 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       put(split, 'disabled', !game.splitReady);
       // Once the run is over the bar empties, so a full gold Split no longer looks pressable behind the finale.
       putVar(split, '--split-charge', `${game.over ? 0 : game.splitCharge * 100}%`);
-      put(split, 'textContent', game.over ? 'Split' : game.splitReady ? 'Split! +2' : game.splitCharge >= 1 ? game.balls.length ? 'Split soon' : 'Fire first' : `Split ${Math.round(game.splitCharge * 6)}/6`);
-      // Charged but not usable this instant (no seed flying, or too many: "Split soon"): the gold dims, so it never looks ready.
+      put(split, 'textContent', game.over ? 'Split' : game.splitReady ? 'Split! +2' : game.splitCharge >= 1 ? 'Split charged' : `Split ${Math.round(game.splitCharge * 6)}/6`);
+      // Charged but not usable this instant (no seed flying, or too many in the air): the gold dims, so it never looks
+      // ready, and the words stay friendly ("Split charged") instead of telling the player off.
       putClass(split, 'waiting', !game.over && !game.splitReady && game.splitCharge >= 1);
       putData(canvas, 'sun', (game.sun || 0).toFixed(2)); putData(canvas, 'mult', game.mult || 1); putData(canvas, 'superBloom', (game.superBloom || 0).toFixed(1));
+      // The chain's heat under the score: shown from 2 in a row, full and blazing at 40; sky blue to gold by 8, then the
+      // hot trail's colours (art.js heatColor). Hidden in the tutorial and once the run is over.
+      const heat = $('heat-meter'), combo = game.combo || 0, showHeat = combo >= 2 && !game.over && !isTutorial() && !preview;
+      put(heat, 'hidden', !showHeat);
+      if (showHeat) {
+        putVar(heat, '--heat-fill', Math.sqrt(Math.min(1, combo / 40)).toFixed(3)); // fills fast early, so every step shows
+        putVar(heat, '--heat', heatTint(combo));
+        putClass(heat, 'blazing', combo >= 25);
+        putAttr(heat, 'aria-valuenow', Math.min(40, combo)); putAttr(heat, 'aria-valuetext', `${combo} in a row`);
+      }
       put(banner, 'hidden', game.feverTime <= 0);
       put(banner, 'textContent', 'Super Bloom!');
       putAttr(banner, 'aria-label', 'Super Bloom, double points');
@@ -31342,6 +31636,25 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     // The worn keepsake adds its own signature particles on top of the flower's petals.
     if (style.burst) for (const extra of Keepsakes.burstExtras(style, bud.x, bud.y, count)) into.push(extra);
   }
+  // Each flower colour throws its own shape on a bloom: gold stars, coral hearts, sky drops, lilac crystals and poppy
+  // blossoms, in two bright tints. The chain step scales it: more shapes, a wider ring in the flower's colour from 5 in
+  // a row, and a short burst of light rays at 5, 10, 20 and every 10 after. Skipped with Animations off; lighter
+  // when the frame governor steps down.
+  const BURST_TINTS = { coral: ['#ff4f8b', '#ffa3c6'], gold: ['#ffc81f', '#fff07a'], lilac: ['#9a6bff', '#d6c2ff'], sky: ['#2fa2ff', '#a3e0ff'], poppy: ['#ff6a1f', '#ffb661'] };
+  const BURST_SHAPES = { coral: 'heart', gold: 'star', lilac: 'gem', sky: 'drop', poppy: 'blossom5' };
+  function chainBurst(bud, combo) {
+    if (!save.settings.motion || !bud) return;
+    const type = BURST_TINTS[bud.type] ? bud.type : 'coral', tints = BURST_TINTS[type], tier = game?.quality || 0;
+    const count = Math.round(Math.min(12, 3 + combo * .45) * [1, .6, .3][tier]), r = bud.r || 12;
+    for (let i = 0; i < count; i++) {
+      const a = i / Math.max(1, count) * Math.PI * 2 + Math.random() * .5, speed = 70 + Math.random() * 90 + Math.min(80, combo * 4), life = .65 + Math.random() * .5;
+      game.particles.push({ x: bud.x + Math.cos(a) * r * .5, y: bud.y + Math.sin(a) * r * .5, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 50, life, maxLife: life,
+        kind: 'shape', shape: BURST_SHAPES[type], color: tints[i % 2], size: 3.2 + Math.random() * 2.2 + Math.min(2, combo * .06), rotation: a, spin: (Math.random() - .5) * 6, drag: 1.6, gravity: 110 });
+    }
+    if (combo >= 5) game.particles.push({ x: bud.x, y: bud.y, vx: 0, vy: 0, life: .5, maxLife: .5, kind: 'ring', chain: true, color: tints[0], size: r, grow: 26 + Math.min(70, combo * 2.2), gravity: 0, drag: 0 });
+    if (tier < 2 && (combo === 5 || combo === 10 || combo === 20 || (combo > 20 && combo % 10 === 0)))
+      game.particles.push({ x: bud.x, y: bud.y, vx: 0, vy: 0, life: .42, maxLife: .42, kind: 'streak', color: tints[1], size: r, grow: 40 + Math.min(60, combo * 2), rays: combo >= 20 ? 12 : combo >= 10 ? 10 : 8, rotation: Math.random() * Math.PI, gravity: 0, drag: 0 });
+  }
   // A flower that feeds the pod sends a little seed of light down to the slot it filled. The tray already shows the
   // true count; this only shows where it came from, so it is skipped with motion off and kept to a few at a time.
   function podSpark(event) {
@@ -31404,7 +31717,8 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
   // A score pop waits a quarter second above the flower, so the crack and unfurl read first. A seed's chain (or
   // blooms right next to each other) add up in one pop instead of a stack.
   function scorePop(event, golden) {
-    const bud = event.bud, r = bud.r || 14, x = clamp(bud.x, 40, 380), y = Math.max(30, bud.y - r - 22);
+    // While a guardian's health vine is up, pops start under it, so its name is never covered.
+    const guard = Boolean(game.stage && game.stage.vine), bud = event.bud, r = bud.r || 14, x = clamp(bud.x, 40, 380), y = Math.max(guard ? 78 : 30, bud.y - r - 22);
     const color = golden ? POP_COLORS.gold : POP_COLORS[bud.type] || POP_COLORS.coral, size = Math.min(24, 14 + (event.mult || 1) * 2);
     const same = game.floaters.find(f => f.kind === 'pop' && f.maxLife - f.life < .6 &&
       ((event.seed != null && f.seed === event.seed) || (Math.abs(f.x - x) < 58 && Math.abs(f.y - y) < 50)));
@@ -31413,7 +31727,7 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       same.bumpAt = same.maxLife - same.life;
       return;
     }
-    game.floaters.push({ x, y, text: `+${event.gain}`, total: event.gain, seed: event.seed, life: 1.05, maxLife: 1.05, wait: .25, kind: 'pop', color, size, golden });
+    game.floaters.push({ x, y, text: `+${event.gain}`, total: event.gain, seed: event.seed, life: 1.25, maxLife: 1.25, wait: .25, kind: 'pop', color, size, golden, fly: true, guard });
   }
   // Trick stamps land in the lane beside the pod, under the danger line, so they never cover a flower still to be
   // shot. One at a time and at most one every two seconds (a grand slam always shows); the score, the sound and the
@@ -32545,8 +32859,12 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
         // The flower's own crack, shards and unfurl are the show: a few petals around it, no shock ring over it (the
         // flower art draws its own), and after the finale's impact only a whisper as the cascade opens.
         burst(event.bud, held ? 5 : golden ? 8 : Math.min(14, 8 + Math.floor(combo / 2)), game.particles, currentKeepsake(), false);
+        if (!held) chainBurst(event.bud, combo);
         if (save.settings.motion && event.gain && !held && !(isTutorial() && tutorial.quiet())) scorePop(event, golden);
-        if (!held) jolt(.08 + Math.min(.2, combo * .015), milestone >= 0 ? .055 : 0, milestone >= 0 ? .4 : 0);
+        // From 5 in a row each chain step lands with a blink of hit-stop (30 to 50 ms, inside feel.js's shared budget of
+        // .09 s a second). The stop holds the whole board for that blink, the same as a dropped frame: no game timer
+        // runs faster or slower, so play and the practice bots' measurements are untouched.
+        if (!held) jolt(.08 + Math.min(.2, combo * .015), milestone >= 0 ? .055 : combo >= 5 ? .03 + Math.min(.02, (combo - 5) * .002) : 0, milestone >= 0 ? .4 : 0);
         bumpScore();
         if (milestone >= 0 && !held) {
           BloomSound.play('shimmer', event);
@@ -34046,13 +34364,17 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
       accumulator += gdt;
       while (accumulator >= 1 / 120) { game.step(1 / 120); accumulator -= 1 / 120; }
       processEvents(); releasePopups(); bestWatch();
-      for (const ball of game.balls || []) { ball.hot = !isRush() && (game.combo || 0) >= 8; ball.chainHot = isRush() && (game.combo || 0) >= 8; }
+      // From 8 in a row the seeds run hot: in the calm boards a rainbow, in Rush and the levels a flame trail in the
+      // chain's heat colour (ball.heat 0..1), which the combo meter wears too.
+      for (const ball of game.balls || []) { ball.hot = !isRush() && (game.combo || 0) >= 8; ball.chainHot = isRush() && (game.combo || 0) >= 8; ball.heat = ball.chainHot ? Math.min(1, ((game.combo || 0) - 8) / 32) : 0; }
       game.particles = stepParticles(game.particles, gdt, 24, 396, 530);
       // Words age in real time in the tutorial, so a 'Lovely!' does not hang for 13 s while a card waits at 8% speed.
       const fdt = isTutorial() ? dt : gdt;
       // Words drift up as they fade; the wave ribbon holds still at the top edge so its tip never slides off the board.
       // A guardian's mood ribbon holds its place too, so it reads as a banner, not a word drifting off.
       for (const p of game.floaters) { p.life -= fdt; if (!(p.kind === 'title' && p.size === 'small') && p.kind !== 'mood') p.y -= fdt * 12; }
+      // A flying score pop that reaches the readout makes it bounce.
+      if (game.floaters.some(p => p.fly && p.life <= 0)) bumpScore();
       game.floaters = game.floaters.filter(p => p.life > 0).slice(-16);
       if (!resultShown && game.time >= resultAt && !(feel && feel.out.busy)) showResult();
     }
@@ -34079,7 +34401,10 @@ body[data-view="game"][data-mode="rush"] .pause-button{display:grid}
     trauma = Math.max(0, trauma - dt * 1.7); flash = Math.max(0, flash - dt * 3.2); kick = Math.max(0, kick - dt * 5);
     // While the camera is zoomed in, the shake is divided by the zoom so the leaned-in frame stays steady.
     const t2 = trauma * trauma / (feel ? feel.out.zoom : 1), nt = timestamp / 1000;
-    const shake = t2 > .001 ? { x: Math.sin(nt * 47.3) * Math.cos(nt * 13.1) * 9 * t2, y: Math.sin(nt * 39.7 + 1.3) * 9 * t2, r: Math.sin(nt * 29.1) * .018 * t2 } : null;
+    let shake = t2 > .001 ? { x: Math.sin(nt * 47.3) * Math.cos(nt * 13.1) * 9 * t2, y: Math.sin(nt * 39.7 + 1.3) * 9 * t2, r: Math.sin(nt * 29.1) * .018 * t2 } : null;
+    // A shot nudges the camera up to 1.6 px along the shot for a blink (Animations on only), so firing has weight.
+    const recoil = save.settings.motion && kick > .3 && Number.isFinite(game.recoilAngle) ? 1.6 * Math.pow((kick - .3) / .7, 2) : 0;
+    if (recoil) shake = { x: (shake ? shake.x : 0) + Math.cos(game.recoilAngle) * recoil, y: (shake ? shake.y : 0) + Math.sin(game.recoilAngle) * recoil, r: shake ? shake.r : 0 };
     const worn = currentKeepsake(), view = feel && !isTutorial() ? feel.out : null;
     if (fullScene) ctx.clearRect(0, 0, 420, 560);
     BloomArt.draw(ctx, game, game.time, { theme, backdrop: !fullScene, reducedMotion: !save.settings.motion, keepsake: worn.seed ? worn : null, pointer, shake, flash, kick, showAim: isRush() ? aiming || game.aim.length > 0 : game.status === 'aiming', selectedBumper: game.over ? null : isRush() ? game.rotateCooldown <= 0 ? game.bumpers[0]?.id : null : game.status === 'aiming' && !game.rotationUsed ? game.bumpers[0]?.id : null,
