@@ -1713,6 +1713,8 @@ test('A bloom throws its own colour\'s shapes, more of them down a chain, with l
   for (const combo of [5, 10, 20, 30]) assert(at(combo, 'gold').some(p => p.kind === 'streak'), `rays at ${combo}`);
   for (const combo of [4, 6, 11]) assert(!at(combo, 'gold').some(p => p.kind === 'streak'), `no rays at ${combo}`);
   assert(!at(4, 'gold').some(p => p.chain) && at(6, 'gold').some(p => p.chain), 'a chain ring from 5 in a row');
+  frames(app, .3); game.floaters = []; game.event('bloom', { bud, gain: 10, combo: 1, mult: 1, chain: false }); app.frame();
+  const pop = game.floaters.find(f => f.kind === 'pop'); assert(pop && pop.fly && !pop.guard, 'score pops fly to the score');
 });
 test('Chain milestones past 50 open wider rings around the flower each time', () => {
   const app = boot(moving()); app.click('depth-map', { depth: '1' });

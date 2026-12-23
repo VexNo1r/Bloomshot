@@ -2018,7 +2018,8 @@
   // A score pop waits a quarter second above the flower, so the crack and unfurl read first. A seed's chain (or
   // blooms right next to each other) add up in one pop instead of a stack.
   function scorePop(event, golden) {
-    const bud = event.bud, r = bud.r || 14, x = clamp(bud.x, 40, 380), y = Math.max(30, bud.y - r - 22);
+    // While a guardian's health vine is up, pops start under it, so its name is never covered.
+    const guard = Boolean(game.stage && game.stage.vine), bud = event.bud, r = bud.r || 14, x = clamp(bud.x, 40, 380), y = Math.max(guard ? 78 : 30, bud.y - r - 22);
     const color = golden ? POP_COLORS.gold : POP_COLORS[bud.type] || POP_COLORS.coral, size = Math.min(24, 14 + (event.mult || 1) * 2);
     const same = game.floaters.find(f => f.kind === 'pop' && f.maxLife - f.life < .6 &&
       ((event.seed != null && f.seed === event.seed) || (Math.abs(f.x - x) < 58 && Math.abs(f.y - y) < 50)));
@@ -2027,7 +2028,7 @@
       same.bumpAt = same.maxLife - same.life;
       return;
     }
-    game.floaters.push({ x, y, text: `+${event.gain}`, total: event.gain, seed: event.seed, life: 1.05, maxLife: 1.05, wait: .25, kind: 'pop', color, size, golden });
+    game.floaters.push({ x, y, text: `+${event.gain}`, total: event.gain, seed: event.seed, life: 1.25, maxLife: 1.25, wait: .25, kind: 'pop', color, size, golden, fly: true, guard });
   }
   // Trick stamps land in the lane beside the pod, under the danger line, so they never cover a flower still to be
   // shot. One at a time and at most one every two seconds (a grand slam always shows); the score, the sound and the
@@ -4673,6 +4674,8 @@
       // Words drift up as they fade; the wave ribbon holds still at the top edge so its tip never slides off the board.
       // A guardian's mood ribbon holds its place too, so it reads as a banner, not a word drifting off.
       for (const p of game.floaters) { p.life -= fdt; if (!(p.kind === 'title' && p.size === 'small') && p.kind !== 'mood') p.y -= fdt * 12; }
+      // A flying score pop that reaches the readout makes it bounce.
+      if (game.floaters.some(p => p.fly && p.life <= 0)) bumpScore();
       game.floaters = game.floaters.filter(p => p.life > 0).slice(-16);
       if (!resultShown && game.time >= resultAt && !(feel && feel.out.busy)) showResult();
     }

@@ -3475,10 +3475,24 @@
     if (age < 0) return;
     const bump = Number.isFinite(floater.bumpAt) ? (floater.maxLife - life) - floater.bumpAt : Infinity;
     const scale = reducedMotion ? 1 : (Math.min(1, .45 + age * 8) - Math.max(0, age - .15) * .12) * (bump >= 0 && bump < .14 ? 1 + .12 * Math.sin(bump / .14 * Math.PI) : 1);
-    const size = clamp(Number(floater.size) || 15, 8, 40), grow = Math.max(.7, scale) * size / 15;
-    ctx.save(); ctx.translate(floater.x, floater.y - (reducedMotion ? 0 : ease(age / duration) * 26));
+    const size = clamp(Number(floater.size) || 15, 8, 40);
+    let grow = Math.max(.7, scale) * size / 15, px = floater.x, py = floater.y - (reducedMotion ? 0 : ease(Math.min(1, age / duration)) * 26), alpha = Math.min(1, life / .25);
+    // A flying pop (app.js scorePop with Animations on) reads above its flower for about half a second, then swoops in
+    // an arc into the score readout, shrinking as it goes; the app bumps the score as it lands.
+    if (floater.fly && !reducedMotion) {
+      const hold = Math.min(.5, duration * .55), q = clamp((age - hold) / Math.max(.05, duration - hold), 0, 1);
+      py = floater.y - ease(Math.min(1, age / hold)) * 22;
+      if (q > 0) {
+        const e = q * q * (3 - 2 * q), sx = px, sy = py, tx = HARVEST_TO.x, ty = HARVEST_TO.y, cx = (sx + tx) / 2 - 30, cy = Math.min(sy, ty) - 40;
+        px = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * cx + e * e * tx; py = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * cy + e * e * ty;
+        grow *= 1 - .45 * e; alpha = q > .85 ? (1 - q) / .15 : 1;
+        // The name under a guardian's vine stays readable: a pop passing over it is see-through there.
+        if (floater.guard && py < 60) alpha *= .35;
+      }
+    }
+    ctx.save(); ctx.translate(px, py);
     ctx.scale(grow, grow);
-    ctx.globalAlpha = Math.min(1, life / .25); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = alpha; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = '700 15px Fredoka, system-ui, sans-serif'; ctx.lineJoin = 'round';
     if (floater.golden) { ctx.lineWidth = 6.2; ctx.strokeStyle = '#ffd04a'; ctx.strokeText(floater.text, 0, 0); }
     ctx.lineWidth = floater.golden ? 3 : 3.4; ctx.strokeStyle = floater.golden ? '#fffbe8' : '#ffffff'; ctx.strokeText(floater.text, 0, 0);
