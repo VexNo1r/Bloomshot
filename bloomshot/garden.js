@@ -19,8 +19,10 @@
   // The bloom wreath (goals.js): the first six flowers of each seven-day wreath bring these seeds; the seventh brings a
   // powerup instead (powers.js), so it pays no seeds here.
   var WREATH_SEEDS = Object.freeze([4, 5, 6, 7, 8, 10]);
-  // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds.
-  var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24;
+  // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds. Levels 1 to
+  // 4 cap at 24; each deeper level caps 4 higher (level 5 at 28, level 10 at 48), so deeper play pays more.
+  var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24, DEPTH_CAP_STEP = 4, DEPTH_CAP_FROM = 4;
+  function depthRunCap(levelId) { return DEPTH_RUN_CAP + DEPTH_CAP_STEP * Math.max(0, Math.min(DEPTH_LEVELS, levelId) - DEPTH_CAP_FROM); }
   var DAY = 86400000;
   var STAGES = Object.freeze([
     Object.freeze({ stage: 1, name: 'First shoots', cost: COSTS[0] }),
@@ -191,7 +193,7 @@
       if (!Number.isInteger(reward.levelId) || reward.levelId < 1 || reward.levelId > DEPTH_LEVELS || !Number.isInteger(reward.stars) || reward.stars < 0 || reward.stars > 3 ||
         !Number.isInteger(reward.blooms) || reward.blooms < 0 || !Number.isInteger(reward.wave) || reward.wave < 1 || reward.wave > 10) return result(0, 'invalid-reward');
       // Every finished level run pays for the flowers it bloomed, won or not; new stars pay like a garden's.
-      earned = Math.min(DEPTH_RUN_CAP, Math.floor(reward.blooms / 10) + reward.wave - 1);
+      earned = Math.min(depthRunCap(reward.levelId), Math.floor(reward.blooms / 10) + reward.wave - 1);
       if (reward.blooms > 0) earned = Math.max(1, earned);
       if (reward.stars > 0) {
         var had = Math.max(next.depthBest[reward.levelId] || 0, integer(reward.previousStars, 3));
@@ -319,5 +321,5 @@
   }
   return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, select: select, summary: summary, week: week,
     daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS, wreathSeeds: WREATH_SEEDS }),
-    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }) });
+    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP, capFor: depthRunCap }) });
 });

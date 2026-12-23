@@ -330,6 +330,22 @@ test('Level runs pay for their blooms, won or lost, and new stars on a level pay
   assert.deepEqual(Garden.normalize({ depthBest: { 1: 3, 2: 9, 11: 2, x: 1 } }).depthBest, { 1: 3, 2: 3 });
   assert.deepEqual(Garden.normalize({ seeds: 5 }).depthBest, {});
 });
+const depthRun = (levelId, extra = {}, id = `run-${levelId}-${Math.random()}`) => Garden.grant(Garden.normalize({ seeds: 0 }), { mode: 'depths', completed: true, runId: id, levelId, stars: 0, blooms: 600, wave: 10, ...extra });
+test('Levels 1 to 4 still cap a run at 24 seeds; each deeper level caps 4 higher, up to 48 on level 10', () => {
+  assert.deepEqual(Array.from({ length: 10 }, (_, i) => Garden.depths.capFor(i + 1)), [24, 24, 24, 24, 28, 32, 36, 40, 44, 48]);
+  for (let id = 1; id <= 10; id++) assert.equal(depthRun(id).awarded, Garden.depths.capFor(id), `level ${id} full run`);
+  assert.equal(Garden.depths.runCap, 24, 'the base cap is unchanged');
+});
+test('Below the cap the formula is unchanged: a seed per 10 blooms plus waves reached, at least 1 for any bloom', () => {
+  for (const id of [2, 7, 10]) {
+    assert.equal(depthRun(id, { blooms: 120, wave: 5 }).awarded, 16);
+    assert.equal(depthRun(id, { blooms: 1, wave: 1 }).awarded, 1);
+    assert.equal(depthRun(id, { blooms: 0, wave: 1 }).awarded, 0);
+  }
+  // First-clear and new-star seeds come on top, as before.
+  assert.equal(depthRun(9, { stars: 3 }).awarded, 44 + 12);
+  assert.equal(depthRun(9, { stars: 2, previousStars: 1 }).awarded, 44 + 2);
+});
 test('Three seed styles cost 150, 250 and 400 seeds, grow once each in any order, and refuse too few seeds', () => {
   assert.deepEqual(Garden.seedStyles.map(s => [s.id, s.cost]), [['dewdrop', 150], ['bramble', 250], ['maple', 400]]);
   Garden.seedStyles.forEach(s => assert(Object.isFrozen(s))); assert(Object.isFrozen(Garden.seedStyles));
@@ -387,7 +403,7 @@ const report = {
     decentRush: { blooms: 24, wave: 3, awarded: 8 }, weakPositiveRushMinimum: 1, rushRewardCap: 40,
     firstCampaignClearByStars: { 1: 8, 2: 10, 3: 12 }, improvedCampaignStar: 2, receiptWindow: 64,
     firstDailyClearByStars: { 1: 6, 2: 8, 3: 10 }, weeklyBouquet: { dailyClears: 4, seeds: 12 }, dailyMemoryDays: 21,
-    levelRun: { bloomsPerSeed: 10, plusWavesReached: true, cap: 24, firstClearByStars: { 1: 8, 2: 10, 3: 12 }, improvedStar: 2 },
+    levelRun: { bloomsPerSeed: 10, plusWavesReached: true, cap: 24, capByLevel: [24, 24, 24, 24, 28, 32, 36, 40, 44, 48], firstClearByStars: { 1: 8, 2: 10, 3: 12 }, improvedStar: 2 },
     limitations: ['Local save logic is not a server-authoritative payment or anti-tampering system.',
       'Rush receipt deduplication covers the most recent 64 completions; the UI must issue one unique ID per run.',
       'The caller must persist the initial garden and each successful state transition.',
