@@ -493,6 +493,23 @@ button.resume-card:active{box-shadow:inset 0 0 0 2px var(--gold-edge),0 1px 0 va
 .depth-card.locked .depth-copy strong{color:var(--ink-soft)}
 /* Levels past the free ones keep more of their color while locked: they show what the unlock contains. */
 .depth-card.paid .depth-scene{filter:saturate(.75) brightness(.9)}
+/* ---------- Brighter menus (overhaul stage 3) ----------
+   Each tab washes the page in its own two candy colours (the Levels map takes Sunny Meadow's sky and spring green), the
+   words on the wash are the dark ink (5.5:1 or better on every wash), the section leaves take the tab's colour, and the
+   Rush card is a deep emerald with a gold play button so its white words read at 4.8:1. */
+body[data-view="levels"]{--bg-top:#66d4ff;--bg:#7ff0b0}
+body[data-view="hall"]{--bg-top:#ffd77a;--bg:#ffadc4}
+body[data-view="garden"]{--bg-top:#a6ec7c;--bg:#ffe680}
+body[data-view="collection"]{--bg-top:#ffaad4;--bg:#ffd889}
+body[data-view="worlds"]{--bg-top:#9cc8ff;--bg:#d9b6ff}
+body:not([data-view="game"]) :is(.screen-sub,.power-note,.garden-earning-hint,.hall-footnote){color:var(--ink)}
+body[data-view="levels"] .section-title::before{background:#2fbf6a}
+body[data-view="garden"] .section-title::before{background:#ff9f1c}
+body[data-view="collection"] .section-title::before{background:#ff3d7f}
+body[data-view="worlds"] .section-title::before{background:#2f5bff}
+.rush-card:not(.resume-card){background:radial-gradient(90% 120% at 0% 0%,#3ddc8466,transparent 55%),linear-gradient(160deg,#1c9a55,#15803f 45%,#116a34);box-shadow:inset 0 2px 0 #ffffff40,inset 0 0 0 2px #0e5a2c,0 5px 0 #0e5a2c,0 10px 18px #0e5a2c33}
+.rush-card .rush-day{opacity:1}
+.rush-card:not(.resume-card) .rush-card-icon{color:#7a4a00;background:linear-gradient(180deg,#ffe680,#ffc21f);box-shadow:inset 0 0 0 2px #d8940e,0 3px 0 #d8940e}
 /* ---------- World path (overhaul stage 3) ----------
    The Levels map is a winding painted path: each level is a compact card whose round window shows its scene, the cards
    alternate sides, and a cream footpath with stepping stones in each level's own colour winds through the windows. */
