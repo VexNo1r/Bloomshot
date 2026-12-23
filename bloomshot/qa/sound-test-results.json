@@ -18,7 +18,7 @@
     {
       "name": "Stress measurement",
       "passed": true,
-      "eventsSubmitted": 229800,
+      "eventsSubmitted": 232800,
       "maxVoices": 16,
       "maxOscillators": 40
     },

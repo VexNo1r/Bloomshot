@@ -87,7 +87,10 @@ async function main() {
     await page.addInitScript(() => {
       // The Guardian Hall pass reloads with three guardians beaten (one with a gold ribbon) and the rest still locked.
       const hall = sessionStorage.getItem('qa-hall') ? { depths: { 1: { stars: 3, best: 3000, wave: 10 }, 2: { stars: 2, best: 2000, wave: 10 }, 3: { stars: 1, best: 1000, wave: 10 } }, hall: { 1: { wins: 2, bestTime: 18.4, ribbon: 'gold' } } } : {};
-      localStorage.setItem('bloomshot.qa.v1', JSON.stringify({ version: 1, tutorial: true, powersMet: true, podMet: true, settings: { sound: false, music: false, haptics: false, motion: true }, ...hall }));
+      // The Bloom Master pass: every level cleared, some badges and two Hall ribbons.
+      const all = {}; for (let id = 1; id <= 10; id++) all[id] = { stars: id < 9 ? 3 : 2, best: 3000, wave: 10 };
+      const master = sessionStorage.getItem('qa-master') ? { depths: all, badges: { 1: ['guardian', 'chain', 'climb'], 2: ['chain'], 3: ['guardian', 'climb'] }, hall: { 1: { wins: 1, bestTime: 18, ribbon: 'gold' }, 2: { wins: 1, bestTime: 40, ribbon: 'silver' } } } : {};
+      localStorage.setItem('bloomshot.qa.v1', JSON.stringify({ version: 1, tutorial: true, powersMet: true, podMet: true, settings: { sound: false, music: false, haptics: false, motion: true }, ...hall, ...master }));
     });
     await page.clock.install({ time: new Date('2026-10-13T12:00:00Z') });
     await page.clock.pauseAt(new Date('2026-10-13T12:00:05Z'));
@@ -388,6 +391,44 @@ async function main() {
     });
     assert(linkRatio >= 4.5, `${key}: the result card's Hall link reads at 4.5:1 (${linkRatio.toFixed(2)})`);
     await page.evaluate(() => sessionStorage.removeItem('qa-hall'));
+    // Level badges and Bloom Master: three medallion slots on every open level card, named in its label, and the Master
+    // card at the foot of the map, inside the screen with nothing clipped and readable text, here and at 320 x 568.
+    await page.evaluate(() => sessionStorage.setItem('qa-master', '1'));
+    await page.goto('http://localhost/?qa&alllevels', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready);
+    const masterLayout = () => page.evaluate(() => {
+      const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
+      const lum = rgb => { const c = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+      const bg = el => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && !c.endsWith(', 0)') && c !== 'transparent') return c; } return 'rgb(255,255,255)'; };
+      const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(bg(el)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+      const card = document.getElementById('master-card'), texts = [...card.querySelectorAll('h2, p, .master-name, .master-count')];
+      const slots = [...document.querySelectorAll('.depth-card')].map(el => { const set = el.querySelector('.lvl-badges'), win = el.querySelector('.depth-window');
+        return { id: el.dataset.depth, label: el.getAttribute('aria-label'), slots: el.querySelectorAll('.lvl-badge').length, on: el.querySelectorAll('.lvl-badge.on').length,
+          inside: !set || (set.getBoundingClientRect().right <= win.getBoundingClientRect().right + .5 && set.getBoundingClientRect().left >= win.getBoundingClientRect().left - .5), badge: set ? box(set) : null }; });
+      return { scrollWidth: document.documentElement.scrollWidth, hidden: card.hidden, card: box(card), crown: !document.getElementById('master-crown').hidden, rows: [...card.querySelectorAll('.master-row')].map(el => el.getAttribute('aria-label')),
+        slots, clipped: texts.filter(el => el.scrollWidth > el.clientWidth + .5 || el.getBoundingClientRect().right > innerWidth + .5).map(el => el.textContent),
+        lowContrast: texts.filter(el => ratio(el) < 4.5).map(el => `${el.className || el.tagName} ${ratio(el).toFixed(2)}`) };
+    });
+    const checkMaster = (m, at, width) => {
+      assert.equal(m.scrollWidth, width, `${at} map: no horizontal overflow`);
+      assert(!m.hidden && m.card.x >= 0 && m.card.right <= width + .6, `${at}: the Bloom Master card shows on screen ${JSON.stringify(m.card)}`);
+      assert.deepEqual(m.rows, ['Stars: 28 of 30', 'Badges: 6 of 30', 'Gold ribbons: 1 of 10'], `${at}: Master counts`); assert.equal(m.crown, false, `${at}: no crown yet`);
+      assert.equal(m.slots.length, 10, `${at}: ten level cards`);
+      for (const s of m.slots) assert(s.slots === 3 && s.inside && s.badge.height >= 16, `${at}: three badge slots inside level ${s.id}'s picture ${JSON.stringify(s)}`);
+      assert.deepEqual(m.slots.map(s => s.on), [3, 1, 2, 0, 0, 0, 0, 0, 0, 0], `${at}: won badges coloured in`);
+      assert.match(m.slots[0].label, /Badges: 3 of 3, Untouched guardian, Chain 25, Clean climb\./, `${at}: the card's label names its badges`);
+      assert.match(m.slots[3].label, /Badges: 0 of 3\./);
+      assert.deepEqual(m.clipped, [], `${at}: no clipped Master text`); assert.deepEqual(m.lowContrast, [], `${at}: Master text reads at 4.5:1`);
+    };
+    let masterState = await masterLayout(); checkMaster(masterState, key, size.width); rows.push({ size: key, label: 'Level badges and Bloom Master', ...masterState });
+    await page.locator('#master-card').scrollIntoViewIfNeeded(); await page.clock.runFor(300); await page.screenshot({ path: path.join(output, `${key}-bloom-master.png`) });
+    if (size.width < 700) {
+      await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(300);
+      masterState = await masterLayout(); checkMaster(masterState, '320x568', 320); rows.push({ size: '320x568', label: 'Level badges and Bloom Master', ...masterState });
+      await page.locator('#master-card').scrollIntoViewIfNeeded(); await page.clock.runFor(300); await page.screenshot({ path: path.join(output, `320x568-bloom-master.png`) });
+      await page.locator('.depth-card[data-depth="3"]').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(output, `320x568-level-badges.png`) });
+      await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(300);
+    }
+    await page.evaluate(() => sessionStorage.removeItem('qa-master'));
     }
     await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);

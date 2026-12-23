@@ -1145,6 +1145,15 @@
       phrase(trio.slice(0, 3).map(hz), 0.08, 0.5, 0.06);
       note(hz(trio[3]), 0.26, 0.6, 0.03, 0, 'chime', 2);
     }
+    // A level badge won: a soft pop as it lands, then a bright two-bell chime that climbs once more for each badge
+    // after the first (n badges on one card), topped with a glint.
+    else if (type === 'badge' && allowed('badge', 0.6)) {
+      const n = clamp(Math.floor(num(data.n, 1)), 1, 3);
+      note(hz(12), 0, 0.1, 0.06, 0, 'drop', 1);
+      const pairs = [[19, 24], [21, 26], [24, 28]];
+      for (let i = 0; i < n; i++) { note(hz(pairs[i][0]), 0.07 + i * 0.16, 0.36, 0.045, -0.15, 'bell', 1); note(hz(pairs[i][1]), 0.13 + i * 0.16, 0.44, 0.04, 0.15, 'bell', 1); }
+      note(hz(31), 0.2 + (n - 1) * 0.16, 0.42, 0.024, 0, 'chime', 2);
+    }
     // Split is charged: a bright little rise.
     else if (type === 'splitReady' && allowed('splitReady', 0.5)) { note(hz(19), 0, 0.2, 0.05, 0, 'glass', 1); note(hz(26), 0.07, 0.32, 0.045, 0, 'glass', 1); }
     // Lullaby counting down its last seconds on a music box (E, D, C), then the flowers wake.

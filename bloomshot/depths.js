@@ -384,9 +384,80 @@
     return { hall: next, ribbon: ribbon, newRibbon: !before || ribbonRank(ribbon) > ribbonRank(before.ribbon), newBest: Boolean(before) && seconds < before.bestTime };
   }
 
+  // Level badges: three per level beyond its stars, each won once and kept. Saved as badges: { [levelId]: [ids] } in
+  // catalog order, absent until the first badge. Only a level run earns them: never a Guardian Hall rematch, a free
+  // taste or Meadow Rush (app.js only asks from a level run).
+  //   guardian: the guardian bloomed with no life lost on its wave (any start, Try the boss too).
+  //   chain:    a chain of CHAIN_BADGE or more in one run of the level, won or lost.
+  //   climb:    the level cleared from wave 1, with no checkpoint restart (a run picked up after the app closed counts).
+  var BADGES = [
+    { id: 'guardian', name: 'Untouched guardian', how: 'Beat the guardian without losing a life on its wave.' },
+    { id: 'chain', name: 'Chain 25', how: 'Make a chain of 25 in one run.' },
+    { id: 'climb', name: 'Clean climb', how: 'Clear the level from wave 1 with no restart from a checkpoint.' }
+  ];
+  var BADGE_IDS = BADGES.map(function (b) { return b.id; }), CHAIN_BADGE = 25;
+  function badgesNormalize(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (var id = 1; id <= TOTAL; id++) {
+      var list = raw[id];
+      if (!Array.isArray(list)) continue;
+      var kept = BADGE_IDS.filter(function (b) { return list.indexOf(b) >= 0; });
+      if (kept.length) out[id] = kept;
+    }
+    return out;
+  }
+  // run: { won, startWave, bossBreaches (lives lost on the guardian's wave), chain (best chain of the run) }.
+  function badgesFor(run) {
+    if (!run || typeof run !== 'object') return [];
+    var out = [];
+    if (run.won && (Number(run.bossBreaches) || 0) === 0) out.push('guardian');
+    if ((Number(run.chain) || 0) >= CHAIN_BADGE) out.push('chain');
+    if (run.won && (run.startWave || 1) === 1) out.push('climb');
+    return out;
+  }
+  function badgesRecord(badges, id, run) {
+    var next = badgesNormalize(badges);
+    if (!byId(id)) return { badges: next, fresh: [] };
+    var had = next[id] || [], earned = badgesFor(run), fresh = earned.filter(function (b) { return had.indexOf(b) < 0; });
+    if (fresh.length) next[id] = BADGE_IDS.filter(function (b) { return had.indexOf(b) >= 0 || fresh.indexOf(b) >= 0; });
+    return { badges: next, fresh: fresh };
+  }
+  function badgeTotal(badges) {
+    var all = badgesNormalize(badges), n = 0;
+    for (var id in all) n += all[id].length;
+    return n;
+  }
+
+  // Bloom Master: every star, every badge and every gold Hall ribbon. It opens once level 10 is cleared; the Levels
+  // map teases it from level 4 on.
+  function master(progress, badges, hall) {
+    var p = normalize(progress), h = hallNormalize(hall), stars = 0, gold = 0;
+    for (var id = 1; id <= TOTAL; id++) { stars += p[id] ? p[id].stars : 0; if (h[id] && h[id].ribbon === 'gold') gold++; }
+    var out = { stars: stars, starsMax: TOTAL * 3, badges: badgeTotal(badges), badgesMax: TOTAL * BADGES.length, gold: gold, goldMax: TOTAL,
+      open: Boolean(p[TOTAL] && p[TOTAL].stars > 0), teaser: Boolean(p[FREE] && p[FREE].stars > 0) };
+    out.done = out.stars + out.badges + out.gold; out.max = out.starsMax + out.badgesMax + out.goldMax;
+    out.complete = out.done === out.max;
+    return out;
+  }
+
+  // The near-miss track on a lost level's card: waves 1 to 10 with the guardian as the last node. info: { wave (where
+  // the run ended), startWave, bestWave (the furthest reached before this run), bossHp, bossMax (when the guardian
+  // was reached) }. Each node is 'done' (cleared), 'here' (the wave that ended the run) or 'ahead'.
+  function lossTrack(info) {
+    var at = Math.max(1, Math.min(WAVES, Math.floor(Number(info && info.wave) || 1))), before = Math.max(0, Math.min(WAVES, Math.floor(Number(info && info.bestWave) || 0)));
+    var nodes = [];
+    for (var n = 1; n <= WAVES; n++) nodes.push({ wave: n, boss: n === WAVES, state: n < at ? 'done' : n === at ? 'here' : 'ahead' });
+    var max = Number(info && info.bossMax) || 0, hp = Math.max(0, Number(info && info.bossHp) || 0);
+    var bossLeft = at === WAVES && max > 0 ? Math.max(1, Math.min(100, Math.ceil(hp / max * 100))) : null;
+    return { nodes: nodes, wave: at, best: Math.max(before, at), previousBest: before, newBest: at > before && before > 0, bossLeft: bossLeft };
+  }
+
   return Object.freeze({ levels: LEVELS.map(function (level) { return { id: level.id, key: level.key, name: level.name, twist: level.twist, waves: WAVES }; }),
     total: TOTAL, waveCount: WAVES, free: FREE, checkpoint: CHECKPOINT, puffReach: PUFF_REACH, shells: SHELLS, shellFor: shellFor, product: PRODUCT, entitlement: ENTITLEMENT,
     bosses: BOSSES.map(function (boss) { return Object.assign({}, boss); }),
     level: byId, wave: wave, starsFor: starsFor, normalize: normalize, unlocked: unlocked, record: record,
-    hall: Object.freeze({ ribbons: RIBBONS.slice(), par: Object.freeze(Object.assign({}, PAR)), normalize: hallNormalize, beaten: beaten, open: hallOpen, ribbonFor: ribbonFor, tenths: tenths, record: hallRecord, rank: ribbonRank }) });
+    hall: Object.freeze({ ribbons: RIBBONS.slice(), par: Object.freeze(Object.assign({}, PAR)), normalize: hallNormalize, beaten: beaten, open: hallOpen, ribbonFor: ribbonFor, tenths: tenths, record: hallRecord, rank: ribbonRank }),
+    badges: Object.freeze({ list: BADGES.map(function (b) { return Object.freeze(Object.assign({}, b)); }), ids: BADGE_IDS.slice(), chain: CHAIN_BADGE, normalize: badgesNormalize, earned: badgesFor, record: badgesRecord, total: badgeTotal }),
+    master: master, lossTrack: lossTrack });
 });

@@ -391,7 +391,8 @@ test('Stars follow where the run first began: resumed, a wave-1 run can still ea
     const after = app.saved();
     assert.equal(after.depths[3].stars, stars, `wave ${from} records ${stars}`);
     // Seeds count the blooms and every wave from the run's own start, plus the first-clear reward once.
-    const expected = Math.min(Garden.depths.runCap, Math.floor(120 / 10) + (10 - from + 1) - 1) + 8 + (stars - 1) * 2;
+    // Badges pay once each: no life lost on the guardian's wave, and a clean climb only for a run begun at wave 1.
+    const expected = Math.min(Garden.depths.runCap, Math.floor(120 / 10) + (10 - from + 1) - 1) + 8 + (stars - 1) * 2 + Garden.badge.seeds * (from === 1 ? 2 : 1);
     assert.equal(seeds(after) - had, expected, `seeds from wave ${from}`);
     assert(!Object.hasOwn(after, 'run'));
   }
