@@ -200,6 +200,9 @@
   let resizePending = false, resizeKey = '', sceneKey = '';
   const meadowCanvas = $('meadow-canvas'), meadowCtx = meadowCanvas.getContext('2d');
   let meadowDirty = true, meadowFrame = 0, growth = null, bubbleTimer = 0;
+  // The Hedge Garden's own canvas, drawn like the meadow's: when something changes, and at 15 fps for its butterflies.
+  const hedgeCanvas = $('hedge-canvas'), hedgeCtx = hedgeCanvas.getContext('2d');
+  let hedgeDirty = true, hedgeFrame = 0, hedgeGrowth = null;
   const friendPokes = {};
   let runId = '', runAward = 0, runBouquet = null, runGoals = null, runWreath = null, depthNews = null, hallNews = null;
   // How many flowers each shot of a garden bloomed, for the shared daily result.
@@ -716,7 +719,15 @@
     brush.fillStyle = '#123d36'; brush.beginPath(); brush.arc(level.launcher.x, level.launcher.y, 16, 0, Math.PI * 2); brush.fill();
   }
   const lower = name => name.charAt(0).toLowerCase() + name.slice(1);
-  const canSpend = data => data.plots.some(p => p.canPlant) || data.decor.some(d => d.canBuild);
+  const canSpend = data => data.plots.some(p => p.canPlant) || data.decor.some(d => d.canBuild) || data.hedges.some(h => h.canTrim);
+  // Once the meadow is finished, the cheapest topiary still to trim in the Hedge Garden.
+  const hedgeGoal = data => data.hedgeOpen ? data.hedges.filter(h => !h.trimmed).reduce((a, b) => !a || b.cost < a.cost ? b : a, null) : null;
+  // What a finished meadow saves for next: a seed style or a topiary, whichever needs fewer seeds (a style on a tie).
+  function savingFor(data) {
+    const style = styleGoal(data), hedge = hedgeGoal(data);
+    if (hedge && (!style || Math.max(0, hedge.cost - data.seeds) < style.need)) return { hedge };
+    return style ? { style } : null;
+  }
   // Once the meadow is finished, the next thing seeds can do is grow a seed style in the Collection.
   function styleGoal(data) {
     const style = data.complete && data.styles.find(s => !s.grown);
@@ -726,8 +737,13 @@
   function nextGoal() {
     const data = BloomGarden.summary(save.garden), open = data.plots.filter(p => p.stage < 3), unbuilt = data.decor.filter(d => !d.built);
     if (data.complete) {
-      const style = styleGoal(data);
-      if (!style) return 'Your meadow is complete!';
+      // A finished meadow saves for the next seed style or the next topiary, whichever is nearer.
+      const style = styleGoal(data), target = savingFor(data), hedge = target && target.hedge;
+      if (hedge) {
+        const need = Math.max(0, hedge.cost - data.seeds);
+        return need ? `${need} more ${need === 1 ? 'seed' : 'seeds'} to trim the ${lower(hedge.name)}.` : `Enough to trim the ${lower(hedge.name)} in the Hedge Garden.`;
+      }
+      if (!style) return data.hedgeOpen && !hedge ? 'Your meadow and Hedge Garden are complete!' : 'Your meadow is complete!';
       return style.need ? `${style.need} more ${style.need === 1 ? 'seed' : 'seeds'} to grow ${style.name} in your Collection.` : `Enough to grow ${style.name} in your Collection.`;
     }
     const ready = [data.plots.find(p => p.selected), ...open].find(p => p && p.canPlant);
@@ -1063,7 +1079,7 @@
     $('meadow-styles-btn').hidden = !waiting;
     $('garden-earning-hint').textContent = waiting ? 'New seed styles wait in the Collection. Grow them with the seeds you earn.' : selected.stage === 3 ? data.completedPlots === 6 ? 'Every patch is in full bloom.' : 'Pick another patch to grow.' : !selected.canPlant ? `${selected.nextCost - data.seeds} more ${selected.nextCost - data.seeds === 1 ? 'seed' : 'seeds'} needed. Play a level to earn them.` : 'Earn seeds in levels, puzzles and the daily garden.';
     $('garden-btn').classList.toggle('has-seeds', canSpend(data));
-    renderDecor(data); renderFriendSpots(data);
+    renderDecor(data); renderFriendSpots(data); renderHedges(data);
     meadowCanvas.dataset.seeds = data.seeds; meadowCanvas.dataset.stages = data.totalStages;
     meadowCanvas.dataset.selected = data.selectedId;
     meadowCanvas.setAttribute('aria-label', `Your meadow, ${data.totalStages} of 18 growth stages and ${data.builtDecor} of ${data.totalDecor} decorations. ${data.seeds} ${data.seeds === 1 ? 'seed' : 'seeds'} available. Choose a flower patch using the labeled buttons.`);
@@ -1139,6 +1155,51 @@
       card.setAttribute('aria-label', `${d.name}. ${d.built ? 'Built.' : `${d.cost} seeds.`} ${d.description}`);
       card.querySelector('.decor-price').innerHTML = d.built ? 'Built!' : `<span class="purse-leaf" aria-hidden="true"></span>${d.cost}`;
     }
+  }
+  // The Hedge Garden: eight topiaries to trim once the meadow is complete. Each card shows the topiary (a silhouette
+  // until trimmed); the lawn above shows a scruffy bush in each place until then.
+  const hedgeIcons = new Map();
+  function hedgeIcon(id, trimmed) {
+    const key = `${id}:${trimmed}`;
+    if (!hedgeIcons.has(key)) {
+      const icon = document.createElement('canvas'); icon.width = 160; icon.height = 160;
+      BloomMeadow.drawHedgeIcon(icon.getContext('2d'), id, 160, trimmed);
+      hedgeIcons.set(key, icon.toDataURL('image/png'));
+    }
+    return hedgeIcons.get(key);
+  }
+  function renderHedges(data) {
+    const open = data.hedgeOpen;
+    $('hedge-panel').classList.toggle('locked', !open);
+    $('hedge-lock').hidden = open;
+    $('hedge-count').textContent = open ? `${data.trimmedHedges}/${data.totalHedges} trimmed` : 'Locked';
+    const grid = $('hedge-grid');
+    if (!grid.children.length) grid.innerHTML = data.hedges.map(h => `<button class="decor-card" type="button" data-hedge="${h.id}"><img class="decor-art" alt="" width="54" height="54"><strong>${escape(h.name)}</strong><span class="decor-price"></span></button>`).join('');
+    for (const h of data.hedges) {
+      const card = grid.querySelector(`[data-hedge="${h.id}"]`), art = card.querySelector('.decor-art'), src = hedgeIcon(h.id, h.trimmed);
+      if (art.getAttribute('src') !== src) art.setAttribute('src', src);
+      card.classList.toggle('built', h.trimmed); card.classList.toggle('trimmed', h.trimmed); card.classList.toggle('ready', h.canTrim);
+      if (h.trimmed) card.setAttribute('aria-disabled', 'true'); else card.removeAttribute('aria-disabled');
+      card.setAttribute('aria-label', `${h.name}. ${h.trimmed ? 'Trimmed.' : open ? `${h.cost} seeds.` : `${h.cost} seeds. Opens when your meadow is complete.`} ${h.description}`);
+      card.querySelector('.decor-price').innerHTML = h.trimmed ? 'Trimmed!' : `<span class="purse-leaf" aria-hidden="true"></span>${h.cost}`;
+    }
+    const names = data.hedges.filter(h => h.trimmed).map(h => lower(h.name));
+    hedgeCanvas.setAttribute('aria-label', !open ? 'The Hedge Garden, locked. Eight scruffy bushes wait for the shears. Finish your meadow to open it.'
+      : names.length ? `The Hedge Garden: ${names.join(', ')}. ${data.trimmedHedges} of ${data.totalHedges} topiaries trimmed.` : 'The Hedge Garden: eight scruffy bushes wait for the shears.');
+    hedgeCanvas.dataset.trimmed = data.trimmedHedges; hedgeCanvas.dataset.open = String(open);
+    hedgeDirty = true;
+  }
+  function drawHedge(timestamp) {
+    const progress = hedgeGrowth ? Math.min(1, (timestamp - hedgeGrowth.started) / 1100) : 1;
+    BloomMeadow.drawHedges(hedgeCtx, { width: 420, height: 260, hedges: BloomGarden.normalize(save.garden).hedges, time: timestamp / 1000, motion: save.settings.motion,
+      growth: hedgeGrowth && { id: hedgeGrowth.id, progress } });
+    if (progress >= 1 || !save.settings.motion) hedgeGrowth = null;
+    hedgeDirty = false; hedgeFrame = timestamp;
+  }
+  // Only redraw the lawn while some of it is on screen.
+  function hedgeOnScreen() {
+    const box = hedgeCanvas.getBoundingClientRect ? hedgeCanvas.getBoundingClientRect() : null;
+    return !box || box.bottom > 0 && box.top < (window.innerHeight || 0);
   }
   function drawMeadow(timestamp) {
     const progress = growth ? Math.min(1, (timestamp - growth.started) / 950) : 1;
@@ -3442,7 +3503,7 @@
     $('garden-reward').hidden = preview || runAward <= 0;
     $('reward-seeds').textContent = `+${runAward} ${runAward === 1 ? 'seed' : 'seeds'}`;
     $('reward-goal').textContent = nextGoal();
-    const toStyles = Boolean(styleGoal(BloomGarden.summary(save.garden)));
+    const toStyles = Boolean(savingFor(BloomGarden.summary(save.garden))?.style);
     $('grow-garden-btn').dataset.to = toStyles ? 'collection' : 'garden';
     $('grow-garden-btn').innerHTML = `${toStyles ? 'Collection' : 'Garden'} <span aria-hidden="true">›</span>`;
     const news = !preview && runGoals && (runGoals.finished.length || runGoals.bonus);
@@ -4024,6 +4085,28 @@
     const map = meadowCanvas.getBoundingClientRect();
     if (map.top < 0 || map.bottom > window.innerHeight) meadowCanvas.scrollIntoView({ behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' });
   });
+  $('hedge-grid').addEventListener('click', event => {
+    const card = event.target.closest('[data-hedge]'); if (!card) return;
+    const id = card.dataset.hedge, item = BloomGarden.hedges.find(h => h.id === id); if (!item) return;
+    BloomSound.wake();
+    const trimmed = BloomGarden.trim(save.garden, id);
+    if (!trimmed.success) {
+      BloomSound.play('tap');
+      if (trimmed.reason === 'locked') toast('Finish your meadow to open the Hedge Garden.');
+      else if (trimmed.reason === 'insufficient-seeds') { const need = trimmed.cost - save.garden.seeds; toast(`${need} more ${need === 1 ? 'seed' : 'seeds'} for the ${lower(item.name)}.`); }
+      return;
+    }
+    save.garden = trimmed.state;
+    const goals = trackGoals({ type: 'meadow' }); persist(); renderMeadow();
+    hedgeGrowth = { id, started: performance.now() };
+    const spot = BloomMeadow.hedgeSpots.find(h => h.id === id);
+    BloomSound.play('hedge', { x: spot ? spot.x : 210 }); haptic('surge');
+    const left = save.garden.seeds, all = BloomGarden.normalize(save.garden).hedges.length === BloomGarden.hedges.length;
+    toast(`${item.name} trimmed!${all ? ' The Hedge Garden is complete!' : ''}${goals.paid ? ` Goal done, +${goals.paid} seeds.` : ''}`, false);
+    say(`${item.name} trimmed.${all ? ' The Hedge Garden is complete!' : ''} ${goals.paid ? `Goal done, +${goals.paid} seeds. ` : ''}${left} seeds left.`);
+    const map = hedgeCanvas.getBoundingClientRect();
+    if (map.top < 0 || map.bottom > window.innerHeight) hedgeCanvas.scrollIntoView({ behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' });
+  });
   // A goal goes where it is played, from the goal list in the meadow and from the Today strip on the Levels map.
   function goGoal(event) {
     const button = event.target.closest('[data-goal]'); if (!button || button.getAttribute('aria-disabled') === 'true') return;
@@ -4384,6 +4467,9 @@
     if (meadowCanvas.width !== width) meadowCanvas.width = width;
     if (meadowCanvas.height !== Math.round(330 * dpr)) meadowCanvas.height = Math.round(330 * dpr);
     meadowCtx.setTransform(dpr, 0, 0, dpr, 0, 0); meadowDirty = true;
+    if (hedgeCanvas.width !== width) hedgeCanvas.width = width;
+    if (hedgeCanvas.height !== Math.round(260 * dpr)) hedgeCanvas.height = Math.round(260 * dpr);
+    hedgeCtx.setTransform(dpr, 0, 0, dpr, 0, 0); hedgeDirty = true;
   }
   // The harvest orbs fly to the score readout: its middle, mapped into board space (above the board, so y < 0).
   function aimHarvest() {
@@ -4426,6 +4512,7 @@
     musicFrame(timestamp);
     if (!document.hidden && route === 'collection') drawShowcase(timestamp);
     if (!document.hidden && route === 'garden' && (meadowDirty || save.settings.motion && timestamp - meadowFrame >= 1000 / 30)) drawMeadow(timestamp);
+    if (!document.hidden && route === 'garden' && (hedgeDirty || hedgeGrowth || save.settings.motion && timestamp - hedgeFrame >= 1000 / 15 && hedgeOnScreen())) drawHedge(timestamp);
     if (document.hidden || route !== 'game') {
       if (frameMeter) frameMeter.sample(timestamp, 0, false);
       put($('frame-rate-meter'), 'hidden', true); lastFrame = timestamp; return;

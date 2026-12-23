@@ -133,7 +133,7 @@ function boot(raw, { storageFails = false, storageDrops = false, search = '', ot
     BloomMeadow: { plots: Garden.plots.map((p, i) => ({ id: p.id, x: 65 + i * 50, y: 150, labelY: 180, accent: p.color })),
       decor: Garden.decor.map((d, i) => ({ id: d.id, x: 40 + i * 60, y: 200, accent: '#ffffff', icon: [40 + i * 60, 190, 40] })),
       friends: Garden.decor.map((d, i) => ({ id: d.friend.id, decorId: d.id, x: 40 + i * 60, y: 180 })), reactSeconds: 1.1,
-      drawDecorIcon: noop, drawFriendIcon: noop, draw: (ctx, options) => meadowDraws.push(clone(options)) }
+      drawDecorIcon: noop, drawFriendIcon: noop, drawHedgeIcon: noop, drawHedges: noop, hedgeSpots: Garden.hedges.map((h, i) => ({ id: h.id, x: 40 + i * 45, y: 150, s: 1 })), draw: (ctx, options) => meadowDraws.push(clone(options)) }
   });
   context.window = context; context.addEventListener = listen(listeners.window);
   if (nativeFactory) context.BloomNative = nativeFactory(context.localStorage, context);
@@ -606,7 +606,11 @@ test('After the beds, the seed reward points at the cheapest decoration, and a f
   save.garden = { seeds: 30, levels: full, decor: ['bench'] };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Enough to build the birdhouse now.');
   save.garden = { seeds: 0, levels: full, decor: Garden.decor.map(d => d.id), grown: Garden.seedStyles.map(s => s.id) };
-  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Your meadow is complete!');
+  // With every seed style grown, the Hedge Garden is next; with every topiary trimmed too, it is all done.
+  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, '172 more seeds to trim the hedge bunny.');
+  assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
+  save.garden = { ...save.garden, hedges: Garden.hedges.map(h => h.id) };
+  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Your meadow and Hedge Garden are complete!');
   assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
   app.click('result-garden-btn'); assert.equal(app.$('meadow-summary').textContent, 'Your meadow is complete!');
   assert.equal(app.$('meadow-styles-btn').hidden, true, 'with every seed style grown there is nothing left to point at');
@@ -645,12 +649,40 @@ test('A finished meadow says new seed styles wait in the Collection, and the see
   // With the seeds in hand it says so, and it names the next one once the first is grown.
   save.garden = { seeds: 150, levels: full, decor: built };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Enough to grow Dewdrop in your Collection.');
+  // The nearer of the next seed style and the next topiary: the hedge bunny (180) before Bramble Berry (250).
   save.garden = { seeds: 0, levels: full, decor: built, grown: ['dewdrop'] };
+  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, '172 more seeds to trim the hedge bunny.');
+  assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
+  save.garden = { seeds: 0, levels: full, decor: built, grown: ['dewdrop'], hedges: ['bunny', 'swan'] };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, '242 more seeds to grow Bramble Berry in your Collection.');
   // A meadow still being built keeps pointing at the meadow, and shows no Collection button.
   save.garden = { seeds: 0, levels: full, decor: ['bench'] };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
   app.click('garden-btn'); assert.equal(app.$('meadow-styles-btn').hidden, true);
+});
+test('The Hedge Garden is locked until the meadow is complete, then trims each topiary once with earned seeds', () => {
+  const save = legacySave(); save.garden = { seeds: 500, levels: { sunbell: 3 }, decor: ['bench'] };
+  let app = boot(save); app.click('garden-btn');
+  assert.equal(app.$('hedge-panel').classList.contains('locked'), true); assert.equal(app.$('hedge-lock').hidden, false);
+  assert.equal(app.$('hedge-count').textContent, 'Locked');
+  assert.match(app.$('hedge-grid').innerHTML, /data-hedge="bunny"/);
+  app.click('hedge-grid', { hedge: 'bunny' });
+  assert.equal(app.$('toast').textContent, 'Finish your meadow to open the Hedge Garden.');
+  assert.equal(app.saved().garden.seeds, 500); assert.deepEqual(app.saved().garden.hedges, []);
+  // Complete: the lock lifts, a trim spends seeds once, too few seeds says how many more, and it all survives a reload.
+  save.garden = { seeds: 200, levels: Object.fromEntries(Garden.plots.map(p => [p.id, 3])), decor: Garden.decor.map(d => d.id) };
+  app = boot(save); app.click('garden-btn');
+  assert.equal(app.$('hedge-panel').classList.contains('locked'), false); assert.equal(app.$('hedge-lock').hidden, true);
+  assert.equal(app.$('hedge-count').textContent, '0/8 trimmed'); assert.equal(app.$('garden-btn').classList.contains('has-seeds'), true, 'a topiary to afford lights the Garden tab');
+  app.click('hedge-grid', { hedge: 'bunny' });
+  assert.deepEqual(app.saved().garden.hedges, ['bunny']); assert.equal(app.saved().garden.seeds, 20);
+  assert.equal(app.$('toast').textContent, 'Hedge bunny trimmed!'); assert.equal(app.$('announcement').textContent, 'Hedge bunny trimmed. 20 seeds left.');
+  assert.equal(app.$('hedge-count').textContent, '1/8 trimmed');
+  assert.equal(app.$('hedge-grid').querySelector('[data-hedge="bunny"]').getAttribute('aria-disabled'), 'true');
+  const after = app.saved(); app.click('hedge-grid', { hedge: 'bunny' }); assert.deepEqual(app.saved(), after, 'a trimmed topiary cannot be bought again');
+  app.click('hedge-grid', { hedge: 'swan' }); assert.equal(app.$('toast').textContent, '220 more seeds for the hedge swan.'); assert.deepEqual(app.saved(), after);
+  const reloaded = boot(after); reloaded.click('garden-btn');
+  assert.deepEqual(reloaded.saved().garden.hedges, ['bunny']); assert.equal(reloaded.$('hedge-count').textContent, '1/8 trimmed');
 });
 // Sunday 4 October 2026 offers: reach wave 4, clear 2 puzzles, grow, build or say hi in the meadow.
 const GOAL_DAY = '2026-10-04T10:00:00';

@@ -87,7 +87,9 @@ async function main() {
     await page.addInitScript(() => {
       // The Guardian Hall pass reloads with three guardians beaten (one with a gold ribbon) and the rest still locked.
       const hall = sessionStorage.getItem('qa-hall') ? { depths: { 1: { stars: 3, best: 3000, wave: 10 }, 2: { stars: 2, best: 2000, wave: 10 }, 3: { stars: 1, best: 1000, wave: 10 } }, hall: { 1: { wins: 2, bestTime: 18.4, ribbon: 'gold' } } } : {};
-      localStorage.setItem('bloomshot.qa.v1', JSON.stringify({ version: 1, tutorial: true, powersMet: true, podMet: true, settings: { sound: false, music: false, haptics: false, motion: true }, ...hall }));
+      // The Hedge Garden pass reloads with a finished meadow, two topiaries trimmed and seeds for more.
+      const hedge = sessionStorage.getItem('qa-hedge') ? { garden: { version: 1, seeds: 500, levels: { sunbell: 3, coral: 3, lilac: 3, honey: 3, moon: 3, dawn: 3 }, decor: ['bench', 'birdhouse', 'lilies', 'beehive', 'lanterns', 'tree'], hedges: ['bunny', 'swan'] } } : {};
+      localStorage.setItem('bloomshot.qa.v1', JSON.stringify({ version: 1, tutorial: true, powersMet: true, podMet: true, settings: { sound: false, music: false, haptics: false, motion: true }, ...hall, ...hedge }));
     });
     await page.clock.install({ time: new Date('2026-10-13T12:00:00Z') });
     await page.clock.pauseAt(new Date('2026-10-13T12:00:05Z'));
@@ -407,6 +409,49 @@ async function main() {
     });
     assert(linkRatio >= 4.5, `${key}: the result card's Hall link reads at 4.5:1 (${linkRatio.toFixed(2)})`);
     await page.evaluate(() => sessionStorage.removeItem('qa-hall'));
+    // The Hedge Garden under Decorate: locked on a new meadow (the note whole inside the lawn), then open with two
+    // topiaries trimmed. Eight 44 px cards, names and price pills whole inside them, readable, here and at 320 x 568.
+    const hedgeLayout = () => page.evaluate(() => {
+      document.getElementById('hedge-panel').scrollIntoView({ block: 'start' });
+      const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
+      const lum = rgb => { const c = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+      const bg = el => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && !c.endsWith(', 0)') && c !== 'transparent') return c; } return 'rgb(255,255,255)'; };
+      const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(bg(el)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+      const cards = [...document.querySelectorAll('#hedge-grid .decor-card')], lock = document.getElementById('hedge-lock');
+      const texts = [...document.querySelectorAll('#hedge-grid .decor-card strong, #hedge-grid .decor-price, #hedge-count, #hedge-title'), ...(lock.hidden ? [] : [lock])];
+      return { route: document.body.dataset.view, scrollWidth: document.documentElement.scrollWidth, locked: document.getElementById('hedge-panel').classList.contains('locked'),
+        cards: cards.map(box), labels: cards.map(el => el.getAttribute('aria-label')),
+        pillsOutside: cards.filter(el => { const c = el.getBoundingClientRect(), p = el.querySelector('.decor-price').getBoundingClientRect(); return p.left < c.left - .5 || p.right > c.right + .5; }).map(el => el.dataset.hedge),
+        clipped: texts.filter(el => el.scrollWidth > el.clientWidth + .5).map(el => el.textContent),
+        lowContrast: texts.filter(el => ratio(el) < 4.5).map(el => `${el.className || el.id} ${ratio(el).toFixed(2)}`),
+        lock: lock.hidden ? null : box(lock), map: box(document.querySelector('.hedge-map')), canvasLabel: document.getElementById('hedge-canvas').getAttribute('aria-label') };
+    });
+    const checkHedge = (h, at, width, locked) => {
+      assert.equal(h.route, 'garden', `${at}: the garden is open`); assert.equal(h.scrollWidth, width, `${at} Hedge Garden: no horizontal overflow`);
+      assert.equal(h.locked, locked, `${at}: Hedge Garden ${locked ? 'locked' : 'open'}`);
+      assert.equal(h.cards.length, 8, `${at}: eight topiary cards`);
+      for (const r of h.cards) assert(r.width >= 44 && r.height >= 44 && r.x >= 0 && r.right <= width + .6, `${at}: 44px topiary card on screen ${JSON.stringify(r)}`);
+      assert.deepEqual(h.pillsOutside, [], `${at}: price pills inside their cards`); assert.deepEqual(h.clipped, [], `${at}: no clipped Hedge Garden text`);
+      assert.deepEqual(h.lowContrast, [], `${at}: Hedge Garden text reads at 4.5:1`);
+      if (locked) { assert(h.lock && h.lock.x >= h.map.x && h.lock.right <= h.map.right + .5 && h.lock.y >= h.map.y && h.lock.bottom <= h.map.bottom + .5, `${at}: the lock note sits inside the lawn ${JSON.stringify(h)}`); assert.match(h.canvasLabel, /locked/); }
+      else { assert.equal(h.lock, null, `${at}: no lock note once open`); assert.match(h.canvasLabel, /hedge bunny, hedge swan\. 2 of 8/); }
+    };
+    for (const locked of [true, false]) {
+      if (!locked) await page.evaluate(() => sessionStorage.setItem('qa-hedge', '1'));
+      await page.goto('http://localhost/?qa&alllevels', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => document.getElementById('garden-btn').click()); await page.clock.runFor(800);
+      let hedgeState = await hedgeLayout(); checkHedge(hedgeState, key, size.width, locked);
+      rows.push({ size: key, label: `Hedge Garden ${locked ? 'locked' : 'open'}`, ...hedgeState });
+      await page.clock.runFor(200); await page.screenshot({ path: path.join(output, `${key}-hedge-${locked ? 'locked' : 'open'}.png`) });
+      if (size.width < 700) {
+        await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(300);
+        hedgeState = await hedgeLayout(); checkHedge(hedgeState, '320x568', 320, locked);
+        rows.push({ size: '320x568', label: `Hedge Garden ${locked ? 'locked' : 'open'}`, ...hedgeState });
+        if (key === '360x640') await page.screenshot({ path: path.join(output, `320x568-hedge-${locked ? 'locked' : 'open'}.png`) });
+        await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(300);
+      }
+    }
+    await page.evaluate(() => sessionStorage.removeItem('qa-hedge'));
     }
     await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);

@@ -906,6 +906,11 @@
       pad([0, 2, 4].map(n => n + lift), 0, 0.6, 0.022);
     }
     else if (type === 'plant' && allowed('plant', 0.35)) phrase([0, 4, 7, 12].map(hz), 0.14, 0.55, 0.1, pan);
+    // A topiary trimmed in the Hedge Garden: two snips of the shears, then a bright harp run as the shape springs up.
+    else if (type === 'hedge' && allowed('hedge', 0.6)) {
+      crunch('click', 0, pan, .7); crunch('click', 0.13, pan, .7);
+      phrase([0, 4, 7, 11, 14].map(hz), 0.065, 0.42, 0.09, pan, 'harp', 0.2);
+    }
     else if (type === 'gate' && allowed('gate', 0.14)) {
       // A quiet rising fifth follows the seed through the paired apertures.
       note(hz(2), 0, 0.22, 0.075, pan * 0.5, 'bell', 1, { space: 'high' });

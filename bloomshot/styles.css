@@ -293,6 +293,24 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .decor-card.ready .decor-art{box-shadow:0 0 0 2px var(--cream),0 0 0 4px var(--gold)}
 .decor-card.built{background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
 .decor-card.built .decor-price{background:var(--green-soft);color:var(--green-deep);box-shadow:none}
+/* The Hedge Garden: a second lawn under Decorate, locked (dimmed, with a note) until the meadow is complete. */
+.hedge-panel{margin-bottom:14px}
+.hedge-panel #hedge-count,.hedge-panel .decor-card:not(.ready):not(.built) .decor-price{color:var(--ink)}
+.hedge-map{position:relative;aspect-ratio:420/260;margin-bottom:12px;padding:4px;border-radius:20px;background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
+.hedge-map canvas{display:block;width:100%;height:100%;border-radius:16px}
+.hedge-lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 28px);margin:0;padding:9px 14px 10px;border-radius:16px;background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);font:600 14px/1.25 var(--display);color:var(--ink);text-align:left}
+.hedge-lock-icon{flex:0 0 18px;height:20px;background:url(assets/ui/lock.svg) center/contain no-repeat}
+.hedge-panel.locked .hedge-map canvas{filter:saturate(.45) brightness(.92)}
+.hedge-panel:not(.locked) .hedge-lock{display:none}
+.hedge-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hedge-grid .decor-card{padding:8px 2px 9px}
+.hedge-grid .decor-art{width:54px;height:54px}
+.hedge-grid .decor-card strong{font-size:12px}
+.hedge-panel.locked .hedge-grid .decor-card{background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge)}
+.hedge-grid .decor-card.trimmed .decor-art{animation:hedge-pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hedge-pop{from{transform:scale(.6)}to{transform:scale(1)}}
+@media(max-width:420px){.hedge-grid .decor-price{max-width:100%;padding:3px 6px 4px;font-size:11.5px}}
+@media(max-width:350px){.hedge-grid{gap:6px}.hedge-grid .decor-art{width:48px;height:48px}.hedge-grid .decor-card strong{font-size:11.5px}.hedge-grid .decor-price{font-size:11px}}
 .goals-card{margin-bottom:14px}
 .goals-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .goal{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);text-align:left;transition:transform .12s var(--press),box-shadow .12s}
