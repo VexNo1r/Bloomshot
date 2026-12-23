@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <!-- Bloomshot playtest bundle of 019016ad47796107ea826ba66dc6175096e402de, built from bloomshot/ -->
+  <!-- Bloomshot playtest bundle of d8ed1291b5025bf7edd10ab02eda00cfd4480c94, built from bloomshot/ -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d7f0df">
@@ -373,7 +373,7 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .today-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.1 var(--display);color:var(--ink)}
 .today-goal.done .today-name{color:var(--ink-soft)}
 /* The stars in a short label ("★★★ puzzle") sit a little smaller and closer, so the label fits whole on phones. */
-.today-name .goal-stars{font-size:.84em;letter-spacing:-.08em}
+.today-name .goal-stars{font-size:.84em;letter-spacing:-.08em;color:#a86c00}
 /* Up to 400 px wide (most phones, iPhone 13 at 390) the strip gives its three goals a little more room. */
 @media(max-width:400px){
   .today-strip{gap:4px;padding:4px 6px 4px 10px}
@@ -392,7 +392,7 @@ button.panel:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--e
 .wreath-art{flex:0 0 auto;width:34px;height:34px;overflow:visible}
 .wreath-strip .wreath-copy{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
 .wreath-strip .wreath-copy strong{font:600 14px/1.1 var(--display);color:var(--ink)}
-.wreath-count{font:600 13px/1.1 var(--display);color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis}
+.wreath-count{font:600 13px/1.1 var(--display);color:#4d685c;overflow:hidden;text-overflow:ellipsis}
 .wreath-next{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 5px;border-radius:999px;background:var(--cream-2);box-shadow:inset 0 0 0 2px var(--edge);font:600 13px/1 var(--display);color:var(--ink)}
 .wreath-next .purse-leaf{width:7px;height:11px}
 .wreath-next .today-tick{width:13px;height:13px}
@@ -1299,6 +1299,132 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
 .master-crown svg{display:block;width:44px;height:33px;filter:drop-shadow(0 2px 0 #93600a55)}
 #levels-view.crowned .screen-head{margin-top:28px}
 
+/* ---------- Bloom Rank (rank.js) ----------
+   The result card's rank block: a round medal with the rank, the next unlock, the XP the run earned, and a bar that
+   fills as the XP counts up. A rank-up bursts the medal with a ring of coloured sparks and pops in what it unlocked. */
+.result-rank{position:relative;margin:12px 0 4px;padding:10px 12px 12px;border-radius:18px;text-align:left;background:linear-gradient(135deg,#fff4fb,#eef7ff);box-shadow:inset 0 0 0 2px #e6cfee}
+.rank-line{display:flex;align-items:center;gap:10px}
+.rank-medal{position:relative;flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:50%;border:4px solid transparent;font:700 18px/1 var(--display);color:#fff;
+  background:linear-gradient(#6b2fbf,#6b2fbf) padding-box,conic-gradient(from 200deg,#ff4d6d,#ffbe0b,#3ddc97,#3a86ff,#9b5de5,#ff4d6d) border-box;box-shadow:0 3px 0 #4a2370;font-variant-numeric:tabular-nums}
+.rank-words{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rank-words strong{font:700 17px/1.15 var(--display);color:#4a2370}
+.rank-words span{font:600 12.5px/1.25 var(--body);color:#5a4a66}
+.result-xp{flex:0 0 auto;padding:4px 10px 5px;border-radius:999px;font:700 15px/1 var(--display);color:#fff;background:#7b3fd0;box-shadow:0 2px 0 #4a2370;font-variant-numeric:tabular-nums}
+.rank-bar{--fill:0%;position:relative;height:12px;margin-top:9px;border-radius:999px;background:#e9def0;box-shadow:inset 0 1.5px 0 #0000001a;overflow:hidden}
+.rank-bar i{position:absolute;inset:0 auto 0 0;width:var(--fill);border-radius:999px;background:linear-gradient(90deg,#ff4d6d,#ffbe0b,#3ddc97,#3a86ff,#9b5de5);box-shadow:inset 0 2px 0 #ffffff80}
+.result-unlock{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.unlock-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px var(--edge)}
+.unlock-art svg,.home-unlock-art svg{display:block;width:56px;height:38px}
+.unlock-words{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.unlock-words strong{font:700 15px/1.15 var(--display);color:var(--ink)}
+.result-unlock .keepsake-wear{margin-top:0;min-height:44px}
+.result-rank.rank-up .rank-medal{animation:rank-pop .7s var(--press) both}
+.result-rank.rank-up .rank-medal::after{content:"";position:absolute;inset:-14px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#ff4d6d 0 3px,transparent 4px) 50% 0/12px 12px no-repeat,radial-gradient(circle,#ffbe0b 0 3px,transparent 4px) 100% 50%/12px 12px no-repeat,
+    radial-gradient(circle,#3ddc97 0 3px,transparent 4px) 50% 100%/12px 12px no-repeat,radial-gradient(circle,#3a86ff 0 3px,transparent 4px) 0 50%/12px 12px no-repeat,
+    radial-gradient(circle,#9b5de5 0 3px,transparent 4px) 85% 15%/12px 12px no-repeat,radial-gradient(circle,#ff6fc4 0 3px,transparent 4px) 15% 85%/12px 12px no-repeat,
+    radial-gradient(circle,#ffd23f 0 3px,transparent 4px) 85% 85%/12px 12px no-repeat,radial-gradient(circle,#18c8c0 0 3px,transparent 4px) 15% 15%/12px 12px no-repeat;
+  animation:rank-burst .8s ease-out both}
+.result-rank.rank-up{animation:rank-glow 1.2s ease-out both}
+.result-rank.rank-up .result-unlock{animation:dialog-in .45s var(--press) both}
+@keyframes rank-pop{0%{transform:scale(1)}40%{transform:scale(1.45) rotate(-12deg)}100%{transform:none}}
+@keyframes rank-burst{0%{opacity:1;transform:scale(.4) rotate(0)}100%{opacity:0;transform:scale(1.6) rotate(40deg)}}
+@keyframes rank-glow{0%{box-shadow:inset 0 0 0 2px #e6cfee,0 0 0 0 #b07cff99}35%{box-shadow:inset 0 0 0 2px #b07cff,0 0 0 9px #b07cff40}100%{box-shadow:inset 0 0 0 2px #e6cfee,0 0 0 0 #b07cff00}}
+body.reduce-motion .result-rank.rank-up,body.reduce-motion .result-rank.rank-up .rank-medal,body.reduce-motion .result-rank.rank-up .result-unlock{animation:none}
+body.reduce-motion .result-rank.rank-up .rank-medal::after{content:none}
+
+/* The Style panel: earned seed trails and pod skins as tappable swatches; locked ones show the rank that opens them. */
+.style-dialog{width:min(400px,calc(100vw - 24px))}
+.style-rank{margin:0 0 4px;font:600 14px/1.35 var(--display);color:#4a2370}
+.style-head{margin:14px 0 8px;font:700 17px/1.2 var(--display);color:var(--ink)}
+.style-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+.style-option{position:relative;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:6px 4px 7px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);transition:transform .15s var(--press)}
+.style-option:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--edge),0 1px 0 var(--edge-dark)}
+.style-option.on{background:#f4ecff;box-shadow:inset 0 0 0 3px #7b3fd0,0 3px 0 #4a2370}
+.style-art{position:relative;display:block;width:64px;height:44px}
+.style-art svg{display:block;width:64px;height:44px}
+.style-option.locked .style-art svg{opacity:.4;filter:grayscale(.6)}
+.style-lock{position:absolute;left:50%;top:50%;width:16px;height:19px;margin:-10px 0 0 -8px;opacity:.9}
+.style-name{font:600 14px/1.15 var(--display);color:var(--ink)}
+.style-tag{font:600 11.5px/1.2 var(--display);color:#5a4a66}
+.style-option.on .style-tag{color:#4a2370}
+.style-note{margin-top:14px;font-size:12.5px;line-height:1.4;color:var(--ink-soft);text-align:center}
+/* The rank card: medal, rank, a bar to the next rank and the next unlock, tapping through to Style. */
+.rank-card{width:100%;display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px 11px 10px;text-align:left;border-radius:20px;background:linear-gradient(135deg,#fff4fb,#eef7ff);box-shadow:inset 0 0 0 2px #e6cfee,0 4px 0 #cdb3dc;min-height:64px;transition:transform .15s var(--press)}
+.rank-card:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #e6cfee,0 2px 0 #cdb3dc}
+.rank-card .rank-medal{flex-basis:44px;height:44px}
+.rank-card-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.rank-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rank-card-top strong{font:700 18px/1.1 var(--display);color:#4a2370}
+.rank-card-go{display:inline-flex;align-items:center;gap:2px;padding:4px 8px 5px 11px;border-radius:999px;font:600 13.5px/1 var(--display);color:#fff;background:#7b3fd0;box-shadow:0 2px 0 #4a2370}
+.rank-card-go svg{width:14px;height:14px}
+.rank-card .rank-bar{margin-top:0;height:10px}
+.rank-card-next{font:600 12.5px/1.2 var(--body);color:#5a4a66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---------- Play home (overhaul stage 5) ----------
+   The landing view for a returning player: the rank card, a big green Continue with the level's own scene in a round
+   window, the deep-emerald Today's Rush card, today's goals and wreath, and the Levels map one tap away. A sunny wash of
+   sky, gold and pink; the words on it are the dark ink. Fits 320 x 568 without scrolling. */
+body[data-view="home"]{--bg-top:#7fd6ff;--bg:#ffd36e}
+.home-view{display:flex;flex-direction:column;padding-top:12px}
+.home-view>*{flex:0 0 auto}
+.home-continue{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:92px;margin:0 0 14px;padding:10px 14px 10px 10px;border-radius:24px;text-align:left;color:#fff;
+  background:radial-gradient(90% 130% at 100% 0%,#ffe06655,transparent 60%),linear-gradient(160deg,#4fd88a,#25b565 55%,#1b9a53);box-shadow:inset 0 2px 0 #ffffff60,inset 0 0 0 2.5px #157a40,0 6px 0 #157a40,0 12px 20px #157a4040;
+  transition:transform .14s var(--press)}
+.home-continue:active{transform:translateY(4px);box-shadow:inset 0 2px 0 #ffffff60,inset 0 0 0 2.5px #157a40,0 2px 0 #157a40}
+.home-continue-art{position:relative;flex:0 0 70px;height:70px;border-radius:50%;overflow:hidden;background:linear-gradient(160deg,#9ff0ff,#ffe9a8);box-shadow:0 0 0 3px #fff,0 0 0 5.5px #157a40}
+.home-continue-scene{width:100%;height:100%;object-fit:cover;display:block}
+.home-continue-badge{position:absolute;right:2px;bottom:2px;min-width:26px;height:26px;padding:0 5px;display:grid;place-items:center;border-radius:999px;font:700 15px/1 var(--display);color:#7a4a00;background:linear-gradient(180deg,#ffe680,#ffc21f);box-shadow:inset 0 0 0 2px #d8940e}
+.home-continue-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.home-continue-tag{padding:3px 10px 4px;border-radius:999px;font:700 13px/1.1 var(--display);color:#14592f;background:#fff;box-shadow:0 2px 0 #157a40}
+.home-continue-copy strong{font:700 26px/1.05 var(--display);text-shadow:0 2px 0 #157a40}
+.home-continue-copy>span:last-child{max-width:100%;font:600 14px/1.25 var(--display);color:#fff;text-shadow:0 1.5px 0 #10592f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-continue-play{flex:0 0 52px;height:52px;display:grid;place-items:center;border-radius:50%;color:#7a4a00;background:linear-gradient(180deg,#ffe680,#ffc21f);box-shadow:inset 0 0 0 2.5px #d8940e,0 4px 0 #d8940e}
+.home-continue-play svg{width:30px;height:30px;margin-left:4px}
+body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-out 1s infinite}
+@keyframes home-beat{0%,100%{transform:none}12%{transform:scale(1.12)}24%{transform:none}}
+.home-rush{min-height:72px}
+.home-rush .rush-card-copy span{font:600 13.5px/1.25 var(--display);color:#fff}
+.home-view .today-strip{margin:0 0 10px}
+.home-view .wreath-strip{margin:0 0 12px}
+.home-levels{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px 8px 10px;border-radius:20px;text-align:left;color:var(--ink);background:var(--cream);box-shadow:inset 0 0 0 2px var(--edge),0 4px 0 var(--edge-dark);transition:transform .12s var(--press)}
+.home-levels:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--edge),0 1px 0 var(--edge-dark)}
+.home-levels-icon{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:50%;color:#1f7a8c;background:#d9f4ff;box-shadow:inset 0 0 0 2px #9fd8ec}
+.home-levels-icon svg{width:26px;height:26px}
+.home-levels-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.home-levels-copy strong{font:700 18px/1.1 var(--display)}
+.home-levels-copy span{font-size:13px;line-height:1.25;color:#4d675b}
+/* Short phones: everything slims a little so the home fits above the bottom bar at 320 x 568. */
+@media(max-height:600px){
+  .home-view{padding-top:8px;padding-bottom:10px}
+  .home-view .rank-card{min-height:54px;padding-block:6px;margin-bottom:8px}
+  .home-view .rank-card .rank-medal{flex-basis:38px;height:38px;font-size:16px}
+  .home-continue{min-height:76px;margin-bottom:10px;padding-block:6px}
+  .home-continue-art{flex-basis:56px;height:56px}
+  .home-continue-copy strong{font-size:22px}
+  .home-continue-play{flex-basis:44px;height:44px}
+  .home-rush{min-height:58px;padding-block:6px;margin-bottom:10px}
+  .home-rush .rush-card-icon{flex-basis:42px;height:42px}
+  .home-view .today-strip{margin-bottom:8px}
+  .home-view .wreath-strip{margin-bottom:8px}
+  .home-levels{min-height:50px;padding-block:4px}
+  .home-levels-icon{flex-basis:36px;height:36px}
+}
+/* Tall phones and tablets: the home breathes, with a bigger Continue and more room between cards. */
+@media(min-height:760px){
+  .home-view{padding-top:20px}
+  .home-view .rank-card{margin-bottom:18px}
+  .home-continue{min-height:120px;margin-bottom:18px;padding:14px 18px 14px 14px}
+  .home-continue-art{flex-basis:88px;height:88px}
+  .home-continue-copy strong{font-size:31px}
+  .home-continue-play{flex-basis:60px;height:60px}
+  .home-continue-play svg{width:34px;height:34px}
+  .home-rush{min-height:86px;margin-bottom:18px}
+  .home-view .today-strip{margin-bottom:14px}
+  .home-view .wreath-strip{margin-bottom:18px}
+  .home-levels{min-height:68px}
+}
+@media(min-width:600px){.home-view>*{width:100%;max-width:560px;margin-inline:auto}}
+
 </style>
 </head>
 <body data-theme="meadow">
@@ -1384,17 +1510,36 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
         <div id="resume-count" class="resume-count" aria-hidden="true" hidden><span id="resume-number" class="resume-number">3</span></div>
       </section>
 
-      <section id="levels-view" class="view browse-view" aria-labelledby="levels-title" hidden>
-        <div class="screen-head">
-          <h1 id="levels-title" class="screen-title">Levels<span id="master-crown" class="master-crown" role="img" aria-label="Bloom Master" hidden><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M5 24 3 8l9 7 8-12 8 12 9-7-2 16Z" fill="#ffc83a" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 24h28v4H6Z" fill="#f6bb2e" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="17" r="2.6" fill="#ff6f91" stroke="#93600a" stroke-width="1.4"/><circle cx="11.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/><circle cx="28.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/></svg></span></h1>
-          <p id="levels-summary" class="screen-sub">Start at the top and dig down.</p>
-        </div>
+      <section id="home-view" class="view browse-view home-view" aria-labelledby="home-title" hidden>
+        <h1 id="home-title" class="sr-only">Play</h1>
+        <button id="home-rank" class="rank-card panel" type="button" aria-label="Bloom Rank"></button>
+        <button id="home-continue" class="home-continue" type="button">
+          <span class="home-continue-art" aria-hidden="true"><img id="home-continue-scene" class="home-continue-scene" alt="" hidden><span id="home-continue-badge" class="home-continue-badge">1</span></span>
+          <span class="home-continue-copy" aria-hidden="true"><span id="home-continue-tag" class="home-continue-tag">Continue</span><strong id="home-continue-title">Level 1</strong><span id="home-continue-sub"></span></span>
+          <span class="home-continue-play" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M9.6 6.9c0-1.1 1.2-1.8 2.2-1.2l8.3 5.2c.9.6.9 1.9 0 2.5l-8.3 5.2c-1 .6-2.2-.1-2.2-1.2Z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="home-rush" class="rush-card panel home-rush" type="button">
+          <span class="rush-card-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M10 7.8c0-1 1.1-1.6 1.9-1.1l7 4.4c.8.5.8 1.6 0 2.1l-7 4.4c-.8.5-1.9-.1-1.9-1.1Z" fill="currentColor"/></svg></span>
+          <span class="rush-card-copy"><strong>Today's Rush</strong><span id="home-rush-sub">Endless waves. How far can you go?</span></span>
+        </button>
         <div id="today-strip" class="today-strip panel" role="group" aria-label="Today's goals">
           <span class="today-label" aria-hidden="true">Today</span>
           <ol id="today-goals" class="today-goals"></ol>
           <span id="today-bonus" class="today-bonus" aria-hidden="true"><span class="purse-leaf"></span>+6</span>
         </div>
         <div id="wreath" class="wreath-strip" role="img" aria-label="Bloom wreath: 0 of 7 days"></div>
+        <button id="home-levels" class="home-levels" type="button">
+          <span class="home-levels-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M4 6.5 9.5 4l7 2.5L22 4v15.5L16.5 22l-7-2.5L4 22Z" fill="currentColor" opacity=".25"/><path d="M4 6.5 9.5 4l7 2.5L22 4v15.5L16.5 22l-7-2.5L4 22ZM9.5 4v15.5M16.5 6.5V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+          <span class="home-levels-copy"><strong>Levels map</strong><span id="home-levels-sub">Start at the top and dig down.</span></span>
+          <span class="hall-entry-go" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+      </section>
+
+      <section id="levels-view" class="view browse-view" aria-labelledby="levels-title" hidden>
+        <div class="screen-head">
+          <h1 id="levels-title" class="screen-title">Levels<span id="master-crown" class="master-crown" role="img" aria-label="Bloom Master" hidden><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M5 24 3 8l9 7 8-12 8 12 9-7-2 16Z" fill="#ffc83a" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 24h28v4H6Z" fill="#f6bb2e" stroke="#93600a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="17" r="2.6" fill="#ff6f91" stroke="#93600a" stroke-width="1.4"/><circle cx="11.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/><circle cx="28.5" cy="19" r="1.8" fill="#6fc3ea" stroke="#93600a" stroke-width="1.2"/></svg></span></h1>
+          <p id="levels-summary" class="screen-sub">Start at the top and dig down.</p>
+        </div>
         <button id="resume-btn" class="rush-card resume-card panel" type="button" hidden>
           <span class="rush-card-icon" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M10 7.8c0-1 1.1-1.6 1.9-1.1l7 4.4c.8.5.8 1.6 0 2.1l-7 4.4c-.8.5-1.9-.1-1.9-1.1Z" fill="currentColor"/></svg></span>
           <span class="rush-card-copy"><strong id="resume-title">Resume</strong><span id="resume-sub"></span></span>
@@ -1482,6 +1627,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
           <h1 id="collection-title" class="screen-title">Collection</h1>
           <p id="collection-summary" class="screen-sub">0 of 6 flowers found</p>
         </div>
+        <button id="collection-rank" class="rank-card panel" type="button" aria-label="Bloom Rank"></button>
         <h2 class="section-title">Seed styles</h2>
         <div id="keepsake-shelf" class="keepsake-shelf">
           <div id="keepsake-stage" class="keepsake-stage"><canvas id="keepsake-canvas" width="420" height="190" role="img" aria-label="Seed style preview"></canvas></div>
@@ -1541,6 +1687,11 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     <p id="result-goals" class="result-goals" hidden></p>
     <p id="result-wreath" class="result-wreath" hidden></p>
     <div id="garden-reward" class="garden-reward" hidden><span class="purse-leaf" aria-hidden="true"></span><p><strong id="reward-seeds"></strong><span id="reward-goal">For your meadow</span></p><button id="grow-garden-btn" type="button">Garden <span aria-hidden="true">›</span></button></div>
+    <div id="result-rank" class="result-rank" hidden>
+      <div class="rank-line"><span id="result-rank-medal" class="rank-medal" aria-hidden="true">1</span><span class="rank-words"><strong id="result-rank-title">Rank 1</strong><span id="result-rank-next"></span></span><span id="result-xp" class="result-xp">+0 XP</span></div>
+      <div id="result-rank-bar" class="rank-bar" role="progressbar" aria-label="Bloom Rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <div id="result-unlock" class="result-unlock" hidden></div>
+    </div>
     <div id="result-offer" class="result-offer" hidden></div>
     <button id="next-btn" class="button-primary" type="button">Next garden</button>
     <button id="checkpoint-btn" class="button-secondary" type="button" hidden>Try from wave 6</button>
@@ -1574,6 +1725,16 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     <div class="pause-links">
       <button id="pause-guide" class="button-link" type="button" hidden><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 5.2c2.3-1 4.6-.9 6.5.6 1.9-1.5 4.2-1.6 6.5-.6v10.1c-2.3-1-4.6-.9-6.5.6-1.9-1.5-4.2-1.6-6.5-.6Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 5.8v10.1" stroke="currentColor" stroke-width="1.9"/></svg>Who's who</button>
     </div>
+  </dialog>
+
+  <dialog id="style-dialog" class="style-dialog" aria-labelledby="style-title" aria-describedby="style-rank">
+    <div class="dialog-heading"><h2 id="style-title">Style</h2><button id="close-style" class="close-button" type="button" aria-label="Close style">×</button></div>
+    <p id="style-rank" class="dialog-copy style-rank">Rank 1</p>
+    <h3 class="style-head">Seed trails</h3>
+    <div id="style-trails" class="style-grid" role="group" aria-label="Seed trails"></div>
+    <h3 class="style-head">Pod skins</h3>
+    <div id="style-pods" class="style-grid" role="group" aria-label="Pod skins"></div>
+    <p class="style-note">Unlocked by Bloom Rank as you play. Never sold, never random.</p>
   </dialog>
 
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
@@ -1643,6 +1804,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       <summary><span>Levels</span><small>Ten waves</small></summary>
       <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">4</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. The bar under your score warms from blue to gold as the chain grows. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">5</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">6</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Lose at wave 6 or later and you can try again from wave 6, free, for up to ★★. Lose to a guardian and you can try the boss on its own, free, for ★.</p></div></li><li><span class="help-number">7</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or levels.</p></div></li><li><span class="help-number">8</span><div><h3>Badges</h3><p>Each level has three badges: beat its guardian without losing a life on that wave, make a chain of 25, and clear it from wave 1 with no checkpoint restart.</p></div></li><li><span class="help-number">9</span><div><h3>Goals and the bloom wreath</h3><p>Three new goals sit at the top of the map each day, 4 seeds each. Finish any game on a day to add a flower to your bloom wreath. Missed days just wait. The seventh flower brings a free powerup.</p></div></li><li><span class="help-number">10</span><div><h3>Seeds</h3><p>Every level run pays seeds for its blooms, and deeper levels pay more. Grow your meadow with them. Once it is complete, the Hedge Garden opens with eight topiaries to trim.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your shots.</p>
+      <p class="help-tip">Play opens on your home: Continue, Today's Rush, today's goals and your Bloom Rank. Every game earns XP, and new ranks unlock seed trails and pod skins to wear from Style.</p>
     </details>
     <details id="guide-help" class="help-mode guide-help">
       <summary><span>Who's who</span><small id="guide-count"></small></summary>
@@ -3343,6 +3505,123 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
 
   return Object.freeze({ catalog: catalog, byId: Object.freeze(byId), groups: GROUPS.slice(), forDay: forDay, legacyForDay: legacyForDay,
     normalize: normalize, record: record, summary: summary, wreath: wreath });
+});
+
+</script>
+<script>/* rank.js */
+(function (root, factory) {
+  'use strict';
+  var rank = factory();
+  if (typeof module === 'object' && module.exports) module.exports = rank;
+  else root.BloomRank = rank;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // Bloom Rank: every finished game pays a little XP, XP fills ranks, and set ranks unlock a seed trail or a pod skin.
+  // Earn-only and fixed: the same XP for the same play, the same unlock at the same rank for everyone, nothing random,
+  // nothing sold, nothing that ever goes down or runs out. A Guardian Hall rematch pays XP (never seeds). XP comes from
+  // waves played and wins, never from shots fired, so mashing earns nothing extra.
+  var XP = Object.freeze({
+    // A level run: a share for finishing, more for each wave played, a win bonus and a bonus per star.
+    level: Object.freeze({ finish: 20, wave: 4, win: 40, star: 10 }),
+    // The free taste of level 5: the same, with no stars to earn.
+    taste: Object.freeze({ finish: 20, wave: 4, win: 20 }),
+    // Meadow Rush: finishing, then each wave reached, up to a cap so an endless run never runs away with it.
+    rush: Object.freeze({ finish: 15, wave: 4, cap: 140 }),
+    // A Guardian Hall rematch: XP only, never seeds.
+    hall: Object.freeze({ finish: 15, win: 35 }),
+    // A garden puzzle, the daily garden, a Moon trial or a Koi pool.
+    puzzle: Object.freeze({ finish: 5, clear: 15, star: 5 }),
+    // Each of today's goals, and the all-three bonus.
+    goal: 15, bonus: 25
+  });
+  // XP from one rank to the next: 100 for rank 2, then 40 more each rank, levelling off at 500.
+  var STEP = Object.freeze({ first: 100, grow: 40, most: 500 });
+  function need(r) { r = Math.max(1, Math.floor(Number(r) || 1)); return Math.min(STEP.most, STEP.first + STEP.grow * (r - 1)); }
+  // Total XP to reach rank r.
+  function total(r) { var sum = 0; for (var i = 1; i < r; i++) sum += need(i); return sum; }
+
+  // The published unlocks, in rank order: a seed trail or a pod skin, all drawn in code (art.js). colors feed both the
+  // board drawing and the Style panel's little pictures.
+  function item(id, kind, name, rank, colors, look) {
+    return Object.freeze({ id: id, kind: kind, name: name, rank: rank, colors: Object.freeze(colors), look: look || id });
+  }
+  var unlocks = Object.freeze([
+    item('sunbeam', 'trail', 'Sunbeam trail', 2, ['#ffd23f', '#ff9f1c', '#fff3b0'], 'sparkle'),
+    item('ladybug', 'pod', 'Ladybug pod', 3, ['#ff4f5e', '#ffe0e2', '#2b1a24'], 'spots'),
+    item('bubblegum', 'trail', 'Bubblegum trail', 4, ['#ff6fc4', '#7ad3ff', '#ffffff'], 'bands'),
+    item('sunflower', 'pod', 'Sunflower pod', 5, ['#ffc21a', '#fff3c4', '#8a4b12'], 'petals'),
+    item('ocean', 'trail', 'Ocean trail', 6, ['#18c8c0', '#3a7bff', '#c9fbff'], 'bands'),
+    item('berry', 'pod', 'Berry pod', 8, ['#b0418f', '#ffd9f1', '#5a1748'], 'seeds'),
+    item('rainbow', 'trail', 'Rainbow trail', 10, ['#ff4d6d', '#ffbe0b', '#3ddc97', '#3a86ff', '#9b5de5'], 'rainbow'),
+    item('seashell', 'pod', 'Seashell pod', 12, ['#ff9e8a', '#fff1ea', '#c2553f'], 'ridges'),
+    item('aurora', 'trail', 'Aurora trail', 14, ['#5df2a0', '#7b5cff', '#2de2e6'], 'bands'),
+    item('starry', 'pod', 'Starry pod', 16, ['#3b3f9e', '#dfe3ff', '#ffd84a'], 'stars'),
+    item('starlight', 'trail', 'Starlight trail', 18, ['#ffffff', '#b28dff', '#ffe66d'], 'sparkle'),
+    item('rainbowpod', 'pod', 'Rainbow pod', 20, ['#ff4d6d', '#ffbe0b', '#3ddc97', '#3a86ff', '#9b5de5'], 'rainbow')
+  ]);
+  var byId = Object.freeze(unlocks.reduce(function (map, entry) { map[entry.id] = entry; return map; }, {}));
+  var cap = Number.MAX_SAFE_INTEGER;
+  var whole = function (n) { return Number.isSafeInteger(n) && n >= 0; };
+
+  // Where an XP total stands: the rank, XP into it, XP the rank needs, and the total for the next rank.
+  function at(xp) {
+    xp = whole(xp) ? xp : 0;
+    var r = 1, start = 0;
+    while (start + need(r) <= xp && r < 9999) { start += need(r); r++; }
+    return { rank: r, into: xp - start, need: need(r), start: start, next: start + need(r), xp: xp };
+  }
+  var unlocked = function (xp, id) { var entry = byId[id]; return Boolean(entry) && at(xp).rank >= entry.rank; };
+  // The next unlock not yet reached and how much XP is left to it, or null once all are earned.
+  function next(xp) {
+    var r = at(xp).rank;
+    for (var i = 0; i < unlocks.length; i++) if (unlocks[i].rank > r) return { item: unlocks[i], left: total(unlocks[i].rank) - (whole(xp) ? xp : 0) };
+    return null;
+  }
+
+  // The save field: { xp, trail, pod }. Absent until the first XP, so an older save round-trips unchanged. A worn trail
+  // or skin must be one the XP has unlocked, of the right kind; anything else is dropped (plain is '').
+  function normalize(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var xp = whole(raw.xp) ? raw.xp : 0;
+    var wear = function (id, kind) { return typeof id === 'string' && byId[id] && byId[id].kind === kind && unlocked(xp, id) ? id : ''; };
+    return { xp: xp, trail: wear(raw.trail, 'trail'), pod: wear(raw.pod, 'pod') };
+  }
+  // Adds XP. Returns the new state, where it started and ended, each rank newly reached and each item it unlocked.
+  function gain(raw, amount) {
+    var state = normalize(raw) || { xp: 0, trail: '', pod: '' };
+    var add = whole(amount) ? amount : 0, before = state.xp, after = Math.min(cap, before + add);
+    var from = at(before).rank, to = at(after).rank, ranks = [];
+    for (var r = from + 1; r <= to; r++) ranks.push(r);
+    var fresh = unlocks.filter(function (entry) { return entry.rank > from && entry.rank <= to; });
+    return { state: { xp: after, trail: state.trail, pod: state.pod }, before: before, after: after, gained: after - before, ranks: ranks, unlocked: fresh };
+  }
+  // Wears an unlocked trail or skin ('' for plain); a locked or unknown id changes nothing.
+  function pick(raw, kind, id) {
+    var state = normalize(raw) || { xp: 0, trail: '', pod: '' };
+    if (kind !== 'trail' && kind !== 'pod') return state;
+    if (id === '' || (byId[id] && byId[id].kind === kind && unlocked(state.xp, id))) state[kind] = id;
+    return state;
+  }
+
+  // XP for one finished game. kind: 'level', 'taste', 'rush', 'hall', 'puzzle'. waves: waves played in the run (a level
+  // started at wave 10 played one); wave: the wave a Rush run reached; stars as recorded.
+  function forRun(report) {
+    report = report || {};
+    var won = report.won === true, stars = Math.max(0, Math.min(3, Math.floor(Number(report.stars) || 0)));
+    var waves = Math.max(0, Math.min(10, Math.floor(Number(report.waves) || 0)));
+    if (report.kind === 'level') return XP.level.finish + XP.level.wave * waves + (won ? XP.level.win + XP.level.star * stars : 0);
+    if (report.kind === 'taste') return XP.taste.finish + XP.taste.wave * waves + (won ? XP.taste.win : 0);
+    if (report.kind === 'rush') return Math.min(XP.rush.cap, XP.rush.finish + XP.rush.wave * Math.max(0, Math.floor(Number(report.wave) || 0)));
+    if (report.kind === 'hall') return XP.hall.finish + (won ? XP.hall.win : 0);
+    if (report.kind === 'puzzle') return won ? XP.puzzle.clear + XP.puzzle.star * stars : XP.puzzle.finish;
+    return 0;
+  }
+  function forGoals(done, bonus) { return XP.goal * Math.max(0, Math.floor(Number(done) || 0)) + (bonus ? XP.bonus : 0); }
+
+  return Object.freeze({ XP: XP, STEP: STEP, need: need, total: total, at: at, next: next, unlocks: unlocks, byId: byId, unlocked: unlocked,
+    normalize: normalize, gain: gain, pick: pick, forRun: forRun, forGoals: forGoals,
+    trails: unlocks.filter(function (e) { return e.kind === 'trail'; }), pods: unlocks.filter(function (e) { return e.kind === 'pod'; }) });
 });
 
 </script>
@@ -9730,7 +10009,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // The first-time tutorial: one short guided run on the Sunny Meadow board, about half a minute long. Each step
+  // The first-time tutorial: one short guided run on the Sunny Meadow board, about twenty seconds long. Each step
   // brings in one control. While it waits for the player the game nearly stops and the control is lit up; once
   // the player uses it, the game runs at full speed so they see what it did to the flowers coming down.
   // This file is the script and its clock. app.js draws the card and the spotlight and asks it what is allowed.
@@ -9750,57 +10029,22 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   function bunch(game, tag, x, y, shape, type, extra) {
     return SHAPES[shape].map(([dx, dy], i) => bud(game, `${tag}-${i}`, tag, x + dx, y + dy, type, Object.assign({ relay: i === 0 }, extra || {})));
   }
-  // A tight crowd, all within a Sunburst's reach of wherever the shot first touches it.
-  function crowd(game, tag, cx, cy) {
-    const spots = [[0, 0]];
-    for (let i = 0; i < 6; i++) spots.push([Math.cos(i * Math.PI / 3) * 24, Math.sin(i * Math.PI / 3) * 24]);
-    for (let i = 0; i < 6; i++) spots.push([Math.cos((i + .5) * Math.PI / 3) * 40, Math.sin((i + .5) * Math.PI / 3) * 40]);
-    return spots.map(([dx, dy], i) => bud(game, `${tag}-${i}`, `${tag}-${i}`, cx + dx, cy + dy, TYPES[i % 3]));
-  }
   const leaf = degrees => ({ id: 'petal', x: 210, y: 330, length: 64, angle: degrees * Math.PI / 180, oneWay: true });
 
   // Each step: what it is called, what it sets on the board, the prompts in order (what to say, what to light up,
   // which input is open, and when it is done), what counts as it working, and the line shown while it plays out.
   // `retry` is the prompt to go back to when a shot misses.
+  // The tutorial is aim, fire and bloom: about twenty seconds. The petal, Split and each powerup are taught where
+  // they are first needed in a real level, as short tips (app.js, teach()).
   const STEPS = [
     { id: 'fire', title: 'Aim and fire',
-      setup: game => [...bunch(game, 't1-a', 282, 196, 'crown', 'coral'), ...bunch(game, 't1-b', 136, 168, 'crown', 'gold')],
+      setup: game => bunch(game, 't1-a', 282, 196, 'crown', 'coral'),
       prompts: [{ text: 'Drag up from the seed, then let go.', target: 'board', finger: [282, 214], allow: ['fire'], until: (g, s) => s.launch > 0 }],
-      works: s => s.bloom > 0, retry: 0, show: 1.1, done: 'A crowned flower blooms its whole bunch.' },
-    { id: 'petal', title: 'Turn the petal', leaf: 135,
-      setup: game => bunch(game, 't2-a', 344, 298, 'line', 'lilac'),
-      prompts: [
-        { text: 'Falling seeds bounce off this petal. Tap Turn petal.', target: 'petal', also: 'rotate-btn', allow: ['rotate'], until: (g, s) => s.rotate > 0 },
-        { text: 'Fire straight up. It bounces on the way down.', target: 'board', finger: [210, 200], allow: ['fire'], until: (g, s) => s.launch > 0 }],
-      works: s => s.bloom > 0, retry: 1, show: 1.1, done: 'Rocks and walls bounce seeds too.' },
-    { id: 'split', title: 'Split', charge: true,
-      setup: game => [...bunch(game, 't3-a', 140, 154, 'line', 'gold'), ...bunch(game, 't3-b', 280, 154, 'line', 'coral'), ...bunch(game, 't3-c', 210, 96, 'crown', 'lilac')],
-      prompts: [
-        { text: 'Split is charged. Fire a seed!', target: 'board', finger: [210, 210], allow: ['fire'], until: (g, s) => s.launch > 0 },
-        { text: 'Tap Split while it flies!', target: 'split-btn', allow: ['split'], speed: CREEP, until: (g, s) => s.split > 0, lost: g => !g.balls.length }],
-      works: s => s.split > 0, retry: 0, show: 1.2, done: 'One seed became three.' },
-    { id: 'sunburst', title: 'Sunburst', power: 'sunburst',
-      setup: game => crowd(game, 't4', 210, 178),
-      prompts: [
-        { text: 'Tap Sunburst for a wide burst.', target: 'power:sunburst', allow: ['power:sunburst'], until: g => g.armed === 'sunburst' },
-        { text: 'Fire into the crowd!', target: 'board', finger: [210, 226], allow: ['fire', 'power:sunburst'], until: (g, s) => s.launch > 0, lost: g => g.armed !== 'sunburst' }],
-      works: s => s.sunburst > 0, retry: 0, show: 1.2, done: 'Sunburst blooms everything around it.' },
-    { id: 'dandelion', title: 'Dandelion', power: 'dandelion',
-      setup: game => [...bunch(game, 't5-a', 148, 202, 'crown', 'gold'), ...bunch(game, 't5-b', 210, 202, 'crown', 'lilac'), ...bunch(game, 't5-c', 272, 202, 'crown', 'coral')],
-      prompts: [
-        { text: 'Tap Dandelion for three seeds.', target: 'power:dandelion', allow: ['power:dandelion'], until: g => g.armed === 'dandelion' },
-        { text: 'Fire straight up!', target: 'board', finger: [210, 262], allow: ['fire', 'power:dandelion'], until: (g, s) => s.launch > 0, lost: g => g.armed !== 'dandelion' }],
-      works: s => s.power.dandelion > 0, retry: 0, show: 1.2, done: 'Three seeds, three bunches.' },
-    { id: 'beeline', title: 'Bee Line', power: 'beeline',
-      setup: game => [...bunch(game, 't6-a', 210, 250, 'stack', 'coral', { shield: true }), ...bunch(game, 't6-b', 210, 174, 'stack', 'gold', { shield: true }), ...bunch(game, 't6-c', 210, 98, 'stack', 'lilac', { shield: true })],
-      prompts: [
-        { text: 'Cups block seeds. Tap Bee Line.', target: 'power:beeline', allow: ['power:beeline'], until: g => g.armed === 'beeline' },
-        { text: 'Fire at the cups!', target: 'board', finger: [210, 300], allow: ['fire', 'power:beeline'], until: (g, s) => s.launch > 0, lost: g => g.armed !== 'beeline' }],
-      works: s => s.power.beeline > 0, retry: 0, show: 1.3, done: 'Right through the cups!' },
-    { id: 'lullaby', title: 'Lullaby', power: 'lullaby', intro: 1,
-      setup: game => [70, 140, 210, 280, 350].flatMap((x, i) => bunch(game, `t7-${i}`, x, 44, 'crown', TYPES[i % 3], { fall: 8 })),
-      prompts: [{ text: 'Falling fast! Tap Lullaby.', target: 'power:lullaby', allow: ['power:lullaby'], until: g => g.lullaby > 0 }],
-      works: () => true, retry: 0, show: 1.3, done: 'Lullaby stops them falling for 6 seconds.' }
+      works: s => s.bloom > 0, retry: 0, show: 1.1, done: 'Bloom! Hit flowers before they reach the line.' },
+    { id: 'bloom', title: 'Bloom a bunch',
+      setup: game => [...bunch(game, 't2-a', 136, 168, 'crown', 'gold'), ...bunch(game, 't2-b', 284, 168, 'crown', 'lilac')],
+      prompts: [{ text: 'Hit a flower with a crown. Its whole bunch blooms!', target: 'board', finger: [136, 194], allow: ['fire'], until: (g, s) => s.launch > 0 }],
+      works: s => s.crown > 0, retry: 0, show: 1.3, done: 'The crown bloomed its whole bunch!' }
   ];
   // Counted per attempt: launches, petal turns, splits, sunburst openings, blooms among this step's flowers, and
   // powerups fired.
@@ -9835,7 +10079,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       },
       // The tutorial hands out its own uses, one of each a step, so it never spends the player's powerups.
       refill() { for (const id of ['sunburst', 'dandelion', 'beeline', 'lullaby']) this.powers[id] = 1; },
-      attempt() { this.seen = { launch: 0, rotate: 0, split: 0, sunburst: 0, bloom: 0, power: { sunburst: 0, dandelion: 0, beeline: 0, lullaby: 0 } }; },
+      attempt() { this.seen = { launch: 0, rotate: 0, split: 0, sunburst: 0, bloom: 0, crown: 0, power: { sunburst: 0, dandelion: 0, beeline: 0, lullaby: 0 } }; },
       count(id) { return this.powers[id] || 0; },
       spend(id) { this.powers[id] = Math.max(0, (this.powers[id] || 0) - 1); },
       get step() { return STEPS[this.index] || null; },
@@ -9846,7 +10090,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
         if (!this.seen || this.finished) return;
         if (ACTIONS.includes(event.type)) this.seen[event.type]++;
         if (event.type === 'power' && event.power in this.seen.power) this.seen.power[event.power]++;
-        if (event.type === 'bloom' && this.step && String(event.bud && event.bud.id).startsWith(`t${this.index + 1}-`)) this.seen.bloom++;
+        if (event.type === 'bloom' && this.step && String(event.bud && event.bud.id).startsWith(`t${this.index + 1}-`)) { this.seen.bloom++; if (event.bud.relay) this.seen.crown++; }
       },
       // Called every frame with real seconds; sets how fast the game should run.
       tick(game, dt) {
@@ -15644,7 +15888,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     ctx.restore();
   }
 
-  function drawLauncher(ctx, state, time, colors, style, kick, reducedMotion) {
+  function drawLauncher(ctx, state, time, colors, style, kick, reducedMotion, skin) {
     const x = (state.launcher && Number(state.launcher.x)) || 210;
     const y = (state.launcher && Number(state.launcher.y)) || 498;
     const rush = state.mode === 'rush';
@@ -15679,12 +15923,16 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       circle(ctx, 0, 0, 4.5 * f + 2, '#ffffff');
       ctx.restore();
     }
-    const halo = reducedMotion ? null : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
+    // A Bloom Rank pod skin (rank.js) recolours the cup and adds its pattern; without one it is the mint cup.
+    const skinGlow = skin ? podSkinHalo(skin) : null;
+    const halo = reducedMotion ? null : skinGlow ? feelGlow(skinGlow.key, 30, skinGlow.stops) : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
     if (halo) drawGlowSprite(ctx, halo, x, y + 2);
-    else { ctx.shadowColor = '#12bcc199'; ctx.shadowBlur = 16; }
+    else { ctx.shadowColor = skinGlow ? skinGlow.shadow : '#12bcc199'; ctx.shadowBlur = 16; }
     circle(ctx, x, y + 2, 22, 'rgba(5,155,150,.15)');
-    circle(ctx, x, y, 19.5, '#50d7bb', '#ffffff', 1.5);
-    circle(ctx, x, y, 14.7, loaded ? '#d6ffee' : '#bfe9dc', '#9be9d8', 1);
+    if (skin) drawPodSkin(ctx, skin, x, y, true);
+    circle(ctx, x, y, 19.5, skin ? skin.colors[0] : '#50d7bb', '#ffffff', 1.5);
+    if (skin) drawPodSkin(ctx, skin, x, y, false);
+    circle(ctx, x, y, 14.7, skin ? skin.look === 'rainbow' ? '#fffdf4' : skin.colors[1] : loaded ? '#d6ffee' : '#bfe9dc', skin ? '#ffffffaa' : '#9be9d8', 1);
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
     if (!loaded) {
       // Empty: a hollow cup with a mint ring that fills clockwise from the top as the next seed regrows.
@@ -17933,6 +18181,69 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     const edge = r + 2;
     return atlasSprite(`shot-seed:${colors.base}:${r}`, -edge, -edge, edge, edge, c => paintShotSeed(c, r, colors));
   }
+  // Bloom Rank seed trails (rank.js unlocks): a wide comet in the trail's colours under the seed's own. Bands run the
+  // colours along the tail from head to tip; Rainbow turns its hues as it flies; Sparkle trails shed twinkling stars
+  // along the tail. One gradient per seed per frame, no blur. Skipped with Animations off, like every comet.
+  function drawRankTrail(ctx, ball, look, time, x, y) {
+    const trail = ball.trail || [], r = ball.r || 5.5;
+    if (trail.length < 2 || !look || !look.colors) return;
+    let start = 0;
+    for (let i = trail.length - 1; i > 0; i--) if (trail[i].move) { start = i; break; }
+    const tail = trail[start];
+    if (!tail || !Number.isFinite(tail.x) || (tail.x === x && tail.y === y)) return;
+    const colors = look.colors, rainbow = look.look === 'rainbow';
+    ctx.save();
+    let fill = colors[0];
+    if (typeof ctx.createLinearGradient === 'function') {
+      const g = ctx.createLinearGradient(x, y, tail.x, tail.y), n = rainbow ? colors.length : Math.min(2, colors.length), turn = rainbow ? Math.floor(((time * .6) % 1) * n) : 0;
+      if (g && g.addColorStop) {
+        for (let i = 0; i < n; i++) g.addColorStop(i / Math.max(1, n - 1), colors[(i + turn) % n]);
+        fill = g;
+      }
+    }
+    cometTrail(ctx, trail, x, y, r * 2.7, fill, .62);
+    cometTrail(ctx, trail, x, y, r * 1.3, colors[2] || '#ffffff', .38);
+    if (look.look === 'sparkle' && feelQuality < 2) {
+      ctx.fillStyle = colors[2] || '#ffffff';
+      for (let i = trail.length - 2, k = 0; i > start && k < 5; i -= 3, k++) {
+        const p = trail[i], tw = .5 + .5 * Math.sin(time * 14 + i * 2.3), s = r * (.55 + tw * .45) * (1 - k * .12), off = Math.sin(i * 1.7) * r * 1.3;
+        ctx.globalAlpha = (.95 - k * .16) * (.5 + tw * .5);
+        ctx.beginPath(); ctx.moveTo(p.x + off, p.y - s); ctx.lineTo(p.x + off + s * .3, p.y - s * .3); ctx.lineTo(p.x + off + s, p.y); ctx.lineTo(p.x + off + s * .3, p.y + s * .3);
+        ctx.lineTo(p.x + off, p.y + s); ctx.lineTo(p.x + off - s * .3, p.y + s * .3); ctx.lineTo(p.x + off - s, p.y); ctx.lineTo(p.x + off - s * .3, p.y - s * .3); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1; ctx.restore();
+  }
+  // A Bloom Rank pod skin's pattern over the cup's rim (cup radius 19.5, mouth 14.7): ladybug spots, sunflower petals,
+  // berry seeds, seashell ridges, little stars, or a rainbow ring. Still shapes only, so Animations off shows the same.
+  // The skin's glow sprite key, gradient stops and shadow colour, made once per skin rather than every frame.
+  const podSkinHalos = new Map();
+  function podSkinHalo(skin) {
+    let halo = podSkinHalos.get(skin.id);
+    if (!halo) { const c = skin.colors[0]; halo = { key: `pod-halo|${skin.id}`, stops: [[0, c + '80'], [.62, c + '47'], [1, c + '00']], shadow: c + '99' }; podSkinHalos.set(skin.id, halo); }
+    return halo;
+  }
+  const POD_SPOTS = [[-2.2, 17, 2.6], [-.9, 17.2, 2.4], [.5, 17, 2.6], [1.8, 17.1, 2.3], [3.1, 17, 2.5]];
+  function drawPodSkin(ctx, skin, x, y, under) {
+    const rim = skin.colors[0], inner = skin.colors[1], ink = skin.colors[2], look = skin.look;
+    if (under) {
+      if (look === 'petals') for (let i = 0; i < 12; i++) {
+        const a = i * TAU / 12; ctx.save(); ctx.translate(x + Math.cos(a) * 21.5, y + Math.sin(a) * 21.5); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(0, 0, 5.4, 3, 0, 0, TAU); ctx.fillStyle = rim; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = .8; ctx.stroke(); ctx.restore();
+      }
+      return;
+    }
+    if (look === 'rainbow') {
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 19.5, i * TAU / 5 - Math.PI / 2, (i + 1) * TAU / 5 - Math.PI / 2); ctx.closePath(); ctx.fillStyle = skin.colors[i]; ctx.fill(); }
+      circle(ctx, x, y, 19.5, null, '#ffffff', 1.5);
+      return;
+    }
+    if (look === 'spots') for (let i = 0; i < POD_SPOTS.length; i++) { const spot = POD_SPOTS[i]; circle(ctx, x + Math.cos(spot[0]) * spot[1], y + Math.sin(spot[0]) * spot[1], spot[2], ink); }
+    if (look === 'seeds') for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + .3; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * 17, y + Math.sin(a) * 17, 1, 1.7, a, 0, TAU); ctx.fillStyle = inner; ctx.fill(); }
+    if (look === 'ridges') { ctx.strokeStyle = ink; ctx.globalAlpha = .55; ctx.lineWidth = 1; for (let i = 0; i < 14; i++) { const a = i * TAU / 14; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 15.2, y + Math.sin(a) * 15.2); ctx.lineTo(x + Math.cos(a) * 19.2, y + Math.sin(a) * 19.2); ctx.stroke(); } ctx.globalAlpha = 1; }
+    if (look === 'stars') { ctx.fillStyle = ink; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4, px = x + Math.cos(a) * 17.1, py = y + Math.sin(a) * 17.1, s = i % 2 ? 1.8 : 2.4;
+      ctx.beginPath(); ctx.moveTo(px, py - s); ctx.lineTo(px + s * .3, py - s * .3); ctx.lineTo(px + s, py); ctx.lineTo(px + s * .3, py + s * .3); ctx.lineTo(px, py + s); ctx.lineTo(px - s * .3, py + s * .3); ctx.lineTo(px - s, py); ctx.lineTo(px - s * .3, py - s * .3); ctx.closePath(); ctx.fill(); } }
+  }
   const CHAIN_RIM = '#ffc93a';
   // Chain heat, shared by the hot seed trail and the HUD's combo meter: sunny gold at 8 in a row, then coral, rose
   // and finally violet from 40. t is 0..1 along that ramp; the colours are mixed in RGB so each step reads bright.
@@ -17943,13 +18254,15 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     return alpha >= 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
   }
   const heatOf = combo => clamp(((Number(combo) || 0) - 8) / 32, 0, 1);
-  function drawProjectile(ctx, ball, index, time, reducedMotion, fever, style) {
+  function drawProjectile(ctx, ball, index, time, reducedMotion, fever, style, rankTrail) {
     const offset = projectileOffset(ball), ox = offset.x, oy = offset.y;
     if (ball.power && POWER_TINT[ball.power]) {
       if (ox || oy) { ctx.save(); ctx.translate(ox, oy); drawPowerShot(ctx, ball, time, reducedMotion); ctx.restore(); }
       else drawPowerShot(ctx, ball, time, reducedMotion);
       return;
     }
+    // A Bloom Rank trail runs under the seed's own comet (and under a seed style's trail, a hot chain or Super Bloom).
+    if (rankTrail && !reducedMotion && !(feelQuality >= 1 && index >= 3)) drawRankTrail(ctx, ball, rankTrail, time, ball.x + ox, ball.y + oy);
     // A long chain (8 in a row) in Rush or a level: the seed wears a gold rim and its comet a wider glow and a longer,
     // brighter core, all in the flower's own color. The turning rainbow stays Super Bloom's alone.
     const warm = !(fever || ball.hot) && Boolean(ball.chainHot);
@@ -19358,14 +19671,15 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       if (foeArt) foeArt.aim(ctx, state, time, still, FOE_KIT, foeQuality);
       if (kitArt) kitArt.aim(ctx, state, time, still, FOE_KIT, foeQuality);
     }
-    drawLauncher(ctx, state, time, colors, options.keepsake, options.kick, options.reducedMotion);
+    drawLauncher(ctx, state, time, colors, options.keepsake, options.kick, options.reducedMotion, options.cosmetic && options.cosmetic.pod);
 
     const balls = Array.isArray(state.balls) ? state.balls : state.ball ? [state.ball] : [];
     if (rush) drawChainHud(ctx, state, time, options);
     for (const particle of state.particles || []) if (particle.kind !== 'light') drawParticle(ctx, particle, time, options.reducedMotion);
     if (!rush) drawGuide(ctx, state, balls, time, options.reducedMotion);
     drawChainLinks(ctx, state, time, options);
-    balls.forEach((ball, index) => drawProjectile(ctx, ball, index, time, options.reducedMotion, state.feverTime > 0, options.keepsake));
+    const rankTrail = options.cosmetic && options.cosmetic.trail;
+    balls.forEach((ball, index) => drawProjectile(ctx, ball, index, time, options.reducedMotion, state.feverTime > 0, options.keepsake, rankTrail));
 
     for (const floater of state.floaters || []) {
       if (floater.kind === 'pop') drawPop(ctx, floater, options.reducedMotion);
@@ -28900,6 +29214,16 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       for (let i = 0; i < n; i++) { note(hz(pairs[i][0]), 0.07 + i * 0.16, 0.36, 0.045, -0.15, 'bell', 1); note(hz(pairs[i][1]), 0.13 + i * 0.16, 0.44, 0.04, 0.15, 'bell', 1); }
       note(hz(31), 0.2 + (n - 1) * 0.16, 0.42, 0.024, 0, 'chime', 2);
     }
+    // A Bloom Rank reached: a soft sub and clap under it, a quick pluck run up a C major arpeggio, then two FM bells
+    // and a chime on top that ring out. The run starts a chord tone higher every five ranks, so later ranks feel bigger.
+    else if (type === 'rankUp' && allowed('rankUp', 0.8)) {
+      const runs = [[12, 16, 19, 24], [14, 17, 21, 26], [16, 19, 24, 28], [19, 24, 28, 31]];
+      const run = runs[clamp(Math.floor((num(data.rank, 2) - 1) / 5), 0, runs.length - 1)];
+      note(hz(-12), 0, 0.42, 0.07, 0, 'sub', 2); clap(0, 0, 0.6);
+      phrase(run.map(hz), 0.055, 0.32, 0.075);
+      note(hz(run[2] + 12), 0.24, 0.7, 0.04, -0.25, 'fmbell', 2); note(hz(run[3] + 12), 0.3, 0.75, 0.036, 0.25, 'fmbell', 2);
+      note(hz(36), 0.38, 0.6, 0.024, 0, 'chime', 2);
+    }
     // Split is charged: a bright little rise.
     else if (type === 'splitReady' && allowed('splitReady', 0.5)) { note(hz(19), 0, 0.2, 0.05, 0, 'glass', 1); note(hz(26), 0.07, 0.32, 0.045, 0, 'glass', 1); }
     // Lullaby counting down its last seconds on a music box (E, D, C), then the flowers wake.
@@ -30245,6 +30569,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   const reviewBosses = reviewAll && new URLSearchParams(location.search).has('bosses');
   const STORAGE = reviewAll || new URLSearchParams(location.search).has('qa') ? 'bloomshot.qa.v1' : 'bloomshot.save.v1';
   const Goals = window.BloomGoals;
+  const Rank = window.BloomRank;
   const Depths = window.BloomDepths;
   const Tutorial = window.BloomTutorial;
   const Powers = window.BloomPowers;
@@ -30253,7 +30578,9 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     balanced: { board: 2, scene: 1.5, effects: 1, warm: 3 },
     performance: { board: 1.5, scene: 1, effects: 2, warm: 2 }
   });
-  const defaults = { version: 1, garden: BloomGarden.normalize(), goals: Goals.normalize(null, localDate()), progress: {}, moon: {}, koi: {}, daily: {}, rush: { best: 0, bestWave: 1, runs: 0, blooms: 0 }, depths: {}, bossLosses: {}, powers: Powers.normalize(), powerReceipts: [], powersMet: false, podMet: false, tutorial: false, lastLevel: 1, keepsake: 'meadow', met: [], settings: { sound: true, haptics: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, graphics: 'maximum', frameRate: false } };
+  // The tutorial teaches aim, fire and bloom; these are taught once each, as a short tip where they are first needed.
+  const TEACH = ['petal', 'split', 'sunburst', 'dandelion', 'beeline', 'lullaby'];
+  const defaults = { version: 1, garden: BloomGarden.normalize(), goals: Goals.normalize(null, localDate()), progress: {}, moon: {}, koi: {}, daily: {}, rush: { best: 0, bestWave: 1, runs: 0, blooms: 0 }, depths: {}, bossLosses: {}, powers: Powers.normalize(), powerReceipts: [], powersMet: false, podMet: false, tutorial: false, taught: [], lastLevel: 1, keepsake: 'meadow', met: [], settings: { sound: true, haptics: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, graphics: 'maximum', frameRate: false } };
   let storageAvailable = true;
   // Who's who, the field guide in How to play: every piece with a rule and every guardian, under the level and wave
   // where it first shows up, in the order a player meets them. id is what save.met keeps: a classic piece's own id, a
@@ -30360,6 +30687,8 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       if (Object.keys(badges).length) valid.badges = badges;
       // The bloom wreath (save.wreath), absent until the first flower, so an older save round-trips unchanged.
       if (raw.wreath !== undefined) valid.wreath = Goals.wreath.normalize(raw.wreath);
+      // Bloom Rank (save.rank: { xp, trail, pod }), absent until the first XP, so an older save round-trips unchanged.
+      if (raw.rank !== undefined) { const rank = Rank.normalize(raw.rank); if (rank) valid.rank = rank; }
       for (const world of Object.keys(chapters)) for (const level of chapters[world].levels) {
         const record = raw[world]?.[level.id];
         if (record && Number.isFinite(record.best) && Number.isInteger(record.stars) && record.stars >= 0 && record.stars <= 3) valid[world][level.id] = { best: Math.max(0, record.best), stars: record.stars, attempts: Math.max(0, Number(record.attempts) || 0) };
@@ -30381,6 +30710,9 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       // The tutorial plays once, for a new player. Anyone who has already played anything counts as having seen it.
       valid.tutorial = raw.tutorial === true || valid.powersMet || Object.keys(valid.depths).length > 0 || valid.rush.runs > 0 || Object.keys(valid.progress).length > 0
         || Object.keys(valid.daily).length > 0 || Object.keys(chapters).some(world => Object.keys(valid[world]).length > 0);
+      // What the in-board tips have taught (TEACH). A save from before the short tutorial has no list: if that player
+      // had seen the old tutorial, or played at all, they know it all already, so no tips.
+      valid.taught = Array.isArray(raw.taught) ? TEACH.filter(id => raw.taught.includes(id)) : valid.tutorial ? [...TEACH] : [];
       // Today's goals last: which goals a new day offers depends on what the player has (goalContextFor).
       valid.goals = Goals.normalize(raw.goals, localDate(), goalContextFor(valid));
       return valid;
@@ -30454,7 +30786,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   const graphics = () => GRAPHICS[save.settings.graphics] || GRAPHICS.maximum;
   const frameMeter = typeof window.BloomFeel?.createFrameMeter === 'function' ? BloomFeel.createFrameMeter({ capacity: 1800, target: 60 }) : null;
   let meterAt = 0;
-  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog'];
+  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog', 'style-dialog'];
   // Play holds while a card is open, while a phone is sideways, and while the count after a pause is still running.
   let countLeft = 0, countShown = '';
   // Whether a card was up over the board on the last frame, so the frame a card goes away on starts the count.
@@ -30587,6 +30919,11 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     if (again !== Infinity && tipQueue.filter(t => t.again !== Infinity).length >= 2) return;
     tipQueue.push({ text, key, again, speak, due, run: game });
     pumpTips();
+  }
+  // A first-need tip: said once ever (save.taught), in a level or Rush, never in the tutorial or a preview.
+  function teach(id, text) {
+    if (!text || save.taught.includes(id) || !game || !isRush() || isTutorial() || preview || game.over) return;
+    save.taught.push(id); persist(); levelTip(text, { again: Infinity, key: `teach:${id}` });
   }
   function pumpTips() {
     clearTimeout(tipTimer); tipTimer = null;
@@ -30798,14 +31135,15 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   function setRoute(next) {
     route = next; cancelInteraction(); cardsUp = false;
     if (next !== 'game' && countLeft > 0) { countLeft = 0; renderCount(); }
-    for (const name of ['game', 'levels', 'hall', 'garden', 'collection', 'worlds']) $(`${name}-view`).hidden = next !== name;
+    for (const name of ['game', 'home', 'levels', 'hall', 'garden', 'collection', 'worlds']) $(`${name}-view`).hidden = next !== name;
     for (const name of ['rush', 'garden', 'collection', 'worlds']) {
-      const active = next === name || (name === 'rush' && (next === 'game' || next === 'levels' || next === 'hall'));
+      const active = next === name || (name === 'rush' && (next === 'game' || next === 'home' || next === 'levels' || next === 'hall'));
       $(`${name}-btn`).classList.toggle('active', active); $(`${name}-btn`).setAttribute('aria-current', active ? 'page' : 'false');
     }
     if (next === 'garden') renderGarden();
     if (next === 'collection') { keepsakePreview = null; showcase.dirty = true; renderCollection(); }
     if (next === 'worlds') renderWorlds();
+    if (next === 'home') renderHome();
     if (next === 'levels') renderLevels();
     if (next === 'hall') renderHall();
     document.body.dataset.view = next; orientationNote();
@@ -30829,7 +31167,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     // A run picked up after the phone closed the app has already had its "New best!" if its kept points are past the best.
     game.bestState = game.resumed && game.bestBar && game.score > game.bestBar ? 2 : 0;
     displayScore = game.score || 0; hudKey = ''; countLeft = 0; countShown = ''; newFlower = null; newKeepsake = null; accumulator = 0; rushRecordBroken = false; depthNews = null; hallNews = null; badgeNews = []; lossNews = null; game.shieldSeen = false; game.shellSeen = false; game.geodeSeen = false; game.foesSeen = new Set();
-    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; runWreath = null; shotTrail = []; trailTotal = 0;
+    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; runWreath = null; shotTrail = []; trailTotal = 0; xpFrom = null; xpNews = null;
     if (!preview && typeof level.id === 'number') { save.lastLevel = level.id; persist(); }
     $('level-name').textContent = level.name;
     $('level-label').textContent = preview ? 'Preview' : typeof level.id === 'number' ? `Garden ${level.id}/${levels.length}` : 'Daily garden';
@@ -30870,7 +31208,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     }
     setRoute('game'); trayKey = ''; updateHud();
     if (!options.behind) meetBoard(); // the first wave never sends a wave event
-    if (isRush() && !preview && !options.behind && !tutorial && !save.powersMet) { save.powersMet = true; persist(); toast('New: powerups! Tap one above Split, then fire.'); }
+    if (isRush() && !preview && !options.behind && !tutorial && !save.powersMet) { save.powersMet = true; persist(); levelTip('New: powerups! Tap one above Split, then fire.', { again: Infinity, key: 'teach:powers' }); }
     // A run that starts past wave 1 (Try from wave 6, Try the boss) or is picked up again keeps its checkpoint at once;
     // any other board takes the kept run's place only with its first seed (firstShot).
     if (keepsRun()) keepRun();
@@ -31135,6 +31473,51 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     }
     return sceneSlices.get(level.key);
   }
+  // ---------- Play home ----------
+  // A returning player lands here: the rank card, one big Continue (a run to pick up, else the next level, else a level
+  // to three-star, else today's Rush), Today's Rush, today's goals and wreath, and the Levels map one tap away. No
+  // offers: Continue never points at a locked level or the taste, and nothing here is for sale.
+  function continueTarget() {
+    if (inProgress() && !isHall() && !isTutorial()) {
+      if (isDepth()) return { kind: 'board', tag: 'Resume', id: game.plan.id, title: isTaste() ? `Level ${game.plan.id} taste` : `Level ${game.plan.id}`, sub: `${Depths.level(game.plan.id).name} · wave ${game.wave} of ${game.finalWave}` };
+      return { kind: 'board', tag: 'Resume', id: 0, title: 'Meadow Rush', sub: `Wave ${game.wave} · ${fmt(game.score)} points` };
+    }
+    const kept = keptRun();
+    if (kept) return { kind: 'kept', run: kept, tag: 'Resume', id: kept.level, title: `Level ${kept.level}`, sub: `${Depths.level(kept.level).name} · wave ${kept.wave} of ${Depths.waveCount}` };
+    const open = Depths.levels.filter(level => depthOpen(level.id) && depthPaid(level.id));
+    const fresh = open.find(level => !save.depths[level.id]?.stars);
+    if (fresh) { const best = save.depths[fresh.id]?.wave || 0;
+      return { kind: 'level', tag: best ? 'Continue' : fresh.id === 1 ? 'Play' : 'Next level', id: fresh.id, title: `Level ${fresh.id}`, sub: best ? `${fresh.name} · best wave ${best}` : fresh.name }; }
+    const shine = open.find(level => (save.depths[level.id]?.stars || 0) < 3);
+    if (shine) return { kind: 'level', tag: 'Go for ★★★', id: shine.id, title: `Level ${shine.id}`, sub: `${shine.name} · ${save.depths[shine.id].stars} of 3 stars` };
+    return { kind: 'rush', tag: 'Play', id: 0, title: "Today's Rush", sub: rushDayName() || 'Endless waves' };
+  }
+  function renderHome() {
+    renderRankCard($('home-rank'));
+    const t = continueTarget(), level = t.id ? Depths.level(t.id) : null, art = level ? sceneSlice(level) : '';
+    $('home-continue-tag').textContent = t.tag; $('home-continue-title').textContent = t.title; $('home-continue-sub').textContent = t.sub;
+    $('home-continue-badge').textContent = t.id ? String(t.id) : '∞';
+    const scene = $('home-continue-scene'); scene.hidden = !art; if (art && scene.getAttribute('src') !== art) scene.setAttribute('src', art);
+    $('home-continue').dataset.kind = t.kind; if (level) $('home-continue').dataset.key = level.key; else delete $('home-continue').dataset.key;
+    $('home-continue').setAttribute('aria-label', `${t.tag.replace('★★★', 'three stars')}: ${t.title}, ${t.sub}`);
+    const day = rushDayName(), played = save.rush.runs || save.rush.best > 0, best = played ? `best wave ${save.rush.bestWave}` : 'how far can you go?';
+    $('home-rush-sub').textContent = day ? `${day} · ${best}` : `Endless waves · ${best}`;
+    $('home-rush').setAttribute('aria-label', `Today's Rush${day ? `, today's meadow: ${day}` : ''}. ${played ? `Best wave ${save.rush.bestWave}.` : 'Endless waves.'}`);
+    const cleared = Depths.levels.filter(l => save.depths[l.id]?.stars).length, stars = Depths.levels.reduce((n, l) => n + (save.depths[l.id]?.stars || 0), 0);
+    $('home-levels-sub').textContent = cleared ? `${cleared} of ${Depths.total} cleared · ${stars} ★` : 'Ten levels, each one deeper';
+    renderGoals();
+  }
+  function playContinue() {
+    BloomSound.wake();
+    const t = continueTarget();
+    if (t.kind === 'board') resumeBoard();
+    else if (t.kind === 'kept') resumeRun(t.run);
+    else if (t.kind === 'level') startDepth(t.id);
+    else openRush();
+  }
+  // Players land on the Play home; the review links (?alllevels) are for checking levels, so they land on the map.
+  const landingView = () => reviewAll ? 'levels' : 'home';
+  function openHome() { if (preview) exitPreview(); closeDialogs(); setRoute('home'); }
   // Today's meadow on the Rush card and in How to play: the day's board has a small name, the same for everyone today.
   function renderRushDay() {
     const name = rushDayName();
@@ -31660,8 +32043,147 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       save.garden = grant.state; paid += grant.awarded;
     }
     if (paid) showSeeds();
+    // Each goal done (and the all-three bonus) adds Bloom Rank XP too.
+    gainXp(Rank.forGoals(result.done.length, result.bonus));
     renderGoals();
     return { paid, finished: result.done.map(slot => list[slot]), bonus: result.bonus, done: result.state.done.filter(Boolean).length };
+  }
+  // ---------- Bloom Rank ----------
+  // Every finished game (and each of today's goals) adds XP (rank.js). The result card counts the run's XP up into the
+  // rank bar, with a chime and a burst on a rank-up; set ranks unlock a seed trail or a pod skin, worn from the Style
+  // panel. Earn-only: nothing here is sold, random or ever taken away. xpFrom is the XP before the run whose result is
+  // showing (null when no run result is being shown, so XP earned elsewhere says its own rank-up in a toast).
+  let xpFrom = null, xpNews = null;
+  const rankXp = () => save.rank?.xp || 0;
+  function gainXp(amount) {
+    if (!(amount > 0) || preview) return null;
+    const result = Rank.gain(save.rank, amount);
+    save.rank = result.state;
+    if (xpFrom === null && result.ranks.length) {
+      const item = result.unlocked.at(-1);
+      BloomSound.play('rankUp', { rank: result.ranks.at(-1) }); haptic('surge');
+      toast(`Rank ${result.ranks.at(-1)}!${item ? ` ${item.name} unlocked.` : ''}`);
+    }
+    return result;
+  }
+  const lookName = entry => entry ? entry.name.replace(/ (trail|pod)$/, '') : '';
+  // "120 XP to Rainbow trail", or once every unlock is earned, the XP to the next rank.
+  function rankLine(xp) {
+    const next = Rank.next(xp), at = Rank.at(xp);
+    return next ? `${fmt(next.left)} XP to ${next.item.name}` : `${fmt(at.next - xp)} XP to rank ${at.rank + 1}`;
+  }
+  // What the board wears: the picked trail and pod skin (art.js draws them), kept as one object until the pick changes.
+  let lookKey = null, look = null;
+  function rankLook() {
+    const r = save.rank, key = r ? `${r.trail}|${r.pod}` : '';
+    if (key !== lookKey) { lookKey = key; look = r && (r.trail || r.pod) ? { trail: Rank.byId[r.trail] || null, pod: Rank.byId[r.pod] || null } : null; }
+    return look;
+  }
+  // The Style panel's little pictures, drawn in code from the same colours the board uses. A trail is a comet with its
+  // seed at the head; a pod is the cup seen from above with its skin's pattern. Plain is the classic coral comet and
+  // the mint cup. tag keeps gradient ids apart when the same picture shows twice.
+  const PLAIN_TRAIL = ['#ff7a6b', '#ffb4a8'], PLAIN_POD = ['#50d7bb', '#d6ffee', '#0e8f86'];
+  function lookSVG(kind, entry, tag = 'a') {
+    const id = `lk-${tag}-${kind}-${entry ? entry.id : 'plain'}`;
+    if (kind === 'trail') {
+      const colors = entry ? entry.colors : PLAIN_TRAIL, stops = colors.map((c, i) => `<stop offset="${(i / Math.max(1, colors.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('');
+      const sparkle = entry && entry.look === 'sparkle' ? [[16, 31], [27, 21], [37, 22]].map(([x, y], i) => `<path d="M${x} ${y - 3.2}l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9Z" fill="${colors[2] || '#fff'}" opacity="${.95 - i * .15}"/>`).join('') : '';
+      return `<svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0">${stops}</linearGradient></defs>`
+        + `<path d="M6 38C18 36 30 28 46 12" fill="none" stroke="url(#${id})" stroke-width="${entry ? 9 : 6}" stroke-linecap="round" opacity=".92"/>`
+        + `<path d="M22 31C31 27 38 21 46 12" fill="none" stroke="#fffbe1" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>${sparkle}`
+        + `<circle cx="47" cy="11" r="6" fill="${colors[0]}" stroke="#2c4a3e" stroke-width="1.4"/><ellipse cx="47" cy="11" rx="2.6" ry="3.6" fill="#f6e4b0"/></svg>`;
+    }
+    const [rim, inner, ink] = entry ? entry.colors : PLAIN_POD, look = entry ? entry.look : '';
+    let deco = '';
+    if (look === 'spots') deco = [[24, 13], [39, 15], [27, 30], [40, 28], [32, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${ink}"/>`).join('');
+    if (look === 'petals') deco = Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5; return `<ellipse cx="${(32 + Math.cos(a) * 17.5).toFixed(1)}" cy="${(22 + Math.sin(a) * 17.5).toFixed(1)}" rx="4.4" ry="2.4" transform="rotate(${(a * 180 / Math.PI).toFixed(0)} ${(32 + Math.cos(a) * 17.5).toFixed(1)} ${(22 + Math.sin(a) * 17.5).toFixed(1)})" fill="${rim}" stroke="${ink}" stroke-width=".8"/>`; }).join('');
+    if (look === 'seeds') deco = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + .3; return `<ellipse cx="${(32 + Math.cos(a) * 12.6).toFixed(1)}" cy="${(22 + Math.sin(a) * 12.6).toFixed(1)}" rx="1.1" ry="1.8" fill="${inner}"/>`; }).join('');
+    if (look === 'ridges') deco = Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i * Math.PI / 8; return `<path d="M32 22L${(32 + Math.cos(a) * 14).toFixed(1)} ${(22 + Math.sin(a) * 14).toFixed(1)}" stroke="${ink}" stroke-width="1" opacity=".55"/>`; }).join('');
+    if (look === 'stars') deco = [[21, 16], [42, 13], [25, 30], [43, 30]].map(([x, y]) => `<path d="M${x} ${y - 2.8}l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z" fill="${ink}"/>`).join('');
+    const ring = look === 'rainbow' ? entry.colors.map((c, i) => { const a0 = i * 2 * Math.PI / 5 - Math.PI / 2, a1 = a0 + 2 * Math.PI / 5;
+      return `<path d="M32 22L${(32 + Math.cos(a0) * 15).toFixed(1)} ${(22 + Math.sin(a0) * 15).toFixed(1)}A15 15 0 0 1 ${(32 + Math.cos(a1) * 15).toFixed(1)} ${(22 + Math.sin(a1) * 15).toFixed(1)}Z" fill="${c}"/>`; }).join('') : `<circle cx="32" cy="22" r="15" fill="${rim}"/>`;
+    const under = look === 'petals' ? deco : '', over = look === 'petals' ? '' : deco;
+    return `<svg viewBox="0 0 64 44" aria-hidden="true">${under}${ring}<circle cx="32" cy="22" r="15" fill="none" stroke="#fff" stroke-width="1.6"/>`
+      + `<circle cx="32" cy="22" r="10.5" fill="${look === 'rainbow' ? '#fffdf4' : inner}" stroke="${look === 'rainbow' ? '#ffffff' : ink}" stroke-width="1" stroke-opacity=".5"/>${over}`
+      + `<ellipse cx="32" cy="22" rx="3.4" ry="4.6" fill="#f2dda0" stroke="#a98750" stroke-width=".8"/></svg>`;
+  }
+  function renderStyle(message = '') {
+    const xp = rankXp(), at = Rank.at(xp), worn = save.rank || { trail: '', pod: '' };
+    $('style-rank').textContent = message || `Rank ${at.rank} · ${rankLine(xp)}`;
+    const option = (kind, entry) => {
+      const id = entry ? entry.id : '', open = !entry || Rank.unlocked(xp, id), on = (worn[kind] || '') === id;
+      const name = entry ? lookName(entry) : kind === 'trail' ? 'Classic' : 'Mint';
+      return `<button class="style-option${on ? ' on' : ''}${open ? '' : ' locked'}" type="button" data-style-kind="${kind}" data-style="${id}" aria-pressed="${on}"${open ? '' : ' aria-disabled="true"'}`
+        + ` aria-label="${escape(name)} ${kind === 'trail' ? 'trail' : 'pod'}. ${open ? on ? 'Wearing.' : 'Tap to wear.' : `Unlocks at rank ${entry.rank}.`}">`
+        + `<span class="style-art" aria-hidden="true">${lookSVG(kind, entry, 'st')}${open ? '' : '<i class="level-lock style-lock"></i>'}</span>`
+        + `<span class="style-name" aria-hidden="true">${escape(name)}</span><span class="style-tag" aria-hidden="true">${open ? on ? 'Wearing' : 'Wear' : `Rank ${entry.rank}`}</span></button>`;
+    };
+    $('style-trails').innerHTML = [null, ...Rank.trails].map(entry => option('trail', entry)).join('');
+    $('style-pods').innerHTML = [null, ...Rank.pods].map(entry => option('pod', entry)).join('');
+  }
+  // The rank card (the Collection, and the Play home): the rank, its bar, the next unlock, and a way into Style.
+  function renderRankCard(el) {
+    if (!el) return;
+    const xp = rankXp(), at = Rank.at(xp), pct = Math.round(at.into / at.need * 100), line = rankLine(xp);
+    el.setAttribute('aria-label', `Bloom Rank ${at.rank}. ${line}. Opens Style, to pick your seed trail and pod.`);
+    el.innerHTML = `<span class="rank-medal" aria-hidden="true">${at.rank}</span><span class="rank-card-copy" aria-hidden="true"><span class="rank-card-top"><strong>Rank ${at.rank}</strong>`
+      + `<span class="rank-card-go">Style<svg viewBox="0 0 20 20" fill="none"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>`
+      + `<span class="rank-bar" style="--fill:${pct}%"><i></i></span><span class="rank-card-next">${escape(line)}</span></span>`;
+  }
+  function openStyle() { BloomSound.wake(); BloomSound.play('tap'); renderStyle(); showDialog('style-dialog'); }
+  function wearLook(kind, id) {
+    const entry = Rank.byId[id] || null;
+    if (entry && !Rank.unlocked(rankXp(), id)) return false;
+    save.rank = Rank.pick(save.rank, kind, id); persist();
+    BloomSound.play('tap'); haptic('tap');
+    return true;
+  }
+  function styleTap(event) {
+    const button = event.target.closest('[data-style-kind]'); if (!button) return;
+    const kind = button.dataset.styleKind, id = button.dataset.style || '', entry = Rank.byId[id] || null;
+    BloomSound.wake();
+    if (!wearLook(kind, id)) {
+      BloomSound.play('tap');
+      const left = Math.max(0, Rank.total(entry.rank) - rankXp()), text = `${entry.name} unlocks at rank ${entry.rank}. ${fmt(left)} XP to go.`;
+      renderStyle(text); say(text); return;
+    }
+    renderStyle(); say(`Wearing the ${entry ? entry.name : kind === 'trail' ? 'classic trail' : 'mint pod'}.`);
+  }
+  // The result card's rank block: the XP the run earned, counted up into the bar (Animations off: shown at rest).
+  function renderRankMeter(xp) {
+    const at = Rank.at(xp), pct = Math.round(at.into / at.need * 100);
+    put($('result-rank-medal'), 'textContent', String(at.rank)); put($('result-rank-title'), 'textContent', `Rank ${at.rank}${xpNews?.reached === at.rank ? '!' : ''}`);
+    put($('result-rank-next'), 'textContent', rankLine(xp));
+    const bar = $('result-rank-bar'); putVar(bar, '--fill', `${pct}%`);
+    bar.setAttribute('aria-valuenow', String(pct)); bar.setAttribute('aria-valuetext', `Rank ${at.rank}, ${fmt(at.into)} of ${fmt(at.need)} XP`);
+  }
+  function showRankNews() {
+    const box = $('result-rank'), to = rankXp(), show = xpFrom !== null && !preview && to > xpFrom;
+    box.hidden = !show; box.classList.remove('rank-up'); $('result-unlock').hidden = true;
+    if (!show) { xpNews = null; return; }
+    const from = xpFrom, before = Rank.at(from).rank, after = Rank.at(to).rank;
+    xpNews = { from, to, fresh: Rank.unlocks.filter(entry => entry.rank > before && entry.rank <= after), up: after > before };
+    $('result-xp').textContent = `+${fmt(to - from)} XP`;
+    renderRankMeter(save.settings.motion ? from : to);
+    if (!save.settings.motion && xpNews.up) rankUpMoment(after);
+    // This run's XP is on the card now; XP earned after it (a goal done in the garden) says its own rank-up.
+    xpFrom = null;
+  }
+  // A rank reached on the result card: the medal bursts, a chime plays, and anything it unlocks pops in with Wear it.
+  function rankUpMoment(rank) {
+    const box = $('result-rank');
+    box.classList.remove('rank-up'); void box.offsetWidth; box.classList.add('rank-up');
+    if (xpNews) xpNews.reached = rank;
+    put($('result-rank-title'), 'textContent', `Rank ${rank}!`);
+    BloomSound.play('rankUp', { rank }); haptic('surge');
+    const fresh = (xpNews?.fresh || []).filter(entry => entry.rank <= rank), unlock = $('result-unlock');
+    if (fresh.length) {
+      const worn = save.rank || {};
+      unlock.hidden = false;
+      unlock.innerHTML = fresh.map(entry => `<div class="unlock-row"><span class="unlock-art" aria-hidden="true">${lookSVG(entry.kind, entry, 'rs')}</span><span class="unlock-words"><span class="card-tag green">Unlocked!</span><strong>${escape(entry.name)}</strong></span>`
+        + `<button class="keepsake-wear" type="button" data-rank-wear="${entry.id}" data-rank-kind="${entry.kind}"${worn[entry.kind] === entry.id ? ' disabled' : ''}>${worn[entry.kind] === entry.id ? 'Wearing' : 'Wear it'}</button></div>`).join('');
+    }
+    say(`Rank ${rank}!${fresh.length ? ` ${fresh.map(entry => entry.name).join(' and ')} unlocked.` : ''}`);
   }
   const goalNews = goals => goals.bonus ? `All 3 goals done! +${BloomGarden.daily.goalBonus} bonus seeds.` : goals.finished.length > 1 ? `${goals.finished.length} goals done!` : `Goal done! ${goals.finished[0].text}.`;
   const starry = text => escape(text).replace(/★+/g, stars => `<span class="goal-stars">${stars}</span>`);
@@ -31749,6 +32271,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     toast(done ? `Bloom wreath complete! +1 ${Powers.byId[Powers.ids[(w.wreaths - 1) % Powers.ids.length]].name}.` : `Bloom wreath: day ${day} of ${Goals.wreath.size}. +${wreathSeeds(day)} seeds.`);
   }
   function renderCollection() {
+    renderRankCard($('collection-rank'));
     $('collection-grid').innerHTML = flowers.map(flower => {
       const has = earned(flower);
       return `<article class="flower-card ${has ? 'unlocked' : 'locked'}">${flowerGraphic(flower, !has)}<span class="flower-index">#${flowers.indexOf(flower) + 1}</span><h3>${has ? escape(flower.name) : '???'}</h3><p>${has ? escape(flower.description) : `Clear garden ${flower.unlockLevel} to find it.`}</p><span class="flower-status">${has ? 'Found!' : `Garden ${flower.unlockLevel}`}</span></article>`;
@@ -32011,6 +32534,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   function refreshStoreViews() {
     if (route === 'worlds') renderWorlds();
     if (route === 'collection') renderKeepsakes();
+    if (route === 'home') { renderHome(); renderLevels(); }
     if (route === 'levels') renderLevels();
     if (route === 'hall') renderHall();
     if (currentWorld && chapters[currentWorld.id] && $('world-dialog').open) renderChapter(currentWorld);
@@ -33494,6 +34018,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       else if (event.type === 'dropped') { if (!aiming) $('game-hint').textContent = event.reason === 'cap' ? AIM_HINTS[2] : event.reason === 'dry' ? 'Out of seeds! Aim for quick hits to refill.' : 'Almost ready…'; }
       else if (event.type === 'podRefund') podSpark(event);
       else if (event.type === 'bounce' && event.caught) {
+        teach('petal', 'The petal caught your seed! Tap Turn petal to tilt it.');
         // The petal saved a falling seed: a bright little ring and a pop of sparks so the save reads.
         burst({ x: event.x, y: event.y, type: 'gold', r: 6 }, 10);
         if (save.settings.motion) game.particles.push({ x: event.x, y: event.y, vx: 0, vy: 0, life: .45, maxLife: .45, kind: 'ring', color: '#9ff0c8', size: 6, grow: 26, gravity: 0, drag: 0 });
@@ -33551,6 +34076,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
         haptic('surge');
         if (!event.finale && staged()) startHarvest();
       } else if (event.type === 'wave') {
+        if (event.wave >= 2) teach('petal', 'Seeds that fall bounce off the petal. Tap Turn petal to tilt it.');
         const bossName = event.boss ? event.bossName || (game.buds.find(bud => bud.boss) || {}).name || '' : '';
         if (isDepth()) {
           const met = meetFoes(event.hint || ''); // a foe's first-contact hint rides in the one wave announcement
@@ -33618,6 +34144,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
         } else if (!event.shell && !game.shieldSeen) {
           game.shieldSeen = true; const tip = 'Cups block shots from below. Hit them from the side.';
           if (waveTeaches(/cup/i)) $('game-hint').textContent = tip; else levelTip(tip, { again: Infinity });
+          if (powerCount('beeline') > 0) teach('beeline', 'Or tap Bee Line: its seed flies straight through cups.');
         }
       } else if (event.type === 'geode') {
         burst(event.bud, 30); burst({ x: event.bud.x, y: event.bud.y, type: 'lilac', r: 10 }, 18); jolt(.16, .04, .2);
@@ -33643,6 +34170,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
         say(name ? `${name} bloomed. The whole wave blooms.` : 'Big bloom. The whole wave blooms.');
       } else if (event.type === 'arm') {
         $('game-hint').textContent = event.power ? Powers.byId[event.power].tip : isDepth() ? depthHint() : 'Keep the flowers above the line.';
+        if (event.power) teach(event.power, `${Powers.byId[event.power].name}: ${Powers.byId[event.power].text.replace(/;.*$/, '.')} Now fire!`);
         haptic('tick'); trayKey = '';
       } else if (event.type === 'power') {
         const def = Powers.byId[event.power];
@@ -33735,6 +34263,8 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
         $('game-hint').textContent = isChapter() ? `${game.shotsLeft} ${game.shotsLeft === 1 ? 'seed' : 'seeds'} left. ${game.level.hint || (isKoi() ? 'Watch where the water goes.' : 'Check the gate exit first.')}` : event.blooms ? 'Turn a petal or line up your next shot.' : 'Missed! Try turning a petal.';
         say(`${game.bloomedCount} of ${game.buds.length} bloomed. ${game.shotsLeft} ${isChapter() ? 'seeds' : 'shots'} left.`);
       } else if (event.type === 'won' || event.type === 'lost') {
+        // The XP before this run, so the result card can count up what it earned (Bloom Rank; nothing for a preview).
+        if (!preview && !isTutorial()) xpFrom = rankXp();
         if (!isRush() && game.bloomedCount > trailTotal) { shotTrail.push(game.bloomedCount - trailTotal); trailTotal = game.bloomedCount; }
         if (event.type === 'won') {
           // The last wave of a level, won without losing a life, is a clean wave too.
@@ -33754,7 +34284,9 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
           const seconds = Depths.hall.tenths(game.hallTime ?? hallSeconds());
           const recorded = Depths.hall.record(hallSave(), id, { won, livesLost: 3 - game.lives, seconds });
           // A ribbon counts for today's "Earn a Hall ribbon" goal, the one goal a rematch can move.
-          if (won) { save.hall = recorded.hall; if (recorded.ribbon) runGoals = trackGoals({ type: 'hall', ribbon: recorded.ribbon }); persist(); }
+          if (won) { save.hall = recorded.hall; if (recorded.ribbon) runGoals = trackGoals({ type: 'hall', ribbon: recorded.ribbon }); }
+          // A rematch pays Bloom Rank XP, won or lost, and never seeds.
+          gainXp(Rank.forRun({ kind: 'hall', won })); persist();
           hallNews = { won, seconds, ribbon: recorded.ribbon, newRibbon: recorded.newRibbon, newBest: recorded.newBest, before };
           hudKey = '';
           const name = Depths.bosses[id - 1].name;
@@ -33768,6 +34300,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
           awardSeeds({ mode: 'depths', levelId: id, stars: 0, blooms: game.bloomedCount, wave: game.wave });
           runGoals = trackGoals({ type: 'rush', level: true, won: false, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'taste', won, waves: game.wave }));
           persist(); hudKey = '';
           $('game-hint').textContent = won ? `That was the first ${TASTE.waves} waves!` : 'Out of lives. Try a new angle.';
           say(won ? `You played the first ${TASTE.waves} waves of level ${id}. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
@@ -33782,7 +34315,8 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
             save.bossLosses[id] = Math.min(Number.MAX_SAFE_INTEGER, (save.bossLosses[id] || 0) + 1);
             game.bossLossRecorded = true;
           }
-          const recorded = Depths.record(save.depths, id, { won, lives: game.startWave === 10 ? Math.min(1, game.lives) : game.startWave > 1 ? Math.min(2, game.lives) : game.lives, score: game.score, wave: game.wave });
+          const kept = game.startWave === 10 ? Math.min(1, game.lives) : game.startWave > 1 ? Math.min(2, game.lives) : game.lives;
+          const recorded = Depths.record(save.depths, id, { won, lives: kept, score: game.score, wave: game.wave });
           save.depths = recorded.progress;
           save.met = guideMet(save.met, save.depths); // what this run reached counts now, as it will on the next load
           depthNews = { firstClear: recorded.firstClear, newStars: recorded.newStars, opened: recorded.firstClear && Depths.level(id + 1) && depthOpen(id + 1) ? id + 1 : null,
@@ -33805,6 +34339,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
           badgeNews = badges.fresh;
           runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'level', won, stars: won ? kept : 0, waves: game.wave - (game.startWave || 1) + 1 }));
           dropRun(false); persist(); hudKey = '';
           $('game-hint').textContent = won ? 'Level clear!' : 'Out of lives. Try a new angle.';
           say(won ? `Level ${id} clear. ${game.stars} stars. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
@@ -33821,6 +34356,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
           awardSeeds({ mode: 'rush', blooms: game.bloomedCount, wave: game.wave });
           runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'rush', wave: game.wave }));
           persist(); hudKey = '';
           $('game-hint').textContent = 'Run over. Your best is saved.';
           say(`Run complete. Wave ${game.wave}, ${game.bloomedCount} blooms, ${game.score} points.`);
@@ -33844,6 +34380,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
           if (isMoon() && !moonWasCleared && Keepsakes.moonCleared(save.moon, BloomMoon.levels)) newKeepsake = Keepsakes.byId.moonlit;
           if (event.type === 'won') { runGoals = trackGoals({ type: 'clear', mode: isDaily() ? 'daily' : isChapter() ? game.level.worldId : 'campaign', stars: game.stars }); runAward += runGoals.paid; }
           runWreath = bloomDay();
+          gainXp(Rank.forRun({ kind: 'puzzle', won: event.type === 'won', stars: game.stars }));
           persist();
         }
         $('game-hint').textContent = event.type === 'won' ? 'Cleared!' : 'Try a new angle.';
@@ -33879,6 +34416,8 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     party = { at: null, last: null, score: game.score, stars: $('result-stars').hidden ? 0 : game.stars, chimed: 0, ticks: 0, shower: null, dpr: 1 };
     // A Guardian Hall result counts its time up instead of a score; a lost rematch shows its best time as it is.
     if (isHall()) { party.hall = true; party.score = won && hallNews ? hallNews.seconds : 0; }
+    // The run's XP counts up into the rank bar once the stars have landed (a rank-up bursts as the bar passes it).
+    if (xpNews) party.xp = { from: xpNews.from, to: xpNews.to, shown: xpNews.from, delay: .8 + party.stars * .17, span: 1.1, done: false };
     if (!won || !Petals || !petalLayer || typeof petalLayer.showPopover !== 'function') return;
     try {
       const dpr = Math.min(2, window.devicePixelRatio || 1), width = innerWidth, height = innerHeight, banner = $('result-eyebrow').getBoundingClientRect();
@@ -33899,6 +34438,15 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     petalLayer.style.clipPath = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z M${Math.round(card.left - m)} ${Math.round(card.top - m)}H${Math.round(card.right + m)}V${Math.round(card.bottom + m)}H${Math.round(card.left - m)}Z")`;
   }
   function endParty() {
+    // The card closed before the XP finished counting up: a rank it reached still gets its moment, as a toast.
+    if (party?.xp && !party.xp.done && xpNews && party.xp.to === xpNews.to) {
+      const shown = Rank.at(party.xp.shown).rank, reached = Rank.at(xpNews.to).rank;
+      party.xp.done = true;
+      if (reached > shown) {
+        const item = xpNews.fresh.filter(entry => entry.rank > shown).at(-1);
+        BloomSound.play('rankUp', { rank: reached }); toast(`Rank ${reached}!${item ? ` ${item.name} unlocked.` : ''}`);
+      }
+    }
     if (party?.shower) { try { petalLayer.hidePopover(); petalLayer.style.clipPath = ''; holeKey = ''; } catch (_) {} }
     party = null;
   }
@@ -33960,6 +34508,13 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     }
     for (const group of watch.briar.keys()) if (!game.briarTimers.has(group)) watch.briar.delete(group);
   }
+  // First-need tips the board shows rather than sends: Split charged, and flowers near the line while a Lullaby waits.
+  function teachFrame() {
+    if (route !== 'game' || !game || !isRush() || isTutorial() || preview || !game.started || game.over) return;
+    if (!save.taught.includes('split') && game.splitReady) teach('split', 'Split is charged! Fire, then tap Split while the seed flies: one seed becomes three.');
+    if (!save.taught.includes('lullaby') && powerCount('lullaby') > 0 && !(game.lullaby > 0)
+      && game.buds.some(bud => !bud.bloomed && !bud.gift && bud.y >= game.dangerY - 70)) teach('lullaby', 'Flowers near the line! Tap Lullaby and they stop falling for 6 seconds.');
+  }
   function partyFrame(timestamp) {
     if (!party) return;
     if (!$('result-dialog').open) { endParty(); return; }
@@ -33978,7 +34533,12 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       Petals.draw(layer, party.shower); if (!(timestamp - (party.holeAt || 0) < 120)) { party.holeAt = timestamp; petalHole(); }
       if (!alive) { try { petalLayer.hidePopover(); } catch (_) {} party.shower = null; }
     }
-    if (k >= 1 && !party.shower && party.chimed >= party.stars) party = null;
+    if (party.xp && !party.xp.done) {
+      const x = party.xp, kx = clamp((t - x.delay) / x.span, 0, 1), value = Math.round(x.from + (x.to - x.from) * (1 - Math.pow(1 - kx, 3)));
+      if (value !== x.shown) { const before = Rank.at(x.shown).rank, now = Rank.at(value).rank; x.shown = value; renderRankMeter(value); if (now > before) rankUpMoment(now); }
+      if (kx >= 1) x.done = true;
+    }
+    if (k >= 1 && !party.shower && party.chimed >= party.stars && (!party.xp || party.xp.done)) party = null;
   }
   function showResult() {
     resultShown = true; const won = game.status === 'won', scoreLabel = $('result-dialog').querySelector('.score-label');
@@ -33995,11 +34555,12 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     $('result-goals').hidden = !news;
     $('result-track').hidden = true; $('result-badges').hidden = true; $('result-badges').innerHTML = '';
     if (news) $('result-goals').innerHTML = `<span class="goal-check" aria-hidden="true"></span><span>${starry(goalNews(runGoals))}</span>${runGoals.done < 3 ? `<span class="goal-today">${runGoals.done}/3 today</span>` : ''}`;
-    showWreathNews();
+    showWreathNews(); showRankNews();
     $('result-stars').hidden = isRush() && !(isDepth() && won);
     $('result-dialog').classList.toggle('lost', isDepth() ? !won : isRush() ? !rushRecordBroken : !won);
     $('result-garden-btn').textContent = isRush() ? 'All levels' : isChapter() ? isKoi() ? 'All pools' : 'All trials' : 'Back to the meadow';
     $('result-garden-btn').hidden = false; $('result-dialog').classList.remove('hall-result');
+    $('next-btn').removeAttribute('aria-label');
     if (isHall()) { showHallResult(won); return; }
     if (isTaste()) { showTasteResult(won); return; }
     if (isDepth()) {
@@ -34023,7 +34584,9 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       if (depthNews?.best) { scoreLabel.textContent = 'New best!'; scoreLabel.classList.add('best'); }
       else if (depthNews?.previousBest > 0) scoreLabel.textContent = `Score · best ${fmt(depthNews.previousBest)}`;
       $('reward-flower').hidden = true;
-      $('next-btn').hidden = !won || !(nextOpen || next && !nextPaid); $('next-btn').textContent = nextPaid ? `Level ${id + 1}` : taste ? 'Try it free' : `See levels ${Depths.free + 1} to ${Depths.total}`;
+      $('next-btn').hidden = !won || !(nextOpen || next && !nextPaid); $('next-btn').textContent = nextPaid ? 'Next level' : taste ? 'Try it free' : `See levels ${Depths.free + 1} to ${Depths.total}`;
+      // One more go: a clear leads straight on to the next level, named for screen readers.
+      if (nextPaid && next) $('next-btn').setAttribute('aria-label', `Next level: level ${id + 1}, ${next.name}`);
       // Pointing at the unlock is a quiet button under Replay, never the big one. The free taste is play, so it can be.
       $('next-btn').classList.toggle('button-primary', nextPaid || taste); $('next-btn').classList.toggle('button-secondary', !nextPaid && !taste);
       $('retry-btn').textContent = won ? 'Replay' : 'Try again'; $('retry-btn').classList.toggle('primary', !won || !nextOpen && !taste);
@@ -34420,10 +34983,10 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   function endTutorial(play) {
     if (!tutorial) return;
     tutorial.finish(); tutorial = null; tutorialKey = ''; document.body.dataset.tutorial = ''; document.body.dataset.tutorialPhase = ''; $('tutorial').hidden = true;
-    // The tutorial teaches the powerups, so the one-time powerups tip is done too.
-    const first = !save.tutorial; save.tutorial = true; save.powersMet = true; persist();
+    // The powerups, Split and the petal are taught later, in play, so the one-time powerups tip still comes.
+    const first = !save.tutorial; save.tutorial = true; persist();
     if (play) { startDepth(1); return; }
-    startLevel({ id: 'rush', name: 'Meadow Rush' }, { behind: true }); setRoute('levels');
+    startLevel({ id: 'rush', name: 'Meadow Rush' }, { behind: true }); setRoute(landingView());
     if (first) toast('You can play the tutorial again from the ? button.');
   }
   function nudgeTutorial() { if (!isTutorial()) return; BloomSound.play('tap'); $('tutorial').dataset.nudge = String(++tutorialNudges % 2); }
@@ -34479,7 +35042,11 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       finger.setProperty('--dx', `${(v.finger[0] - Tutorial.launcher.x) * sx}px`); finger.setProperty('--dy', `${(v.finger[1] - Tutorial.launcher.y + 26) * sy}px`);
     }
   }
-  $('rush-btn').addEventListener('click', openLevels);
+  $('rush-btn').addEventListener('click', openHome);
+  $('home-continue').addEventListener('click', playContinue);
+  $('home-rush').addEventListener('click', () => { BloomSound.wake(); openRush(); });
+  $('home-levels').addEventListener('click', () => { BloomSound.wake(); BloomSound.play('tap'); openLevels(); });
+  $('home-rank').addEventListener('click', openStyle);
   $('levels-rush-btn').addEventListener('click', openRush);
   $('hall-btn').addEventListener('click', () => { BloomSound.wake(); BloomSound.play('tap'); openHall(); });
   $('hall-back').addEventListener('click', () => { BloomSound.wake(); BloomSound.play('tap'); setRoute('levels'); });
@@ -34608,7 +35175,12 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
       // Already on the map: bring up the level to play next, or Meadow Rush once every level is cleared.
       const next = $('depth-map').querySelector?.('.depth-card.next') || (play === 'levels' ? $('depth-map').querySelector?.('.depth-card') : null) || $('levels-rush-btn');
       next.scrollIntoView(scroll); next.focus?.({ preventScroll: true });
-    } else if (play === 'rush' || play === 'levels') openLevels();
+    } else if (play === 'rush' || play === 'levels') {
+      // From the Play home: the map opens with the level to play next brought up.
+      openLevels();
+      const next = $('depth-map').querySelector?.('.depth-card.next') || (play === 'levels' ? $('depth-map').querySelector?.('.depth-card') : null) || $('levels-rush-btn');
+      next.scrollIntoView(scroll);
+    }
     else if (play === 'daily') startLevel(BloomLevels.dailyLevel(localDate()));
     else if (play === 'puzzles') openWorld('meadow');
     else if (play === 'moon' || play === 'koi') openWorld(play);
@@ -34641,6 +35213,18 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     save.keepsake = wear.dataset.wear; persist(); BloomSound.wake(); BloomSound.play('tap');
     wear.disabled = true; wear.textContent = 'Wearing'; toast(`Wearing ${Keepsakes.byId[save.keepsake].name}!`);
   });
+  $('result-unlock').addEventListener('click', event => {
+    const wear = event.target.closest('[data-rank-wear]'); if (!wear) return;
+    BloomSound.wake();
+    if (!wearLook(wear.dataset.rankKind, wear.dataset.rankWear)) return;
+    for (const button of $('result-unlock').querySelectorAll?.(`[data-rank-kind="${wear.dataset.rankKind}"]`) || []) { button.disabled = false; button.textContent = 'Wear it'; }
+    wear.disabled = true; wear.textContent = 'Wearing'; toast(`Wearing the ${Rank.byId[wear.dataset.rankWear].name}!`);
+  });
+  $('collection-rank').addEventListener('click', openStyle);
+  $('style-dialog').addEventListener('close', () => { if (route === 'collection') renderRankCard($('collection-rank')); if (route === 'home') renderHome(); });
+  $('style-trails').addEventListener('click', styleTap);
+  $('style-pods').addEventListener('click', styleTap);
+  $('close-style').addEventListener('click', () => closeDialog('style-dialog'));
   $('daily-btn').addEventListener('click', () => startLevel(BloomLevels.dailyLevel(localDate())));
   $('retry-btn').addEventListener('click', replay);
   $('share-btn').addEventListener('click', shareResult);
@@ -34708,7 +35292,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   $('help-btn').addEventListener('click', () => {
     const play = route === 'game';
     helpWhole(); $('help-dialog').scrollTop = 0;
-    $('levels-help').open = play ? isDepth() : route === 'levels' || route === 'hall' || route === 'collection';
+    $('levels-help').open = play ? isDepth() : route === 'home' || route === 'levels' || route === 'hall' || route === 'collection';
     $('rush-help').open = play && isRush() && !isDepth();
     $('campaign-help').open = play ? !isRush() && !isChapter() : route === 'garden';
     $('moon-help').open = play ? isMoon() : route === 'worlds';
@@ -35008,7 +35592,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     if (hallJobs.length && route === 'hall') hallStep();
     if (restartArmed !== null && (performance.now() - restartArmed > 2000 || route !== 'game')) armRestart(false);
     partyFrame(timestamp);
-    musicFrame(timestamp);
+    musicFrame(timestamp); teachFrame();
     if (!document.hidden && route === 'collection') drawShowcase(timestamp);
     if (!document.hidden && route === 'garden' && (meadowDirty || save.settings.motion && timestamp - meadowFrame >= 1000 / 30)) drawMeadow(timestamp);
     if (!document.hidden && route === 'garden' && (hedgeDirty || hedgeGrowth || save.settings.motion && timestamp - hedgeFrame >= 1000 / 15 && hedgeOnScreen())) drawHedge(timestamp);
@@ -35076,7 +35660,7 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
     if (recoil) shake = { x: (shake ? shake.x : 0) + Math.cos(game.recoilAngle) * recoil, y: (shake ? shake.y : 0) + Math.sin(game.recoilAngle) * recoil, r: shake ? shake.r : 0 };
     const worn = currentKeepsake(), view = feel && !isTutorial() ? feel.out : null;
     if (fullScene) ctx.clearRect(0, 0, 420, 560);
-    BloomArt.draw(ctx, game, game.time, { theme, backdrop: !fullScene, reducedMotion: !save.settings.motion, keepsake: worn.seed ? worn : null, pointer, shake, flash, kick, showAim: isRush() ? aiming || game.aim.length > 0 : game.status === 'aiming', selectedBumper: game.over ? null : isRush() ? game.rotateCooldown <= 0 ? game.bumpers[0]?.id : null : game.status === 'aiming' && !game.rotationUsed ? game.bumpers[0]?.id : null,
+    BloomArt.draw(ctx, game, game.time, { theme, backdrop: !fullScene, reducedMotion: !save.settings.motion, keepsake: worn.seed ? worn : null, cosmetic: rankLook(), pointer, shake, flash, kick, showAim: isRush() ? aiming || game.aim.length > 0 : game.status === 'aiming', selectedBumper: game.over ? null : isRush() ? game.rotateCooldown <= 0 ? game.bumpers[0]?.id : null : game.status === 'aiming' && !game.rotationUsed ? game.bumpers[0]?.id : null,
       camera: view && view.zoom > 1.001 ? view : null, vignette: view ? view.vignette : 0, quality: game.quality || 0, interpolation: clamp(accumulator * 120, 0, 1), danger, realTime: nt });
     // Warm-up a frame at a time until everything the level can need is painted (and rasterized on the board's own
     // context, so the first bloom that uses a sprite does not pay for it). Keep roughly half a 60 Hz frame for
@@ -35100,7 +35684,9 @@ body[data-view="game"][data-mode="rush"] .game-actions #restart-btn{width:44px;h
   updateSettings(); persist(); renderMeadow(); renderDaily();
   // The game opens on the level map; an endless Rush board waits behind it until a level is picked.
   const initial = { id: 'rush', name: 'Meadow Rush' };
-  startLevel(initial, { behind: true }); setRoute('levels'); resize(); requestAnimationFrame(frame);
+  // A returning player lands on the Play home (the map is one tap away); a new one goes into the tutorial below. The map is
+  // drawn once here too, so its first tap shows it at once.
+  startLevel(initial, { behind: true }); renderLevels(); setRoute(landingView()); resize(); requestAnimationFrame(frame);
   // A brand-new player starts with the tutorial; it leads into level 1.
   if (!save.tutorial) startTutorial();
   else wreathOnOpen();
