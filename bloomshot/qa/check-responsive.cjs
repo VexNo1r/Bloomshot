@@ -405,8 +405,8 @@ async function main() {
       } else await page.locator(action === 'rotate' ? '#rotate-btn' : action === 'split' ? '#split-btn' : `[data-power="${action.slice(6)}"]`).click();
       reacted = true;
     }
-    assert.equal(screens.size, 7, `${key}: all seven lessons reached with actual controls`);
-    assert(elapsed < 65, `${key}: tutorial completed`);
+    assert.equal(screens.size, Tutorial.steps.length, `${key}: every lesson reached with actual controls`);
+    assert(elapsed < 30, `${key}: tutorial completed in under 30 seconds (${elapsed.toFixed(1)} s)`);
     await page.screenshot({ path: path.join(output, `${key}-tutorial-end.png`) });
     // The Guardian Hall: its card on the map, the ten guardian cards (beaten ones with 44 px Rematch buttons, locked ones as
     // silhouettes), nothing clipped or off screen, readable labels, here and on a 320 x 568 phone; then a rematch's board

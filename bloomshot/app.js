@@ -23,7 +23,9 @@
     balanced: { board: 2, scene: 1.5, effects: 1, warm: 3 },
     performance: { board: 1.5, scene: 1, effects: 2, warm: 2 }
   });
-  const defaults = { version: 1, garden: BloomGarden.normalize(), goals: Goals.normalize(null, localDate()), progress: {}, moon: {}, koi: {}, daily: {}, rush: { best: 0, bestWave: 1, runs: 0, blooms: 0 }, depths: {}, bossLosses: {}, powers: Powers.normalize(), powerReceipts: [], powersMet: false, podMet: false, tutorial: false, lastLevel: 1, keepsake: 'meadow', met: [], settings: { sound: true, haptics: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, graphics: 'maximum', frameRate: false } };
+  // The tutorial teaches aim, fire and bloom; these are taught once each, as a short tip where they are first needed.
+  const TEACH = ['petal', 'split', 'sunburst', 'dandelion', 'beeline', 'lullaby'];
+  const defaults = { version: 1, garden: BloomGarden.normalize(), goals: Goals.normalize(null, localDate()), progress: {}, moon: {}, koi: {}, daily: {}, rush: { best: 0, bestWave: 1, runs: 0, blooms: 0 }, depths: {}, bossLosses: {}, powers: Powers.normalize(), powerReceipts: [], powersMet: false, podMet: false, tutorial: false, taught: [], lastLevel: 1, keepsake: 'meadow', met: [], settings: { sound: true, haptics: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, graphics: 'maximum', frameRate: false } };
   let storageAvailable = true;
   // Who's who, the field guide in How to play: every piece with a rule and every guardian, under the level and wave
   // where it first shows up, in the order a player meets them. id is what save.met keeps: a classic piece's own id, a
@@ -153,6 +155,9 @@
       // The tutorial plays once, for a new player. Anyone who has already played anything counts as having seen it.
       valid.tutorial = raw.tutorial === true || valid.powersMet || Object.keys(valid.depths).length > 0 || valid.rush.runs > 0 || Object.keys(valid.progress).length > 0
         || Object.keys(valid.daily).length > 0 || Object.keys(chapters).some(world => Object.keys(valid[world]).length > 0);
+      // What the in-board tips have taught (TEACH). A save from before the short tutorial has no list: if that player
+      // had seen the old tutorial, or played at all, they know it all already, so no tips.
+      valid.taught = Array.isArray(raw.taught) ? TEACH.filter(id => raw.taught.includes(id)) : valid.tutorial ? [...TEACH] : [];
       // Today's goals last: which goals a new day offers depends on what the player has (goalContextFor).
       valid.goals = Goals.normalize(raw.goals, localDate(), goalContextFor(valid));
       return valid;
@@ -359,6 +364,11 @@
     if (again !== Infinity && tipQueue.filter(t => t.again !== Infinity).length >= 2) return;
     tipQueue.push({ text, key, again, speak, due, run: game });
     pumpTips();
+  }
+  // A first-need tip: said once ever (save.taught), in a level or Rush, never in the tutorial or a preview.
+  function teach(id, text) {
+    if (!text || save.taught.includes(id) || !game || !isRush() || isTutorial() || preview || game.over) return;
+    save.taught.push(id); persist(); levelTip(text, { again: Infinity, key: `teach:${id}` });
   }
   function pumpTips() {
     clearTimeout(tipTimer); tipTimer = null;
@@ -643,7 +653,7 @@
     }
     setRoute('game'); trayKey = ''; updateHud();
     if (!options.behind) meetBoard(); // the first wave never sends a wave event
-    if (isRush() && !preview && !options.behind && !tutorial && !save.powersMet) { save.powersMet = true; persist(); toast('New: powerups! Tap one above Split, then fire.'); }
+    if (isRush() && !preview && !options.behind && !tutorial && !save.powersMet) { save.powersMet = true; persist(); levelTip('New: powerups! Tap one above Split, then fire.', { again: Infinity, key: 'teach:powers' }); }
     // A run that starts past wave 1 (Try from wave 6, Try the boss) or is picked up again keeps its checkpoint at once;
     // any other board takes the kept run's place only with its first seed (firstShot).
     if (keepsRun()) keepRun();
@@ -3451,6 +3461,7 @@
       else if (event.type === 'dropped') { if (!aiming) $('game-hint').textContent = event.reason === 'cap' ? AIM_HINTS[2] : event.reason === 'dry' ? 'Out of seeds! Aim for quick hits to refill.' : 'Almost ready…'; }
       else if (event.type === 'podRefund') podSpark(event);
       else if (event.type === 'bounce' && event.caught) {
+        teach('petal', 'The petal caught your seed! Tap Turn petal to tilt it.');
         // The petal saved a falling seed: a bright little ring and a pop of sparks so the save reads.
         burst({ x: event.x, y: event.y, type: 'gold', r: 6 }, 10);
         if (save.settings.motion) game.particles.push({ x: event.x, y: event.y, vx: 0, vy: 0, life: .45, maxLife: .45, kind: 'ring', color: '#9ff0c8', size: 6, grow: 26, gravity: 0, drag: 0 });
@@ -3508,6 +3519,7 @@
         haptic('surge');
         if (!event.finale && staged()) startHarvest();
       } else if (event.type === 'wave') {
+        if (event.wave >= 2) teach('petal', 'Seeds that fall bounce off the petal. Tap Turn petal to tilt it.');
         const bossName = event.boss ? event.bossName || (game.buds.find(bud => bud.boss) || {}).name || '' : '';
         if (isDepth()) {
           const met = meetFoes(event.hint || ''); // a foe's first-contact hint rides in the one wave announcement
@@ -3575,6 +3587,7 @@
         } else if (!event.shell && !game.shieldSeen) {
           game.shieldSeen = true; const tip = 'Cups block shots from below. Hit them from the side.';
           if (waveTeaches(/cup/i)) $('game-hint').textContent = tip; else levelTip(tip, { again: Infinity });
+          if (powerCount('beeline') > 0) teach('beeline', 'Or tap Bee Line: its seed flies straight through cups.');
         }
       } else if (event.type === 'geode') {
         burst(event.bud, 30); burst({ x: event.bud.x, y: event.bud.y, type: 'lilac', r: 10 }, 18); jolt(.16, .04, .2);
@@ -3600,6 +3613,7 @@
         say(name ? `${name} bloomed. The whole wave blooms.` : 'Big bloom. The whole wave blooms.');
       } else if (event.type === 'arm') {
         $('game-hint').textContent = event.power ? Powers.byId[event.power].tip : isDepth() ? depthHint() : 'Keep the flowers above the line.';
+        if (event.power) teach(event.power, `${Powers.byId[event.power].name}: ${Powers.byId[event.power].text.replace(/;.*$/, '.')} Now fire!`);
         haptic('tick'); trayKey = '';
       } else if (event.type === 'power') {
         const def = Powers.byId[event.power];
@@ -3927,6 +3941,13 @@
       BloomSound.play('briarTick', { left: slot, x: count ? x / count : 210 });
     }
     for (const group of watch.briar.keys()) if (!game.briarTimers.has(group)) watch.briar.delete(group);
+  }
+  // First-need tips the board shows rather than sends: Split charged, and flowers near the line while a Lullaby waits.
+  function teachFrame() {
+    if (route !== 'game' || !game || !isRush() || isTutorial() || preview || !game.started || game.over) return;
+    if (!save.taught.includes('split') && game.splitReady) teach('split', 'Split is charged! Fire, then tap Split while the seed flies: one seed becomes three.');
+    if (!save.taught.includes('lullaby') && powerCount('lullaby') > 0 && !(game.lullaby > 0)
+      && game.buds.some(bud => !bud.bloomed && !bud.gift && bud.y >= game.dangerY - 70)) teach('lullaby', 'Flowers near the line! Tap Lullaby and they stop falling for 6 seconds.');
   }
   function partyFrame(timestamp) {
     if (!party) return;
@@ -4393,8 +4414,8 @@
   function endTutorial(play) {
     if (!tutorial) return;
     tutorial.finish(); tutorial = null; tutorialKey = ''; document.body.dataset.tutorial = ''; document.body.dataset.tutorialPhase = ''; $('tutorial').hidden = true;
-    // The tutorial teaches the powerups, so the one-time powerups tip is done too.
-    const first = !save.tutorial; save.tutorial = true; save.powersMet = true; persist();
+    // The powerups, Split and the petal are taught later, in play, so the one-time powerups tip still comes.
+    const first = !save.tutorial; save.tutorial = true; persist();
     if (play) { startDepth(1); return; }
     startLevel({ id: 'rush', name: 'Meadow Rush' }, { behind: true }); setRoute(landingView());
     if (first) toast('You can play the tutorial again from the ? button.');
@@ -5002,7 +5023,7 @@
     if (hallJobs.length && route === 'hall') hallStep();
     if (restartArmed !== null && (performance.now() - restartArmed > 2000 || route !== 'game')) armRestart(false);
     partyFrame(timestamp);
-    musicFrame(timestamp);
+    musicFrame(timestamp); teachFrame();
     if (!document.hidden && route === 'collection') drawShowcase(timestamp);
     if (!document.hidden && route === 'garden' && (meadowDirty || save.settings.motion && timestamp - meadowFrame >= 1000 / 30)) drawMeadow(timestamp);
     if (!document.hidden && route === 'garden' && (hedgeDirty || hedgeGrowth || save.settings.motion && timestamp - hedgeFrame >= 1000 / 15 && hedgeOnScreen())) drawHedge(timestamp);

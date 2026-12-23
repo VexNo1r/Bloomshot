@@ -1029,7 +1029,7 @@ test('A brand-new player starts in the tutorial; a returning player goes straigh
   assert.equal(fresh.context.bloomshotState.route, 'game'); assert.equal(fresh.$('level-name').textContent, 'How to play');
   assert.equal(fresh.$('level-label').textContent, 'Tutorial'); assert.equal(fresh.context.document.body.dataset.tutorial, 'on');
   assert.equal(fresh.$('tutorial').hidden, false); assert.equal(fresh.$('tutorial-title').textContent, 'Aim and fire');
-  assert.equal(fresh.$('tutorial-step').textContent, '1 of 7'); assert.equal(fresh.saved().tutorial, false);
+  assert.equal(fresh.$('tutorial-step').textContent, '1 of 2'); assert.equal(fresh.saved().tutorial, false);
   const back = boot(legacySave());
   assert.equal(back.context.bloomshotState.route, 'home'); assert.equal(back.$('tutorial').hidden, true); assert.equal(back.saved().tutorial, true);
   // Someone who started a level or Rush before the tutorial existed but never finished one has seen the powerups tip.
@@ -1056,18 +1056,19 @@ test('The web boss-review link starts wave ten and cannot bypass native purchase
   phone.click('depth-map', { depth: '10' }); assert.equal(phone.games.length, 1);
 });
 
-test('Played through on the real board, the tutorial finishes in under 46 seconds, spends none of the player\'s powerups and records nothing', () => {
+test('Played through on the real board, the tutorial finishes in under 30 seconds, spends none of the player\'s powerups and records nothing', () => {
   const app = boot(undefined), before = app.saved();
   const seconds = playTutorial(app);
-  assert.equal(app.$('tutorial').dataset.phase, 'end'); assert(seconds < 46, `took ${seconds.toFixed(1)} s`);
+  assert.equal(app.$('tutorial').dataset.phase, 'end'); assert(seconds < 30, `took ${seconds.toFixed(1)} s`);
   assert.equal(app.$('tutorial-go').hidden, false); assert.equal(app.$('tutorial-go').textContent, 'Play level 1');
   const during = app.saved();
   assert.deepEqual(during.powers, before.powers, 'the tutorial hands out its own uses');
   assert.deepEqual(during.rush, before.rush); assert.deepEqual(during.depths, {}); assert.equal(during.garden.seeds, before.garden.seeds);
   app.click('tutorial-go');
   const game = depthGame(app); assert.equal(game.plan.id, 1); assert.equal(app.context.document.body.dataset.tutorial, '');
-  assert.equal(app.$('tutorial').hidden, true); assert.equal(app.saved().tutorial, true); assert.equal(app.saved().powersMet, true, 'no powerups tip after learning them');
-  assert.notEqual(app.$('toast').textContent, 'New: powerups! Tap one above Split, then fire.');
+  assert.equal(app.$('tutorial').hidden, true); assert.equal(app.saved().tutorial, true); assert.deepEqual(app.saved().taught, [], 'the short tutorial teaches no powerups');
+  assert.equal(app.$('game-hint').textContent, 'New: powerups! Tap one above Split, then fire.', 'so the powerups tip comes in the first level, in the board');
+  assert.equal(app.saved().powersMet, true);
   assert.equal(boot(app.saved()).context.bloomshotState.route, 'home', 'it plays once');
 });
 test('While a card waits, only the control it names works; anything else just nudges the card', () => {
@@ -1080,29 +1081,29 @@ test('While a card waits, only the control it names works; anything else just nu
   assert.equal(game.balls.length, 0); assert.deepEqual(app.saved().powers, before);
   tapTutorial(app, 'fire', Tutorial.steps[0].prompts[0].finger); assert.equal(game.balls.length, 1, 'the shot on the card fires');
 });
-test('The petal card lights the petal on the board and the Turn petal button; touching the petal never turns it, the button does', () => {
-  const app = boot(undefined), box = app.$('tutorial');
-  let seconds = 0;
-  // Play the first card, then wait for the petal card.
-  while (!(box.dataset.phase === 'prompt' && app.$('tutorial-step').textContent === '1 of 7') && seconds < 5) { app.frame(17); seconds += .017; }
-  tapTutorial(app, 'fire', Tutorial.steps[0].prompts[0].finger);
-  while (!(box.dataset.phase === 'prompt' && app.$('tutorial-step').textContent === '2 of 7') && seconds < 15) { app.frame(17); seconds += .017; }
-  app.frame(17);
-  assert.equal(app.$('tutorial-text').textContent, Tutorial.steps[1].prompts[0].text);
-  assert.equal(app.$('tutorial-spot').hidden, false); assert.equal(app.$('tutorial-spot-2').hidden, false); assert.equal(app.$('tutorial-dim').hidden, false);
-  const hole = app.$('tutorial-hole-1').attributes, petal = app.games.at(-1).bumpers[0];
-  // The test board fills 420 x 560 at the origin, so the hole is centred on the petal itself.
-  assert.equal(hole.x + hole.width / 2, petal.x); assert.equal(hole.y + hole.height / 2, petal.y); assert.equal(hole.rx, hole.width / 2);
-  assert(app.$('tutorial-hole-2').attributes.width > 0, 'the Turn petal button has its own hole');
-  const before = petal.angle, canvas = app.$('game-canvas');
-  canvas.emit('pointerdown', { isPrimary: true, pointerId: 1, clientX: petal.x + 12, clientY: petal.y - 12 });
-  canvas.emit('pointerup', { pointerId: 1, clientX: petal.x + 12, clientY: petal.y - 12 });
-  assert.equal(app.games.at(-1).bumpers[0].angle, before, 'a touch on the board aims and never turns the petal');
-  assert.equal(app.$('tutorial-text').textContent, Tutorial.steps[1].prompts[0].text, 'the card still waits for Turn petal');
-  app.click('rotate-btn');
-  assert.notEqual(app.games.at(-1).bumpers[0].angle, before, 'Turn petal turned it');
-  for (let i = 0; i < 6; i++) app.frame(17);
-  assert.equal(app.$('tutorial-text').textContent, Tutorial.steps[1].prompts[1].text); assert.equal(app.$('tutorial-spot-2').hidden, true);
+test('The petal, Split and each powerup are taught once, in play, where they are first needed; a save from before knows them', () => {
+  const app = boot(undefined); app.click('tutorial-skip'); app.click('home-levels'); app.click('depth-map', { depth: '1' });
+  for (let i = 0; i < 4; i++) app.frame(17);
+  const game = depthGame(app), tips = [];
+  const hint = () => app.$('game-hint').textContent;
+  game.started = true;
+  game.event('bounce', { caught: true, x: 210, y: 330 }); app.frame(17); tips.push(hint());
+  assert.match(tips[0], /petal caught your seed! Tap Turn petal/);
+  game.event('bounce', { caught: true, x: 210, y: 330 }); app.$('game-hint').textContent = ''; app.frame(17);
+  assert.equal(hint(), '', 'said once');
+  game.splitCharge = 1; game.fire(0, -300); app.frame(17);
+  assert.match(hint(), /^Split is charged!/);
+  app.click('power-left', { power: 'sunburst' }); assert.equal(game.armed, 'sunburst');
+  assert.match(hint(), /^Sunburst: Blooms nearby flowers\. Now fire!$/);
+  game.buds.push({ id: 'near', x: 210, y: game.dangerY - 20, r: 11, type: 'gold', bloomed: false }); app.frame(17);
+  assert.match(hint(), /^Flowers near the line! Tap Lullaby/);
+  assert.deepEqual([...app.saved().taught].sort(), ['lullaby', 'petal', 'split', 'sunburst']);
+  // Taught tips stay taught after a reload, and a save from before the short tutorial never sees them.
+  assert.deepEqual([...boot(app.saved()).saved().taught].sort(), ['lullaby', 'petal', 'split', 'sunburst']);
+  const old = boot(legacySave()); assert.deepEqual(old.saved().taught, ['petal', 'split', 'sunburst', 'dandelion', 'beeline', 'lullaby']);
+  old.click('home-levels'); old.click('depth-map', { depth: '1' }); const g = depthGame(old); g.started = true;
+  old.$('game-hint').textContent = ''; g.event('bounce', { caught: true, x: 210, y: 330 }); old.frame(17);
+  assert.doesNotMatch(old.$('game-hint').textContent, /Turn petal/);
 });
 test('Skip ends it for good, and How to play can start it again', () => {
   const app = boot(undefined); app.frame(); app.click('tutorial-skip');
@@ -1120,7 +1121,7 @@ test('The tip Skip leaves on the map is put away when Level 1 opens, so it never
   assert(app.$('toast').classList.contains('visible'), 'the tip shows on the map');
   app.click('depth-map', { depth: '1' }); app.frame();
   assert.equal(app.context.bloomshotState.route, 'game');
-  assert.equal(app.$('toast').classList.contains('visible'), false, 'and is gone as the level opens');
+  assert.notEqual(app.$('toast').textContent, 'You can play the tutorial again from the ? button.', 'and is gone as the level opens');
   // A pop-up the level itself raises still shows.
   const game = app.games.at(-1); game.started = true; game.event('giftAppear', { power: 'lullaby', x: 210, y: 150 }); app.frame();
   assert(app.$('toast').classList.contains('visible')); assert.match(app.$('toast').textContent, /^Gift bubble!/);

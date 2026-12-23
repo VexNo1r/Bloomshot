@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // The first-time tutorial: one short guided run on the Sunny Meadow board, about half a minute long. Each step
+  // The first-time tutorial: one short guided run on the Sunny Meadow board, about twenty seconds long. Each step
   // brings in one control. While it waits for the player the game nearly stops and the control is lit up; once
   // the player uses it, the game runs at full speed so they see what it did to the flowers coming down.
   // This file is the script and its clock. app.js draws the card and the spotlight and asks it what is allowed.
@@ -26,57 +26,22 @@
   function bunch(game, tag, x, y, shape, type, extra) {
     return SHAPES[shape].map(([dx, dy], i) => bud(game, `${tag}-${i}`, tag, x + dx, y + dy, type, Object.assign({ relay: i === 0 }, extra || {})));
   }
-  // A tight crowd, all within a Sunburst's reach of wherever the shot first touches it.
-  function crowd(game, tag, cx, cy) {
-    const spots = [[0, 0]];
-    for (let i = 0; i < 6; i++) spots.push([Math.cos(i * Math.PI / 3) * 24, Math.sin(i * Math.PI / 3) * 24]);
-    for (let i = 0; i < 6; i++) spots.push([Math.cos((i + .5) * Math.PI / 3) * 40, Math.sin((i + .5) * Math.PI / 3) * 40]);
-    return spots.map(([dx, dy], i) => bud(game, `${tag}-${i}`, `${tag}-${i}`, cx + dx, cy + dy, TYPES[i % 3]));
-  }
   const leaf = degrees => ({ id: 'petal', x: 210, y: 330, length: 64, angle: degrees * Math.PI / 180, oneWay: true });
 
   // Each step: what it is called, what it sets on the board, the prompts in order (what to say, what to light up,
   // which input is open, and when it is done), what counts as it working, and the line shown while it plays out.
   // `retry` is the prompt to go back to when a shot misses.
+  // The tutorial is aim, fire and bloom: about twenty seconds. The petal, Split and each powerup are taught where
+  // they are first needed in a real level, as short tips (app.js, teach()).
   const STEPS = [
     { id: 'fire', title: 'Aim and fire',
-      setup: game => [...bunch(game, 't1-a', 282, 196, 'crown', 'coral'), ...bunch(game, 't1-b', 136, 168, 'crown', 'gold')],
+      setup: game => bunch(game, 't1-a', 282, 196, 'crown', 'coral'),
       prompts: [{ text: 'Drag up from the seed, then let go.', target: 'board', finger: [282, 214], allow: ['fire'], until: (g, s) => s.launch > 0 }],
-      works: s => s.bloom > 0, retry: 0, show: 1.1, done: 'A crowned flower blooms its whole bunch.' },
-    { id: 'petal', title: 'Turn the petal', leaf: 135,
-      setup: game => bunch(game, 't2-a', 344, 298, 'line', 'lilac'),
-      prompts: [
-        { text: 'Falling seeds bounce off this petal. Tap Turn petal.', target: 'petal', also: 'rotate-btn', allow: ['rotate'], until: (g, s) => s.rotate > 0 },
-        { text: 'Fire straight up. It bounces on the way down.', target: 'board', finger: [210, 200], allow: ['fire'], until: (g, s) => s.launch > 0 }],
-      works: s => s.bloom > 0, retry: 1, show: 1.1, done: 'Rocks and walls bounce seeds too.' },
-    { id: 'split', title: 'Split', charge: true,
-      setup: game => [...bunch(game, 't3-a', 140, 154, 'line', 'gold'), ...bunch(game, 't3-b', 280, 154, 'line', 'coral'), ...bunch(game, 't3-c', 210, 96, 'crown', 'lilac')],
-      prompts: [
-        { text: 'Split is charged. Fire a seed!', target: 'board', finger: [210, 210], allow: ['fire'], until: (g, s) => s.launch > 0 },
-        { text: 'Tap Split while it flies!', target: 'split-btn', allow: ['split'], speed: CREEP, until: (g, s) => s.split > 0, lost: g => !g.balls.length }],
-      works: s => s.split > 0, retry: 0, show: 1.2, done: 'One seed became three.' },
-    { id: 'sunburst', title: 'Sunburst', power: 'sunburst',
-      setup: game => crowd(game, 't4', 210, 178),
-      prompts: [
-        { text: 'Tap Sunburst for a wide burst.', target: 'power:sunburst', allow: ['power:sunburst'], until: g => g.armed === 'sunburst' },
-        { text: 'Fire into the crowd!', target: 'board', finger: [210, 226], allow: ['fire', 'power:sunburst'], until: (g, s) => s.launch > 0, lost: g => g.armed !== 'sunburst' }],
-      works: s => s.sunburst > 0, retry: 0, show: 1.2, done: 'Sunburst blooms everything around it.' },
-    { id: 'dandelion', title: 'Dandelion', power: 'dandelion',
-      setup: game => [...bunch(game, 't5-a', 148, 202, 'crown', 'gold'), ...bunch(game, 't5-b', 210, 202, 'crown', 'lilac'), ...bunch(game, 't5-c', 272, 202, 'crown', 'coral')],
-      prompts: [
-        { text: 'Tap Dandelion for three seeds.', target: 'power:dandelion', allow: ['power:dandelion'], until: g => g.armed === 'dandelion' },
-        { text: 'Fire straight up!', target: 'board', finger: [210, 262], allow: ['fire', 'power:dandelion'], until: (g, s) => s.launch > 0, lost: g => g.armed !== 'dandelion' }],
-      works: s => s.power.dandelion > 0, retry: 0, show: 1.2, done: 'Three seeds, three bunches.' },
-    { id: 'beeline', title: 'Bee Line', power: 'beeline',
-      setup: game => [...bunch(game, 't6-a', 210, 250, 'stack', 'coral', { shield: true }), ...bunch(game, 't6-b', 210, 174, 'stack', 'gold', { shield: true }), ...bunch(game, 't6-c', 210, 98, 'stack', 'lilac', { shield: true })],
-      prompts: [
-        { text: 'Cups block seeds. Tap Bee Line.', target: 'power:beeline', allow: ['power:beeline'], until: g => g.armed === 'beeline' },
-        { text: 'Fire at the cups!', target: 'board', finger: [210, 300], allow: ['fire', 'power:beeline'], until: (g, s) => s.launch > 0, lost: g => g.armed !== 'beeline' }],
-      works: s => s.power.beeline > 0, retry: 0, show: 1.3, done: 'Right through the cups!' },
-    { id: 'lullaby', title: 'Lullaby', power: 'lullaby', intro: 1,
-      setup: game => [70, 140, 210, 280, 350].flatMap((x, i) => bunch(game, `t7-${i}`, x, 44, 'crown', TYPES[i % 3], { fall: 8 })),
-      prompts: [{ text: 'Falling fast! Tap Lullaby.', target: 'power:lullaby', allow: ['power:lullaby'], until: g => g.lullaby > 0 }],
-      works: () => true, retry: 0, show: 1.3, done: 'Lullaby stops them falling for 6 seconds.' }
+      works: s => s.bloom > 0, retry: 0, show: 1.1, done: 'Bloom! Hit flowers before they reach the line.' },
+    { id: 'bloom', title: 'Bloom a bunch',
+      setup: game => [...bunch(game, 't2-a', 136, 168, 'crown', 'gold'), ...bunch(game, 't2-b', 284, 168, 'crown', 'lilac')],
+      prompts: [{ text: 'Hit a flower with a crown. Its whole bunch blooms!', target: 'board', finger: [136, 194], allow: ['fire'], until: (g, s) => s.launch > 0 }],
+      works: s => s.crown > 0, retry: 0, show: 1.3, done: 'The crown bloomed its whole bunch!' }
   ];
   // Counted per attempt: launches, petal turns, splits, sunburst openings, blooms among this step's flowers, and
   // powerups fired.
@@ -111,7 +76,7 @@
       },
       // The tutorial hands out its own uses, one of each a step, so it never spends the player's powerups.
       refill() { for (const id of ['sunburst', 'dandelion', 'beeline', 'lullaby']) this.powers[id] = 1; },
-      attempt() { this.seen = { launch: 0, rotate: 0, split: 0, sunburst: 0, bloom: 0, power: { sunburst: 0, dandelion: 0, beeline: 0, lullaby: 0 } }; },
+      attempt() { this.seen = { launch: 0, rotate: 0, split: 0, sunburst: 0, bloom: 0, crown: 0, power: { sunburst: 0, dandelion: 0, beeline: 0, lullaby: 0 } }; },
       count(id) { return this.powers[id] || 0; },
       spend(id) { this.powers[id] = Math.max(0, (this.powers[id] || 0) - 1); },
       get step() { return STEPS[this.index] || null; },
@@ -122,7 +87,7 @@
         if (!this.seen || this.finished) return;
         if (ACTIONS.includes(event.type)) this.seen[event.type]++;
         if (event.type === 'power' && event.power in this.seen.power) this.seen.power[event.power]++;
-        if (event.type === 'bloom' && this.step && String(event.bud && event.bud.id).startsWith(`t${this.index + 1}-`)) this.seen.bloom++;
+        if (event.type === 'bloom' && this.step && String(event.bud && event.bud.id).startsWith(`t${this.index + 1}-`)) { this.seen.bloom++; if (event.bud.relay) this.seen.crown++; }
       },
       // Called every frame with real seconds; sets how fast the game should run.
       tick(game, dt) {
