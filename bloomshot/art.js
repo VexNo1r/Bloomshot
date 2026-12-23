@@ -1708,9 +1708,10 @@
       ctx.restore();
     }
     // A Bloom Rank pod skin (rank.js) recolours the cup and adds its pattern; without one it is the mint cup.
-    const halo = reducedMotion ? null : skin ? feelGlow(`pod-halo|${skin.id}`, 30, [[0, skin.colors[0] + '80'], [.62, skin.colors[0] + '47'], [1, skin.colors[0] + '00']]) : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
+    const skinGlow = skin ? podSkinHalo(skin) : null;
+    const halo = reducedMotion ? null : skinGlow ? feelGlow(skinGlow.key, 30, skinGlow.stops) : feelGlow('pod-halo', 30, [[0, 'rgba(18,188,193,.5)'], [.62, 'rgba(18,188,193,.28)'], [1, 'rgba(18,188,193,0)']]);
     if (halo) drawGlowSprite(ctx, halo, x, y + 2);
-    else { ctx.shadowColor = skin ? skin.colors[0] + '99' : '#12bcc199'; ctx.shadowBlur = 16; }
+    else { ctx.shadowColor = skinGlow ? skinGlow.shadow : '#12bcc199'; ctx.shadowBlur = 16; }
     circle(ctx, x, y + 2, 22, 'rgba(5,155,150,.15)');
     if (skin) drawPodSkin(ctx, skin, x, y, true);
     circle(ctx, x, y, 19.5, skin ? skin.colors[0] : '#50d7bb', '#ffffff', 1.5);
@@ -3978,9 +3979,9 @@
     ctx.save();
     let fill = colors[0];
     if (typeof ctx.createLinearGradient === 'function') {
-      const g = ctx.createLinearGradient(x, y, tail.x, tail.y), list = rainbow ? colors : colors.slice(0, 2), shift = rainbow ? (time * .6) % 1 : 0;
+      const g = ctx.createLinearGradient(x, y, tail.x, tail.y), n = rainbow ? colors.length : Math.min(2, colors.length), turn = rainbow ? Math.floor(((time * .6) % 1) * n) : 0;
       if (g && g.addColorStop) {
-        for (let i = 0; i < list.length; i++) g.addColorStop(i / Math.max(1, list.length - 1), list[(i + Math.floor(shift * list.length)) % list.length]);
+        for (let i = 0; i < n; i++) g.addColorStop(i / Math.max(1, n - 1), colors[(i + turn) % n]);
         fill = g;
       }
     }
@@ -3999,8 +4000,16 @@
   }
   // A Bloom Rank pod skin's pattern over the cup's rim (cup radius 19.5, mouth 14.7): ladybug spots, sunflower petals,
   // berry seeds, seashell ridges, little stars, or a rainbow ring. Still shapes only, so Animations off shows the same.
+  // The skin's glow sprite key, gradient stops and shadow colour, made once per skin rather than every frame.
+  const podSkinHalos = new Map();
+  function podSkinHalo(skin) {
+    let halo = podSkinHalos.get(skin.id);
+    if (!halo) { const c = skin.colors[0]; halo = { key: `pod-halo|${skin.id}`, stops: [[0, c + '80'], [.62, c + '47'], [1, c + '00']], shadow: c + '99' }; podSkinHalos.set(skin.id, halo); }
+    return halo;
+  }
+  const POD_SPOTS = [[-2.2, 17, 2.6], [-.9, 17.2, 2.4], [.5, 17, 2.6], [1.8, 17.1, 2.3], [3.1, 17, 2.5]];
   function drawPodSkin(ctx, skin, x, y, under) {
-    const [rim, inner, ink] = skin.colors, look = skin.look;
+    const rim = skin.colors[0], inner = skin.colors[1], ink = skin.colors[2], look = skin.look;
     if (under) {
       if (look === 'petals') for (let i = 0; i < 12; i++) {
         const a = i * TAU / 12; ctx.save(); ctx.translate(x + Math.cos(a) * 21.5, y + Math.sin(a) * 21.5); ctx.rotate(a);
@@ -4013,7 +4022,7 @@
       circle(ctx, x, y, 19.5, null, '#ffffff', 1.5);
       return;
     }
-    if (look === 'spots') for (const [a, d, s] of [[-2.2, 17, 2.6], [-.9, 17.2, 2.4], [.5, 17, 2.6], [1.8, 17.1, 2.3], [3.1, 17, 2.5]]) circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, s, ink);
+    if (look === 'spots') for (let i = 0; i < POD_SPOTS.length; i++) { const spot = POD_SPOTS[i]; circle(ctx, x + Math.cos(spot[0]) * spot[1], y + Math.sin(spot[0]) * spot[1], spot[2], ink); }
     if (look === 'seeds') for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + .3; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * 17, y + Math.sin(a) * 17, 1, 1.7, a, 0, TAU); ctx.fillStyle = inner; ctx.fill(); }
     if (look === 'ridges') { ctx.strokeStyle = ink; ctx.globalAlpha = .55; ctx.lineWidth = 1; for (let i = 0; i < 14; i++) { const a = i * TAU / 14; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 15.2, y + Math.sin(a) * 15.2); ctx.lineTo(x + Math.cos(a) * 19.2, y + Math.sin(a) * 19.2); ctx.stroke(); } ctx.globalAlpha = 1; }
     if (look === 'stars') { ctx.fillStyle = ink; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4, px = x + Math.cos(a) * 17.1, py = y + Math.sin(a) * 17.1, s = i % 2 ? 1.8 : 2.4;
