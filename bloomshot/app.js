@@ -88,13 +88,18 @@
     const reached = entry => { const record = depths && depths[entry.level]; return Boolean(record && (record.stars > 0 || record.wave >= entry.wave)); };
     return GUIDE.filter(entry => own.has(entry.id) || reached(entry)).map(entry => entry.id);
   }
+  // What a day's goals may ask for: a Hall ribbon once a guardian (on a free level, so always open) is beaten, and a
+  // hello once a meadow friend has moved in.
+  function goalContextFor(data) {
+    return { hall: Depths.levels.some(level => level.id <= Depths.free && Depths.hall.beaten(data.depths, data.hall || {}, level.id)),
+      friend: BloomGarden.normalize(data.garden).decor.length > 0 };
+  }
   function readSave() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE) || 'null');
       if (!raw || raw.version !== 1) return structuredClone(defaults);
       const valid = structuredClone(defaults);
       valid.garden = BloomGarden.normalize(raw.garden);
-      valid.goals = Goals.normalize(raw.goals, localDate());
       valid.depths = Depths.normalize(raw.depths);
       for (const level of Depths.levels) {
         const losses = raw.bossLosses?.[level.id];
@@ -122,6 +127,8 @@
       // Level badges (save.badges), absent until the first is won, so an older save round-trips unchanged.
       const badges = Depths.badges.normalize(raw.badges);
       if (Object.keys(badges).length) valid.badges = badges;
+      // The bloom wreath (save.wreath), absent until the first flower, so an older save round-trips unchanged.
+      if (raw.wreath !== undefined) valid.wreath = Goals.wreath.normalize(raw.wreath);
       for (const world of Object.keys(chapters)) for (const level of chapters[world].levels) {
         const record = raw[world]?.[level.id];
         if (record && Number.isFinite(record.best) && Number.isInteger(record.stars) && record.stars >= 0 && record.stars <= 3) valid[world][level.id] = { best: Math.max(0, record.best), stars: record.stars, attempts: Math.max(0, Number(record.attempts) || 0) };
@@ -143,6 +150,8 @@
       // The tutorial plays once, for a new player. Anyone who has already played anything counts as having seen it.
       valid.tutorial = raw.tutorial === true || valid.powersMet || Object.keys(valid.depths).length > 0 || valid.rush.runs > 0 || Object.keys(valid.progress).length > 0
         || Object.keys(valid.daily).length > 0 || Object.keys(chapters).some(world => Object.keys(valid[world]).length > 0);
+      // Today's goals last: which goals a new day offers depends on what the player has (goalContextFor).
+      valid.goals = Goals.normalize(raw.goals, localDate(), goalContextFor(valid));
       return valid;
     } catch (_) { return structuredClone(defaults); }
   }
@@ -194,8 +203,11 @@
   let resizePending = false, resizeKey = '', sceneKey = '';
   const meadowCanvas = $('meadow-canvas'), meadowCtx = meadowCanvas.getContext('2d');
   let meadowDirty = true, meadowFrame = 0, growth = null, bubbleTimer = 0;
+  // The Hedge Garden's own canvas, drawn like the meadow's: when something changes, and at 15 fps for its butterflies.
+  const hedgeCanvas = $('hedge-canvas'), hedgeCtx = hedgeCanvas.getContext('2d');
+  let hedgeDirty = true, hedgeFrame = 0, hedgeGrowth = null;
   const friendPokes = {};
-  let runId = '', runAward = 0, runBouquet = null, runGoals = null, depthNews = null, hallNews = null, badgeNews = [], lossNews = null;
+  let runId = '', runAward = 0, runBouquet = null, runGoals = null, runWreath = null, depthNews = null, hallNews = null, badgeNews = [], lossNews = null;
   // How many flowers each shot of a garden bloomed, for the shared daily result.
   let shotTrail = [], trailTotal = 0;
   // A level just opened by a first clear: its card greets the player on the map until they play it.
@@ -524,7 +536,7 @@
     // A run picked up after the phone closed the app has already had its "New best!" if its kept points are past the best.
     game.bestState = game.resumed && game.bestBar && game.score > game.bestBar ? 2 : 0;
     displayScore = game.score || 0; hudKey = ''; countLeft = 0; countShown = ''; newFlower = null; newKeepsake = null; accumulator = 0; rushRecordBroken = false; depthNews = null; hallNews = null; badgeNews = []; lossNews = null; game.shieldSeen = false; game.shellSeen = false; game.geodeSeen = false; game.foesSeen = new Set();
-    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; shotTrail = []; trailTotal = 0;
+    runId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; runAward = 0; runBouquet = null; runGoals = null; runWreath = null; shotTrail = []; trailTotal = 0;
     if (!preview && typeof level.id === 'number') { save.lastLevel = level.id; persist(); }
     $('level-name').textContent = level.name;
     $('level-label').textContent = preview ? 'Preview' : typeof level.id === 'number' ? `Garden ${level.id}/${levels.length}` : 'Daily garden';
@@ -711,7 +723,15 @@
     brush.fillStyle = '#123d36'; brush.beginPath(); brush.arc(level.launcher.x, level.launcher.y, 16, 0, Math.PI * 2); brush.fill();
   }
   const lower = name => name.charAt(0).toLowerCase() + name.slice(1);
-  const canSpend = data => data.plots.some(p => p.canPlant) || data.decor.some(d => d.canBuild);
+  const canSpend = data => data.plots.some(p => p.canPlant) || data.decor.some(d => d.canBuild) || data.hedges.some(h => h.canTrim);
+  // Once the meadow is finished, the cheapest topiary still to trim in the Hedge Garden.
+  const hedgeGoal = data => data.hedgeOpen ? data.hedges.filter(h => !h.trimmed).reduce((a, b) => !a || b.cost < a.cost ? b : a, null) : null;
+  // What a finished meadow saves for next: a seed style or a topiary, whichever needs fewer seeds (a style on a tie).
+  function savingFor(data) {
+    const style = styleGoal(data), hedge = hedgeGoal(data);
+    if (hedge && (!style || Math.max(0, hedge.cost - data.seeds) < style.need)) return { hedge };
+    return style ? { style } : null;
+  }
   // Once the meadow is finished, the next thing seeds can do is grow a seed style in the Collection.
   function styleGoal(data) {
     const style = data.complete && data.styles.find(s => !s.grown);
@@ -721,8 +741,13 @@
   function nextGoal() {
     const data = BloomGarden.summary(save.garden), open = data.plots.filter(p => p.stage < 3), unbuilt = data.decor.filter(d => !d.built);
     if (data.complete) {
-      const style = styleGoal(data);
-      if (!style) return 'Your meadow is complete!';
+      // A finished meadow saves for the next seed style or the next topiary, whichever is nearer.
+      const style = styleGoal(data), target = savingFor(data), hedge = target && target.hedge;
+      if (hedge) {
+        const need = Math.max(0, hedge.cost - data.seeds);
+        return need ? `${need} more ${need === 1 ? 'seed' : 'seeds'} to trim the ${lower(hedge.name)}.` : `Enough to trim the ${lower(hedge.name)} in the Hedge Garden.`;
+      }
+      if (!style) return data.hedgeOpen && !hedge ? 'Your meadow and Hedge Garden are complete!' : 'Your meadow is complete!';
       return style.need ? `${style.need} more ${style.need === 1 ? 'seed' : 'seeds'} to grow ${style.name} in your Collection.` : `Enough to grow ${style.name} in your Collection.`;
     }
     const ready = [data.plots.find(p => p.selected), ...open].find(p => p && p.canPlant);
@@ -1109,7 +1134,7 @@
     $('meadow-styles-btn').hidden = !waiting;
     $('garden-earning-hint').textContent = waiting ? 'New seed styles wait in the Collection. Grow them with the seeds you earn.' : selected.stage === 3 ? data.completedPlots === 6 ? 'Every patch is in full bloom.' : 'Pick another patch to grow.' : !selected.canPlant ? `${selected.nextCost - data.seeds} more ${selected.nextCost - data.seeds === 1 ? 'seed' : 'seeds'} needed. Play a level to earn them.` : 'Earn seeds in levels, puzzles and the daily garden.';
     $('garden-btn').classList.toggle('has-seeds', canSpend(data));
-    renderDecor(data); renderFriendSpots(data);
+    renderDecor(data); renderFriendSpots(data); renderHedges(data);
     meadowCanvas.dataset.seeds = data.seeds; meadowCanvas.dataset.stages = data.totalStages;
     meadowCanvas.dataset.selected = data.selectedId;
     meadowCanvas.setAttribute('aria-label', `Your meadow, ${data.totalStages} of 18 growth stages and ${data.builtDecor} of ${data.totalDecor} decorations. ${data.seeds} ${data.seeds === 1 ? 'seed' : 'seeds'} available. Choose a flower patch using the labeled buttons.`);
@@ -1186,6 +1211,51 @@
       card.querySelector('.decor-price').innerHTML = d.built ? 'Built!' : `<span class="purse-leaf" aria-hidden="true"></span>${d.cost}`;
     }
   }
+  // The Hedge Garden: eight topiaries to trim once the meadow is complete. Each card shows the topiary (a silhouette
+  // until trimmed); the lawn above shows a scruffy bush in each place until then.
+  const hedgeIcons = new Map();
+  function hedgeIcon(id, trimmed) {
+    const key = `${id}:${trimmed}`;
+    if (!hedgeIcons.has(key)) {
+      const icon = document.createElement('canvas'); icon.width = 160; icon.height = 160;
+      BloomMeadow.drawHedgeIcon(icon.getContext('2d'), id, 160, trimmed);
+      hedgeIcons.set(key, icon.toDataURL('image/png'));
+    }
+    return hedgeIcons.get(key);
+  }
+  function renderHedges(data) {
+    const open = data.hedgeOpen;
+    $('hedge-panel').classList.toggle('locked', !open);
+    $('hedge-lock').hidden = open;
+    $('hedge-count').textContent = open ? `${data.trimmedHedges}/${data.totalHedges} trimmed` : 'Locked';
+    const grid = $('hedge-grid');
+    if (!grid.children.length) grid.innerHTML = data.hedges.map(h => `<button class="decor-card" type="button" data-hedge="${h.id}"><img class="decor-art" alt="" width="54" height="54"><strong>${escape(h.name)}</strong><span class="decor-price"></span></button>`).join('');
+    for (const h of data.hedges) {
+      const card = grid.querySelector(`[data-hedge="${h.id}"]`), art = card.querySelector('.decor-art'), src = hedgeIcon(h.id, h.trimmed);
+      if (art.getAttribute('src') !== src) art.setAttribute('src', src);
+      card.classList.toggle('built', h.trimmed); card.classList.toggle('trimmed', h.trimmed); card.classList.toggle('ready', h.canTrim);
+      if (h.trimmed) card.setAttribute('aria-disabled', 'true'); else card.removeAttribute('aria-disabled');
+      card.setAttribute('aria-label', `${h.name}. ${h.trimmed ? 'Trimmed.' : open ? `${h.cost} seeds.` : `${h.cost} seeds. Opens when your meadow is complete.`} ${h.description}`);
+      card.querySelector('.decor-price').innerHTML = h.trimmed ? 'Trimmed!' : `<span class="purse-leaf" aria-hidden="true"></span>${h.cost}`;
+    }
+    const names = data.hedges.filter(h => h.trimmed).map(h => lower(h.name));
+    hedgeCanvas.setAttribute('aria-label', !open ? 'The Hedge Garden, locked. Eight scruffy bushes wait for the shears. Finish your meadow to open it.'
+      : names.length ? `The Hedge Garden: ${names.join(', ')}. ${data.trimmedHedges} of ${data.totalHedges} topiaries trimmed.` : 'The Hedge Garden: eight scruffy bushes wait for the shears.');
+    hedgeCanvas.dataset.trimmed = data.trimmedHedges; hedgeCanvas.dataset.open = String(open);
+    hedgeDirty = true;
+  }
+  function drawHedge(timestamp) {
+    const progress = hedgeGrowth ? Math.min(1, (timestamp - hedgeGrowth.started) / 1100) : 1;
+    BloomMeadow.drawHedges(hedgeCtx, { width: 420, height: 260, hedges: BloomGarden.normalize(save.garden).hedges, time: timestamp / 1000, motion: save.settings.motion,
+      growth: hedgeGrowth && { id: hedgeGrowth.id, progress } });
+    if (progress >= 1 || !save.settings.motion) hedgeGrowth = null;
+    hedgeDirty = false; hedgeFrame = timestamp;
+  }
+  // Only redraw the lawn while some of it is on screen.
+  function hedgeOnScreen() {
+    const box = hedgeCanvas.getBoundingClientRect ? hedgeCanvas.getBoundingClientRect() : null;
+    return !box || box.bottom > 0 && box.top < (window.innerHeight || 0);
+  }
   function drawMeadow(timestamp) {
     const progress = growth ? Math.min(1, (timestamp - growth.started) / 950) : 1;
     const pokes = {};
@@ -1218,7 +1288,7 @@
   }
   // Today's three goals pay through the garden like any reward, each with its own receipt for the day.
   function trackGoals(event) {
-    const today = localDate(), result = Goals.record(save.goals, today, event), list = Goals.forDay(today);
+    const today = localDate(), result = Goals.record(save.goals, today, event, goalContextFor(save)), list = result.state.ids.map(id => Goals.byId[id]);
     save.goals = result.state;
     let paid = 0;
     for (const slot of [...result.done, ...(result.bonus ? ['bonus'] : [])]) {
@@ -1232,7 +1302,10 @@
   const goalNews = goals => goals.bonus ? `All 3 goals done! +${BloomGarden.daily.goalBonus} bonus seeds.` : goals.finished.length > 1 ? `${goals.finished.length} goals done!` : `Goal done! ${goals.finished[0].text}.`;
   const starry = text => escape(text).replace(/★+/g, stars => `<span class="goal-stars">${stars}</span>`);
   function renderGoals() {
-    const today = localDate(), data = Goals.summary(save.goals, today), seeds = BloomGarden.daily.goalSeeds;
+    // Today's goals are kept in the save once shown, so something unlocked later today never swaps one out.
+    const today = localDate(), context = goalContextFor(save);
+    save.goals = Goals.normalize(save.goals, today, context);
+    const data = Goals.summary(save.goals, today, context), seeds = BloomGarden.daily.goalSeeds;
     $('goals-count').textContent = `${data.done}/3 done`;
     $('goals-list').innerHTML = data.goals.map(g => `<li><button class="goal${g.done ? ' done' : ''}" type="button" data-goal="${g.play}"${g.done ? ' aria-disabled="true"' : ''} aria-label="${escape(g.text)}. ${g.done ? 'Done.' : `${g.progress} of ${g.target}. Earns ${seeds} seeds.`}"><span class="goal-check" aria-hidden="true"></span><span class="goal-copy"><span class="goal-line"><span class="goal-text">${starry(g.text)}</span>${g.target > 1 && !g.done ? `<span class="goal-count">${g.progress}/${g.target}</span>` : ''}</span><span class="goal-bar" aria-hidden="true"><i style="width:${Math.round(g.progress / g.target * 100)}%"></i></span></span><span class="goal-reward" aria-hidden="true">${g.done ? 'Done!' : `<span class="purse-leaf"></span>+${seeds}`}</span></button></li>`).join('');
     $('goals-bonus').textContent = data.bonus ? 'All done! New goals tomorrow.' : `Finish all 3 for +${BloomGarden.daily.goalBonus} bonus seeds.`;
@@ -1245,6 +1318,71 @@
     $('today-goals').innerHTML = data.goals.map(g => `<li><button class="today-goal${g.done ? ' done' : ''}" type="button" data-goal="${g.play}" style="--p:${Math.round(g.progress / g.target * 100)}"${g.done ? ' aria-disabled="true"' : ''} aria-label="${escape(g.text)}. ${g.done ? 'Done.' : `${g.progress} of ${g.target}.`}"><span class="today-ring" aria-hidden="true"></span><span class="today-name" aria-hidden="true">${starry(g.short)}</span></button></li>`).join('');
     $('today-bonus').classList.toggle('done', data.bonus);
     $('today-bonus').innerHTML = `<span class="${data.bonus ? 'today-tick' : 'purse-leaf'}"></span>+${bonus}`;
+    renderWreath();
+  }
+  // ---------- Bloom wreath ----------
+  // Each local day with a finished run (a level, Rush, a garden, the daily garden, a Moon trial or a Koi pool) adds a
+  // flower; seven make a wreath and a new one starts. A missed day only pauses it, and nothing ever counts down.
+  // Flowers 1 to 6 bring a few seeds (garden.js), the seventh a powerup (powers.js), each paid once (goals.js keeps
+  // the last flower's date, so a clock set back adds nothing).
+  const WREATH_COLORS = ['#ff8fb0', '#ffc83a', '#b8a0dc', '#f38f8d', '#7fd1b9', '#eaaf58', '#ff6f96'];
+  // The wreath, drawn in code: a vine ring with a flower in each filled place and a small bud in each empty one.
+  // fresh is the flower just added (it pops in); complete spins the finished wreath once.
+  function wreathSVG(flowers, { fresh = 0, complete = false } = {}) {
+    const size = Goals.wreath.size, spots = Array.from({ length: size }, (_, i) => {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / size, x = 20 + Math.cos(a) * 13, y = 20 + Math.sin(a) * 13;
+      if (i >= flowers) return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3" fill="#fff8e6" stroke="#9cbf8a" stroke-width="1.2"/>`;
+      const petals = Array.from({ length: 5 }, (_, k) => { const b = k * Math.PI * 2 / 5 + a; return `<circle cx="${(x + Math.cos(b) * 2.6).toFixed(1)}" cy="${(y + Math.sin(b) * 2.6).toFixed(1)}" r="2.3"/>`; }).join('');
+      return `<g class="wreath-flower${i + 1 === fresh ? ' fresh' : ''}" style="--i:${i};transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px" fill="${WREATH_COLORS[i]}" stroke="#7a4a3a" stroke-width=".5">${petals}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="#fff3b0"/></g>`;
+    }).join('');
+    return `<svg class="wreath-art${complete ? ' complete' : ''}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="#5aa36f" stroke-width="2.6"/><circle cx="20" cy="20" r="13" fill="none" stroke="#8fd19a" stroke-width="1" stroke-dasharray="2 3"/>${spots}</svg>`;
+  }
+  const wreathSeeds = flower => BloomGarden.daily.wreathSeeds[flower - 1] || 0;
+  function renderWreath() {
+    const el = $('wreath'); if (!el) return;
+    const w = Goals.wreath.summary(save.wreath, localDate()), size = w.size;
+    const gift = w.next >= size ? 'a powerup' : `${wreathSeeds(w.next)} seeds`;
+    el.setAttribute('aria-label', `Bloom wreath: ${w.flowers} of ${size} days. ${w.complete ? 'Wreath finished today! ' : ''}${w.today ? "Today's flower is in." : `Finish any game today to add a flower and ${gift}.`}${w.wreaths ? ` ${w.wreaths} ${w.wreaths === 1 ? 'wreath' : 'wreaths'} made.` : ''}`);
+    el.innerHTML = `${wreathSVG(w.flowers)}<span class="wreath-copy" aria-hidden="true"><strong>Bloom wreath</strong><span class="wreath-count">${w.flowers}/${size}${w.wreaths ? ` · ${w.wreaths} made` : ''}</span></span>`
+      + `<span class="wreath-next${w.today ? ' done' : ''}" aria-hidden="true">${w.today ? '<span class="today-tick"></span>Today' : w.next >= size ? 'Gift next' : `<span class="purse-leaf"></span>+${wreathSeeds(w.next)}`}</span>`;
+  }
+  // Adds today's flower at the end of a finished run, if today has none yet, and pays its gift. Returns the news for
+  // the result card, or null.
+  function bloomDay() {
+    if (preview || isTutorial()) return null;
+    const today = localDate(), mark = Goals.wreath.mark(save.wreath, today);
+    if (!mark.added) return null;
+    save.wreath = mark.state;
+    const news = { day: mark.day, complete: mark.complete, seeds: 0, power: null, wreaths: mark.state.wreaths };
+    if (mark.complete) {
+      const power = Powers.ids[(mark.state.wreaths - 1) % Powers.ids.length];
+      const result = Powers.grant(save.powers, save.powerReceipts, { power, count: 1, transaction: `wreath-${mark.state.wreaths}` });
+      if (result.ok && !result.repeat) { save.powers = result.counts; save.powerReceipts = result.receipts; news.power = power; trayKey = ''; }
+    } else {
+      const grant = BloomGarden.grant(save.garden, { mode: 'wreath', completed: true, runId: `wreath-${today}`, day: today, flower: mark.day });
+      save.garden = grant.state; news.seeds = grant.awarded; if (grant.awarded) showSeeds();
+    }
+    renderWreath();
+    return news;
+  }
+  const wreathGift = news => news.complete ? news.power ? `+1 ${Powers.byId[news.power].name}` : 'Wreath done!' : `+${news.seeds} ${news.seeds === 1 ? 'seed' : 'seeds'}`;
+  // The result card's wreath line: the flowers so far with today's popping in, and its gift. A seventh flower spins the
+  // finished wreath. Showing it marks the gift as seen.
+  function showWreathNews() {
+    const el = $('result-wreath'), news = runWreath;
+    el.hidden = !news; if (!news) return;
+    const size = Goals.wreath.size;
+    el.classList.toggle('complete', news.complete);
+    el.innerHTML = `${wreathSVG(news.complete ? size : news.day, { fresh: news.day, complete: news.complete })}<span class="wreath-copy"><strong>${news.complete ? 'Wreath complete!' : `Bloom wreath · day ${news.day} of ${size}`}</strong><span>${news.complete ? `${news.wreaths} ${news.wreaths === 1 ? 'wreath' : 'wreaths'} made. A new one starts tomorrow.` : 'A flower for playing today.'}</span></span><span class="wreath-gift">${escape(wreathGift(news))}</span>`;
+    if (news.complete) BloomSound.play('ribbon', { tier: 'gold' });
+    if (save.wreath) { save.wreath.seen = save.wreath.last; persist(); }
+  }
+  // A flower whose gift was never shown (the app closed before the result card) is mentioned once when the app opens.
+  function wreathOnOpen() {
+    const w = save.wreath; if (!w || !w.last || w.seen === w.last) return;
+    const done = w.flowers === 0 && w.wreaths > 0, day = done ? Goals.wreath.size : w.flowers;
+    w.seen = w.last; persist();
+    toast(done ? `Bloom wreath complete! +1 ${Powers.byId[Powers.ids[(w.wreaths - 1) % Powers.ids.length]].name}.` : `Bloom wreath: day ${day} of ${Goals.wreath.size}. +${wreathSeeds(day)} seeds.`);
   }
   function renderCollection() {
     $('collection-grid').innerHTML = flowers.map(flower => {
@@ -3002,6 +3140,8 @@
         game.floaters.push({ x: 210, y: 418, text: '+2', life: 1.05, maxLife: 1.05, kind: 'bonus' });
         $('game-hint').textContent = 'Split! Hit flowers to charge the next one.';
       } else if (event.type === 'cleared') {
+        // A wave cleared without a flower crossing the line counts for the "Win a wave without losing a life" goal.
+        if (!event.breaches) game.cleanWaves = (game.cleanWaves || 0) + 1;
         // Clearing a wave is the big beat of a run: a golden shower, a banner with the next tempo, a rising chord,
         // and the wave's blooms flying into the score (a finale's sweep takes the harvest's place).
         // A finale clear has had its own light and sweep; a plain one gets the golden shower.
@@ -3198,6 +3338,8 @@
       } else if (event.type === 'won' || event.type === 'lost') {
         if (!isRush() && game.bloomedCount > trailTotal) { shotTrail.push(game.bloomedCount - trailTotal); trailTotal = game.bloomedCount; }
         if (event.type === 'won') {
+          // The last wave of a level, won without losing a life, is a clean wave too.
+          if (isDepth() && !game.waveBreaches) game.cleanWaves = (game.cleanWaves || 0) + 1;
           // Flowers that faded during play come back for the result: the sweep brings each back as its light arrives
           // (bud.backAt); with no light (Animations off, or no final bloom) they all come back now.
           if (isRush()) for (const bud of game.buds) if (bud.bloomed && !bud.gift && typeof bud.backAt !== 'number') bud.backAt = game.time;
@@ -3212,7 +3354,8 @@
           const id = game.plan.id, won = event.type === 'won', before = hallSave()[id] || null;
           const seconds = Depths.hall.tenths(game.hallTime ?? hallSeconds());
           const recorded = Depths.hall.record(hallSave(), id, { won, livesLost: 3 - game.lives, seconds });
-          if (won) { save.hall = recorded.hall; persist(); }
+          // A ribbon counts for today's "Earn a Hall ribbon" goal, the one goal a rematch can move.
+          if (won) { save.hall = recorded.hall; if (recorded.ribbon) runGoals = trackGoals({ type: 'hall', ribbon: recorded.ribbon }); persist(); }
           hallNews = { won, seconds, ribbon: recorded.ribbon, newRibbon: recorded.newRibbon, newBest: recorded.newBest, before };
           hudKey = '';
           const name = Depths.bosses[id - 1].name;
@@ -3224,7 +3367,8 @@
           // A taste records no progress and earns no stars; its blooms pay seeds like any finished level run.
           const id = game.plan.id, won = event.type === 'won';
           awardSeeds({ mode: 'depths', levelId: id, stars: 0, blooms: game.bloomedCount, wave: game.wave });
-          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo }); runAward += runGoals.paid;
+          runGoals = trackGoals({ type: 'rush', level: true, won: false, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runWreath = bloomDay();
           persist(); hudKey = '';
           $('game-hint').textContent = won ? `That was the first ${TASTE.waves} waves!` : 'Out of lives. Try a new angle.';
           say(won ? `You played the first ${TASTE.waves} waves of level ${id}. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
@@ -3260,7 +3404,8 @@
             showSeeds();
           }
           badgeNews = badges.fresh;
-          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo }); runAward += runGoals.paid;
+          runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runWreath = bloomDay();
           dropRun(false); persist(); hudKey = '';
           $('game-hint').textContent = won ? 'Level clear!' : 'Out of lives. Try a new angle.';
           say(won ? `Level ${id} clear. ${game.stars} stars. ${game.score} points.` : `Out of lives on wave ${game.wave} of ${game.finalWave}. ${game.bloomedCount} blooms.`);
@@ -3275,7 +3420,8 @@
           save.rush.bestWave = Math.max(save.rush.bestWave, game.wave);
           save.rush.blooms += game.bloomedCount; save.rush.runs++;
           awardSeeds({ mode: 'rush', blooms: game.bloomedCount, wave: game.wave });
-          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo }); runAward += runGoals.paid;
+          runGoals = trackGoals({ type: 'rush', blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runWreath = bloomDay();
           persist(); hudKey = '';
           $('game-hint').textContent = 'Run over. Your best is saved.';
           say(`Run complete. Wave ${game.wave}, ${game.bloomedCount} blooms, ${game.score} points.`);
@@ -3298,6 +3444,7 @@
           // Clearing the last Moon trial earns the Moonlit seed style, once, and the result says so.
           if (isMoon() && !moonWasCleared && Keepsakes.moonCleared(save.moon, BloomMoon.levels)) newKeepsake = Keepsakes.byId.moonlit;
           if (event.type === 'won') { runGoals = trackGoals({ type: 'clear', mode: isDaily() ? 'daily' : isChapter() ? game.level.worldId : 'campaign', stars: game.stars }); runAward += runGoals.paid; }
+          runWreath = bloomDay();
           persist();
         }
         $('game-hint').textContent = event.type === 'won' ? 'Cleared!' : 'Try a new angle.';
@@ -3429,13 +3576,14 @@
     $('garden-reward').hidden = preview || runAward <= 0;
     $('reward-seeds').textContent = `+${runAward} ${runAward === 1 ? 'seed' : 'seeds'}`;
     $('reward-goal').textContent = nextGoal();
-    const toStyles = Boolean(styleGoal(BloomGarden.summary(save.garden)));
+    const toStyles = Boolean(savingFor(BloomGarden.summary(save.garden))?.style);
     $('grow-garden-btn').dataset.to = toStyles ? 'collection' : 'garden';
     $('grow-garden-btn').innerHTML = `${toStyles ? 'Collection' : 'Garden'} <span aria-hidden="true">›</span>`;
     const news = !preview && runGoals && (runGoals.finished.length || runGoals.bonus);
     $('result-goals').hidden = !news;
     $('result-track').hidden = true; $('result-badges').hidden = true; $('result-badges').innerHTML = '';
     if (news) $('result-goals').innerHTML = `<span class="goal-check" aria-hidden="true"></span><span>${starry(goalNews(runGoals))}</span>${runGoals.done < 3 ? `<span class="goal-today">${runGoals.done}/3 today</span>` : ''}`;
+    showWreathNews();
     $('result-stars').hidden = isRush() && !(isDepth() && won);
     $('result-dialog').classList.toggle('lost', isDepth() ? !won : isRush() ? !rushRecordBroken : !won);
     $('result-garden-btn').textContent = isRush() ? 'All levels' : isChapter() ? isKoi() ? 'All pools' : 'All trials' : 'Back to the meadow';
@@ -3510,7 +3658,9 @@
     $('result-dialog').classList.add('hall-result');
     $('result-eyebrow').textContent = won ? 'Guardian bloomed!' : 'Out of lives';
     $('result-title').textContent = won ? boss.name : 'Not this time';
-    $('result-stars').hidden = true; $('garden-reward').hidden = true; $('result-goals').hidden = true; $('share-btn').hidden = true;
+    $('result-stars').hidden = true; $('garden-reward').hidden = true; $('share-btn').hidden = true;
+    // A rematch moves only the "Earn a Hall ribbon" goal; when it finishes, the card says so like any other.
+    $('result-goals').hidden = !(runGoals && (runGoals.finished.length || runGoals.bonus));
     $('result-message').textContent = won
       // The goal on offer is the next ribbon up from the one now held, not from this win's.
       ? news.ribbon === 'gold' ? `No lives lost, in ${clock(par, false)} or less. Wonderful!` : held === 'gold' ? 'You hold the gold ribbon. Race your best time!'
@@ -4011,16 +4161,39 @@
     const map = meadowCanvas.getBoundingClientRect();
     if (map.top < 0 || map.bottom > window.innerHeight) meadowCanvas.scrollIntoView({ behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' });
   });
+  $('hedge-grid').addEventListener('click', event => {
+    const card = event.target.closest('[data-hedge]'); if (!card) return;
+    const id = card.dataset.hedge, item = BloomGarden.hedges.find(h => h.id === id); if (!item) return;
+    BloomSound.wake();
+    const trimmed = BloomGarden.trim(save.garden, id);
+    if (!trimmed.success) {
+      BloomSound.play('tap');
+      if (trimmed.reason === 'locked') toast('Finish your meadow to open the Hedge Garden.');
+      else if (trimmed.reason === 'insufficient-seeds') { const need = trimmed.cost - save.garden.seeds; toast(`${need} more ${need === 1 ? 'seed' : 'seeds'} for the ${lower(item.name)}.`); }
+      return;
+    }
+    save.garden = trimmed.state;
+    const goals = trackGoals({ type: 'meadow' }); persist(); renderMeadow();
+    hedgeGrowth = { id, started: performance.now() };
+    const spot = BloomMeadow.hedgeSpots.find(h => h.id === id);
+    BloomSound.play('hedge', { x: spot ? spot.x : 210 }); haptic('surge');
+    const left = save.garden.seeds, all = BloomGarden.normalize(save.garden).hedges.length === BloomGarden.hedges.length;
+    toast(`${item.name} trimmed!${all ? ' The Hedge Garden is complete!' : ''}${goals.paid ? ` Goal done, +${goals.paid} seeds.` : ''}`, false);
+    say(`${item.name} trimmed.${all ? ' The Hedge Garden is complete!' : ''} ${goals.paid ? `Goal done, +${goals.paid} seeds. ` : ''}${left} seeds left.`);
+    const map = hedgeCanvas.getBoundingClientRect();
+    if (map.top < 0 || map.bottom > window.innerHeight) hedgeCanvas.scrollIntoView({ behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' });
+  });
   // A goal goes where it is played, from the goal list in the meadow and from the Today strip on the Levels map.
   function goGoal(event) {
     const button = event.target.closest('[data-goal]'); if (!button || button.getAttribute('aria-disabled') === 'true') return;
     BloomSound.wake(); BloomSound.play('tap');
     const play = button.dataset.goal, scroll = { behavior: save.settings.motion ? 'smooth' : 'auto', block: 'center' };
-    if (play === 'rush' && route === 'levels') {
+    if (play === 'hall') openHall();
+    else if ((play === 'rush' || play === 'levels') && route === 'levels') {
       // Already on the map: bring up the level to play next, or Meadow Rush once every level is cleared.
-      const next = $('depth-map').querySelector?.('.depth-card.next') || $('levels-rush-btn');
+      const next = $('depth-map').querySelector?.('.depth-card.next') || (play === 'levels' ? $('depth-map').querySelector?.('.depth-card') : null) || $('levels-rush-btn');
       next.scrollIntoView(scroll); next.focus?.({ preventScroll: true });
-    } else if (play === 'rush') openLevels();
+    } else if (play === 'rush' || play === 'levels') openLevels();
     else if (play === 'daily') startLevel(BloomLevels.dailyLevel(localDate()));
     else if (play === 'puzzles') openWorld('meadow');
     else if (play === 'moon' || play === 'koi') openWorld(play);
@@ -4078,7 +4251,7 @@
       const session = returnSession; returnSession = null;
       game = session.game; theme = session.theme; preview = false; angle = session.angle;
       displayScore = session.displayScore; resultAt = session.resultAt; resultShown = session.resultShown; newFlower = session.newFlower; newKeepsake = session.newKeepsake; rushRecordBroken = session.rushRecordBroken;
-      runId = session.runId; runAward = session.runAward; runBouquet = session.runBouquet; runGoals = session.runGoals;
+      runId = session.runId; runAward = session.runAward; runBouquet = session.runBouquet; runGoals = session.runGoals; runWreath = session.runWreath;
       aiming = false; guiding = false; pointer = null; remembered = null; pressPoint = null; game.aim = []; accumulator = 0; lastFrame = 0; hudKey = '';
       document.body.dataset.theme = theme; document.body.dataset.mode = isRush() ? 'rush' : 'campaign';
       document.body.dataset.world = isChapter() ? game.level.worldId : 'meadow';
@@ -4091,7 +4264,7 @@
   $('world-preview-btn').addEventListener('click', () => {
     if (!currentWorld) return;
     if (chapters[currentWorld.id]) { const level = chapters[currentWorld.id].levels.find(item => item.id === $('world-preview-btn').dataset.trial); if (level) startLevel(level); return; }
-    if (!preview) returnSession = { game, theme, angle, displayScore, resultAt, resultShown, newFlower, newKeepsake, rushRecordBroken, runId, runAward, runBouquet, runGoals, label: $('level-label').textContent, name: $('level-name').textContent, hint: $('game-hint').textContent, aria: canvas.getAttribute('aria-label') };
+    if (!preview) returnSession = { game, theme, angle, displayScore, resultAt, resultShown, newFlower, newKeepsake, rushRecordBroken, runId, runAward, runBouquet, runGoals, runWreath, label: $('level-label').textContent, name: $('level-name').textContent, hint: $('game-hint').textContent, aria: canvas.getAttribute('aria-label') };
     startLevel(levels[0], { preview: true, theme: currentWorld.theme || currentWorld.id });
   });
   function updateSettings() {
@@ -4370,6 +4543,9 @@
     if (meadowCanvas.width !== width) meadowCanvas.width = width;
     if (meadowCanvas.height !== Math.round(330 * dpr)) meadowCanvas.height = Math.round(330 * dpr);
     meadowCtx.setTransform(dpr, 0, 0, dpr, 0, 0); meadowDirty = true;
+    if (hedgeCanvas.width !== width) hedgeCanvas.width = width;
+    if (hedgeCanvas.height !== Math.round(260 * dpr)) hedgeCanvas.height = Math.round(260 * dpr);
+    hedgeCtx.setTransform(dpr, 0, 0, dpr, 0, 0); hedgeDirty = true;
   }
   // The harvest orbs fly to the score readout: its middle, mapped into board space (above the board, so y < 0).
   function aimHarvest() {
@@ -4412,6 +4588,7 @@
     musicFrame(timestamp);
     if (!document.hidden && route === 'collection') drawShowcase(timestamp);
     if (!document.hidden && route === 'garden' && (meadowDirty || save.settings.motion && timestamp - meadowFrame >= 1000 / 30)) drawMeadow(timestamp);
+    if (!document.hidden && route === 'garden' && (hedgeDirty || hedgeGrowth || save.settings.motion && timestamp - hedgeFrame >= 1000 / 15 && hedgeOnScreen())) drawHedge(timestamp);
     if (document.hidden || route !== 'game') {
       if (frameMeter) frameMeter.sample(timestamp, 0, false);
       put($('frame-rate-meter'), 'hidden', true); lastFrame = timestamp; return;
@@ -4496,6 +4673,7 @@
   startLevel(initial, { behind: true }); setRoute('levels'); resize(); requestAnimationFrame(frame);
   // A brand-new player starts with the tutorial; it leads into level 1.
   if (!save.tutorial) startTutorial();
+  else wreathOnOpen();
   // A read-only snapshot aids local QA without adding a way to grant progress.
   Object.defineProperty(window, 'bloomshotState', { get: () => ({ ...game.snapshot(), route, theme, preview, reviewAll, reviewBosses, hallRun: isHall(), hallTime: isHall() ? hallSeconds() : null, hall: save.hall || null, earnedFlowers: flowers.filter(earned).map(f => f.id), storageAvailable }), configurable: false });
   // Local frame diagnostics contain timings only, and never send or save a performance report.

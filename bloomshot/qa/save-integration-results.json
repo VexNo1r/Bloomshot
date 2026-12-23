@@ -1,5 +1,5 @@
 {
-  "passed": 105,
+  "passed": 106,
   "failed": 0,
   "methodology": "Executes the complete current app.js in an isolated Node VM using real garden/level/engine modules, fake localStorage, and DOM/canvas adapters. Completion fixtures exercise actual engine completion events and app handlers. No real browser or user saves are read or changed.",
   "limitations": [
@@ -137,6 +137,10 @@
     },
     {
       "name": "A finished meadow says new seed styles wait in the Collection, and the seed reward points there too",
+      "passed": true
+    },
+    {
+      "name": "The Hedge Garden is locked until the meadow is complete, then trims each topiary once with earned seeds",
       "passed": true
     },
     {

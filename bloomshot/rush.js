@@ -861,7 +861,7 @@
         if (this.wave >= this.finalWave) { this._clearLevel(); return; }
         // Every fifth wave of endless Rush ends on the finale, so its gold sweep gets time to land before the next wave.
         this.nextWaveAt = this.time + (!this.plan && this.wave % 5 === 0 ? 1.4 : 0.7);
-        this.event('cleared', { wave: this.wave, tempo: this.tempo, next: tempoFor(this.wave + 1), blooms: this.waveBlooms, bestChain: this.waveBestChain, tricks: this.waveTricks });
+        this.event('cleared', { wave: this.wave, tempo: this.tempo, next: tempoFor(this.wave + 1), blooms: this.waveBlooms, bestChain: this.waveBestChain, tricks: this.waveTricks, breaches: this.waveBreaches });
       }
     }
     snapshot() {

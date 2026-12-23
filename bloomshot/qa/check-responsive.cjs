@@ -90,7 +90,9 @@ async function main() {
       // The Bloom Master pass: every level cleared, some badges and two Hall ribbons.
       const all = {}; for (let id = 1; id <= 10; id++) all[id] = { stars: id < 9 ? 3 : 2, best: 3000, wave: 10 };
       const master = sessionStorage.getItem('qa-master') ? { depths: all, badges: { 1: ['guardian', 'chain', 'climb'], 2: ['chain'], 3: ['guardian', 'climb'] }, hall: { 1: { wins: 1, bestTime: 18, ribbon: 'gold' }, 2: { wins: 1, bestTime: 40, ribbon: 'silver' } } } : {};
-      localStorage.setItem('bloomshot.qa.v1', JSON.stringify({ version: 1, tutorial: true, powersMet: true, podMet: true, settings: { sound: false, music: false, haptics: false, motion: true }, ...hall, ...master }));
+      // The Hedge Garden pass reloads with a finished meadow, two topiaries trimmed and seeds for more.
+      const hedge = sessionStorage.getItem('qa-hedge') ? { garden: { version: 1, seeds: 500, levels: { sunbell: 3, coral: 3, lilac: 3, honey: 3, moon: 3, dawn: 3 }, decor: ['bench', 'birdhouse', 'lilies', 'beehive', 'lanterns', 'tree'], hedges: ['bunny', 'swan'] } } : {};
+      localStorage.setItem('bloomshot.qa.v1', JSON.stringify({ version: 1, tutorial: true, powersMet: true, podMet: true, settings: { sound: false, music: false, haptics: false, motion: true }, ...hall, ...master, ...hedge }));
     });
     await page.clock.install({ time: new Date('2026-10-13T12:00:00Z') });
     await page.clock.pauseAt(new Date('2026-10-13T12:00:05Z'));
@@ -144,7 +146,9 @@ async function main() {
     // The Levels map opens with the slim Today strip, and the first level still sits whole above the bottom bar.
     const map = await page.evaluate(() => {
       const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
-      return { route: document.body.dataset.view, today: box(document.getElementById('today-strip')), goals: [...document.querySelectorAll('.today-goal')].map(box),
+      const wreath = document.getElementById('wreath'), wreathCopy = wreath.querySelector('.wreath-copy');
+      return { route: document.body.dataset.view, wreath: { ...box(wreath), label: wreath.getAttribute('aria-label'), role: wreath.getAttribute('role'),
+        cut: wreathCopy ? wreathCopy.scrollWidth > wreathCopy.clientWidth + .5 : true, next: box(wreath.querySelector('.wreath-next')) }, today: box(document.getElementById('today-strip')), goals: [...document.querySelectorAll('.today-goal')].map(box),
         clipped: [...document.querySelectorAll('.today-name')].filter(el => el.scrollWidth > el.clientWidth + .5).map(el => el.textContent),
         first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')), scrollWidth: document.documentElement.scrollWidth,
         shell: box(document.querySelector('.app-shell')), cards: [...document.querySelectorAll('.depth-card')].map(box), coarse: matchMedia('(pointer:coarse)').matches,
@@ -156,6 +160,11 @@ async function main() {
     assert.equal(map.goals.length, 3, `${key}: three goals on the Today strip`);
     for (const r of map.goals) assert(r.height >= 44 && r.width >= 44, `${key}: 44px Today goal target ${JSON.stringify(r)}`);
     assert.deepEqual(map.clipped, [], `${key}: Today goal names fit`);
+    // The bloom wreath sits slim under the Today strip, named for screen readers, its words whole, inside the screen.
+    assert(map.wreath.height > 0 && map.wreath.height <= 44 && map.wreath.y >= map.today.y + map.today.height, `${key}: slim bloom wreath under Today ${JSON.stringify(map.wreath)}`);
+    assert.equal(map.wreath.role, 'img'); assert.match(map.wreath.label, /^Bloom wreath: [0-7] of 7 days\./, `${key}: wreath label`);
+    assert.equal(map.wreath.cut, false, `${key}: the wreath's words fit`);
+    assert(map.wreath.next.x + map.wreath.next.width <= map.wreath.x + map.wreath.width + .5, `${key}: the wreath's gift pill stays inside it`);
     // Every goal's short label (the longest is "★★★ puzzle") fits whole in any slot, at this size and on the common
     // phone widths the matrix skips (320, 375, 393, 412).
     for (const width of size.width < 700 ? [size.width, 320, 375, 393, 412] : [size.width]) {
@@ -175,6 +184,18 @@ async function main() {
         return out;
       });
       assert.deepEqual(cut, [], `${width}x${size.height}: every Today goal label fits whole`);
+    }
+    // On the smallest phone (320 x 568) the wreath line still leaves the first level whole above the bottom bar.
+    if (key === '360x640') {
+      await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(200);
+      const small = await page.evaluate(() => {
+        const box = el => { const r = el.getBoundingClientRect(); return { y: r.y, bottom: r.bottom, right: r.right }; }, copy = document.querySelector('#wreath .wreath-copy');
+        return { first: box(document.querySelector('.depth-card')), nav: box(document.querySelector('.bottom-nav')), wreath: box(document.getElementById('wreath')),
+          cut: copy.scrollWidth > copy.clientWidth + .5, width: document.documentElement.scrollWidth };
+      });
+      assert(small.first.bottom <= small.nav.y + .6, `320x568: first level sits above the bottom bar ${JSON.stringify(small)}`);
+      assert(!small.cut && small.wreath.right <= 320 && small.width === 320, `320x568: the wreath line fits ${JSON.stringify(small)}`);
+      await page.screenshot({ path: path.join(output, '320x568-levels-wreath.png') });
     }
     if (size.width < 700) { await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(200); }
     assert(map.first.y + map.first.height <= map.nav.y + .6, `${key}: first level sits above the bottom bar ${JSON.stringify(map)}`);
@@ -429,6 +450,49 @@ async function main() {
       await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(300);
     }
     await page.evaluate(() => sessionStorage.removeItem('qa-master'));
+    // The Hedge Garden under Decorate: locked on a new meadow (the note whole inside the lawn), then open with two
+    // topiaries trimmed. Eight 44 px cards, names and price pills whole inside them, readable, here and at 320 x 568.
+    const hedgeLayout = () => page.evaluate(() => {
+      document.getElementById('hedge-panel').scrollIntoView({ block: 'start' });
+      const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
+      const lum = rgb => { const c = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+      const bg = el => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && !c.endsWith(', 0)') && c !== 'transparent') return c; } return 'rgb(255,255,255)'; };
+      const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(bg(el)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+      const cards = [...document.querySelectorAll('#hedge-grid .decor-card')], lock = document.getElementById('hedge-lock');
+      const texts = [...document.querySelectorAll('#hedge-grid .decor-card strong, #hedge-grid .decor-price, #hedge-count, #hedge-title'), ...(lock.hidden ? [] : [lock])];
+      return { route: document.body.dataset.view, scrollWidth: document.documentElement.scrollWidth, locked: document.getElementById('hedge-panel').classList.contains('locked'),
+        cards: cards.map(box), labels: cards.map(el => el.getAttribute('aria-label')),
+        pillsOutside: cards.filter(el => { const c = el.getBoundingClientRect(), p = el.querySelector('.decor-price').getBoundingClientRect(); return p.left < c.left - .5 || p.right > c.right + .5; }).map(el => el.dataset.hedge),
+        clipped: texts.filter(el => el.scrollWidth > el.clientWidth + .5).map(el => el.textContent),
+        lowContrast: texts.filter(el => ratio(el) < 4.5).map(el => `${el.className || el.id} ${ratio(el).toFixed(2)}`),
+        lock: lock.hidden ? null : box(lock), map: box(document.querySelector('.hedge-map')), canvasLabel: document.getElementById('hedge-canvas').getAttribute('aria-label') };
+    });
+    const checkHedge = (h, at, width, locked) => {
+      assert.equal(h.route, 'garden', `${at}: the garden is open`); assert.equal(h.scrollWidth, width, `${at} Hedge Garden: no horizontal overflow`);
+      assert.equal(h.locked, locked, `${at}: Hedge Garden ${locked ? 'locked' : 'open'}`);
+      assert.equal(h.cards.length, 8, `${at}: eight topiary cards`);
+      for (const r of h.cards) assert(r.width >= 44 && r.height >= 44 && r.x >= 0 && r.right <= width + .6, `${at}: 44px topiary card on screen ${JSON.stringify(r)}`);
+      assert.deepEqual(h.pillsOutside, [], `${at}: price pills inside their cards`); assert.deepEqual(h.clipped, [], `${at}: no clipped Hedge Garden text`);
+      assert.deepEqual(h.lowContrast, [], `${at}: Hedge Garden text reads at 4.5:1`);
+      if (locked) { assert(h.lock && h.lock.x >= h.map.x && h.lock.right <= h.map.right + .5 && h.lock.y >= h.map.y && h.lock.bottom <= h.map.bottom + .5, `${at}: the lock note sits inside the lawn ${JSON.stringify(h)}`); assert.match(h.canvasLabel, /locked/); }
+      else { assert.equal(h.lock, null, `${at}: no lock note once open`); assert.match(h.canvasLabel, /hedge bunny, hedge swan\. 2 of 8/); }
+    };
+    for (const locked of [true, false]) {
+      if (!locked) await page.evaluate(() => sessionStorage.setItem('qa-hedge', '1'));
+      await page.goto('http://localhost/?qa&alllevels', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => document.getElementById('garden-btn').click()); await page.clock.runFor(800);
+      let hedgeState = await hedgeLayout(); checkHedge(hedgeState, key, size.width, locked);
+      rows.push({ size: key, label: `Hedge Garden ${locked ? 'locked' : 'open'}`, ...hedgeState });
+      await page.clock.runFor(200); await page.screenshot({ path: path.join(output, `${key}-hedge-${locked ? 'locked' : 'open'}.png`) });
+      if (size.width < 700) {
+        await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(300);
+        hedgeState = await hedgeLayout(); checkHedge(hedgeState, '320x568', 320, locked);
+        rows.push({ size: '320x568', label: `Hedge Garden ${locked ? 'locked' : 'open'}`, ...hedgeState });
+        if (key === '360x640') await page.screenshot({ path: path.join(output, `320x568-hedge-${locked ? 'locked' : 'open'}.png`) });
+        await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(300);
+      }
+    }
+    await page.evaluate(() => sessionStorage.removeItem('qa-hedge'));
     }
     await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);

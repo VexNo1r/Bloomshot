@@ -6,7 +6,10 @@ const vm = require('node:vm');
 const Garden = require('../garden.js');
 const Goals = require('../goals.js');
 // Daily goals change with the date and pay their own seeds, so most tests keep them quiet; goal tests opt in.
-const QuietGoals = { ...Goals, record: (state, date) => ({ state: Goals.normalize(state, date), done: [], bonus: false }) };
+// The bloom wreath pays a flower's seeds on the first finished run of a day, so it stays quiet with them
+// (qa/test-streak.cjs checks it).
+const QuietGoals = { ...Goals, record: (state, date) => ({ state: Goals.normalize(state, date), done: [], bonus: false }),
+  wreath: { ...Goals.wreath, mark: raw => ({ state: Goals.wreath.normalize(raw), added: false, day: 0, complete: false }) } };
 const Levels = require('../levels.js');
 const Moon = require('../moon.js');
 const Koi = require('../koi.js');
@@ -69,6 +72,9 @@ function fixedDate(moment) {
 function boot(raw, { storageFails = false, storageDrops = false, search = '', otherSave, store, native, nativeFactory, today, goals = false } = {}) {
   const key = search.includes('qa') || search.includes('alllevels') && !native?.isNative ? 'bloomshot.qa.v1' : 'bloomshot.save.v1';
   const storage = new Map();
+  // Goal tests were written against the first nine goals. A save holding today's goals from before the pool grew (no
+  // ids) keeps that day's old pick, so each goal test starts from one (qa/test-goals.cjs covers the bigger pool).
+  if (goals && today && raw && typeof raw === 'object' && raw.goals === undefined) raw = { ...raw, goals: { day: today.slice(0, 10), progress: [0, 0, 0], done: [false, false, false], bonus: false } };
   if (raw !== undefined) storage.set(key, JSON.stringify(raw));
   if (otherSave) storage.set(key === 'bloomshot.qa.v1' ? 'bloomshot.save.v1' : 'bloomshot.qa.v1', JSON.stringify(otherSave));
   const writes = [], reloads = [], nodes = new Map(), games = [], meadowDraws = [], boardDraws = [];
@@ -120,14 +126,14 @@ function boot(raw, { storageFails = false, storageDrops = false, search = '', ot
     performance: { now: () => now }, devicePixelRatio: 1,
     matchMedia: () => ({ matches: false, addEventListener: noop }),
     requestAnimationFrame: fn => { nextFrame = fn; }, setTimeout: () => 1, clearTimeout: noop,
-    BloomLevels: { ...Levels, worlds: [...Levels.worlds, FUTURE] }, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomGoals: goals ? Goals : QuietGoals, ...(store ? { BloomStore: store } : {}), ...(native ? { BloomNative: native } : {}), BloomEngine: { ...Engine, Game: ObservedGame }, BloomRush: { RushGame: ObservedRush }, BloomDepths: Depths, BloomPowers: Powers, BloomTutorial: require('../tutorial.js'), BloomPetals: require('../petals.js'), BloomScenery: { paint: noop, has: () => true },
+    BloomLevels: { ...Levels, worlds: [...Levels.worlds, FUTURE] }, BloomMoon: Moon, BloomKoi: Koi, BloomGarden: Garden, BloomGoals: goals ? { ...Goals, wreath: QuietGoals.wreath } : QuietGoals, ...(store ? { BloomStore: store } : {}), ...(native ? { BloomNative: native } : {}), BloomEngine: { ...Engine, Game: ObservedGame }, BloomRush: { RushGame: ObservedRush }, BloomDepths: Depths, BloomPowers: Powers, BloomTutorial: require('../tutorial.js'), BloomPetals: require('../petals.js'), BloomScenery: { paint: noop, has: () => true },
     BloomSound: { wake: noop, play: noop, setEnabled: noop }, BloomKeepsakes: Keepsakes,
     BloomArt: { draw: (ctx, state, time, options) => boardDraws.push(options.keepsake ? options.keepsake.id : 'meadow'), drawFlower: noop, drawMoon: noop, koiFish: noop,
       drawGarden: noop, drawProjectile: noop, drawParticle: noop, drawSeed: noop, drawPowerIcon: noop, podSlot: i => ({ x: 240 + 22 * i, y: 513 }) },
     BloomMeadow: { plots: Garden.plots.map((p, i) => ({ id: p.id, x: 65 + i * 50, y: 150, labelY: 180, accent: p.color })),
       decor: Garden.decor.map((d, i) => ({ id: d.id, x: 40 + i * 60, y: 200, accent: '#ffffff', icon: [40 + i * 60, 190, 40] })),
       friends: Garden.decor.map((d, i) => ({ id: d.friend.id, decorId: d.id, x: 40 + i * 60, y: 180 })), reactSeconds: 1.1,
-      drawDecorIcon: noop, drawFriendIcon: noop, draw: (ctx, options) => meadowDraws.push(clone(options)) }
+      drawDecorIcon: noop, drawFriendIcon: noop, drawHedgeIcon: noop, drawHedges: noop, hedgeSpots: Garden.hedges.map((h, i) => ({ id: h.id, x: 40 + i * 45, y: 150, s: 1 })), draw: (ctx, options) => meadowDraws.push(clone(options)) }
   });
   context.window = context; context.addEventListener = listen(listeners.window);
   if (nativeFactory) context.BloomNative = nativeFactory(context.localStorage, context);
@@ -600,7 +606,11 @@ test('After the beds, the seed reward points at the cheapest decoration, and a f
   save.garden = { seeds: 30, levels: full, decor: ['bench'] };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Enough to build the birdhouse now.');
   save.garden = { seeds: 0, levels: full, decor: Garden.decor.map(d => d.id), grown: Garden.seedStyles.map(s => s.id) };
-  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Your meadow is complete!');
+  // With every seed style grown, the Hedge Garden is next; with every topiary trimmed too, it is all done.
+  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, '172 more seeds to trim the hedge bunny.');
+  assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
+  save.garden = { ...save.garden, hedges: Garden.hedges.map(h => h.id) };
+  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Your meadow and Hedge Garden are complete!');
   assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
   app.click('result-garden-btn'); assert.equal(app.$('meadow-summary').textContent, 'Your meadow is complete!');
   assert.equal(app.$('meadow-styles-btn').hidden, true, 'with every seed style grown there is nothing left to point at');
@@ -639,18 +649,46 @@ test('A finished meadow says new seed styles wait in the Collection, and the see
   // With the seeds in hand it says so, and it names the next one once the first is grown.
   save.garden = { seeds: 150, levels: full, decor: built };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, 'Enough to grow Dewdrop in your Collection.');
+  // The nearer of the next seed style and the next topiary: the hedge bunny (180) before Bramble Berry (250).
   save.garden = { seeds: 0, levels: full, decor: built, grown: ['dewdrop'] };
+  app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, '172 more seeds to trim the hedge bunny.');
+  assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
+  save.garden = { seeds: 0, levels: full, decor: built, grown: ['dewdrop'], hedges: ['bunny', 'swan'] };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('reward-goal').textContent, '242 more seeds to grow Bramble Berry in your Collection.');
   // A meadow still being built keeps pointing at the meadow, and shows no Collection button.
   save.garden = { seeds: 0, levels: full, decor: ['bench'] };
   app = boot(save); app.finishRush(24, 3); settle(app); assert.equal(app.$('grow-garden-btn').dataset.to, 'garden');
   app.click('garden-btn'); assert.equal(app.$('meadow-styles-btn').hidden, true);
 });
+test('The Hedge Garden is locked until the meadow is complete, then trims each topiary once with earned seeds', () => {
+  const save = legacySave(); save.garden = { seeds: 500, levels: { sunbell: 3 }, decor: ['bench'] };
+  let app = boot(save); app.click('garden-btn');
+  assert.equal(app.$('hedge-panel').classList.contains('locked'), true); assert.equal(app.$('hedge-lock').hidden, false);
+  assert.equal(app.$('hedge-count').textContent, 'Locked');
+  assert.match(app.$('hedge-grid').innerHTML, /data-hedge="bunny"/);
+  app.click('hedge-grid', { hedge: 'bunny' });
+  assert.equal(app.$('toast').textContent, 'Finish your meadow to open the Hedge Garden.');
+  assert.equal(app.saved().garden.seeds, 500); assert.deepEqual(app.saved().garden.hedges, []);
+  // Complete: the lock lifts, a trim spends seeds once, too few seeds says how many more, and it all survives a reload.
+  save.garden = { seeds: 200, levels: Object.fromEntries(Garden.plots.map(p => [p.id, 3])), decor: Garden.decor.map(d => d.id) };
+  app = boot(save); app.click('garden-btn');
+  assert.equal(app.$('hedge-panel').classList.contains('locked'), false); assert.equal(app.$('hedge-lock').hidden, true);
+  assert.equal(app.$('hedge-count').textContent, '0/8 trimmed'); assert.equal(app.$('garden-btn').classList.contains('has-seeds'), true, 'a topiary to afford lights the Garden tab');
+  app.click('hedge-grid', { hedge: 'bunny' });
+  assert.deepEqual(app.saved().garden.hedges, ['bunny']); assert.equal(app.saved().garden.seeds, 20);
+  assert.equal(app.$('toast').textContent, 'Hedge bunny trimmed!'); assert.equal(app.$('announcement').textContent, 'Hedge bunny trimmed. 20 seeds left.');
+  assert.equal(app.$('hedge-count').textContent, '1/8 trimmed');
+  assert.equal(app.$('hedge-grid').querySelector('[data-hedge="bunny"]').getAttribute('aria-disabled'), 'true');
+  const after = app.saved(); app.click('hedge-grid', { hedge: 'bunny' }); assert.deepEqual(app.saved(), after, 'a trimmed topiary cannot be bought again');
+  app.click('hedge-grid', { hedge: 'swan' }); assert.equal(app.$('toast').textContent, '220 more seeds for the hedge swan.'); assert.deepEqual(app.saved(), after);
+  const reloaded = boot(after); reloaded.click('garden-btn');
+  assert.deepEqual(reloaded.saved().garden.hedges, ['bunny']); assert.equal(reloaded.$('hedge-count').textContent, '1/8 trimmed');
+});
 // Sunday 4 October 2026 offers: reach wave 4, clear 2 puzzles, grow, build or say hi in the meadow.
 const GOAL_DAY = '2026-10-04T10:00:00';
 const settle = app => { for (let i = 0; i < 60 && !app.$('result-dialog').open; i++) app.frame(); };
 test("Today's goals: the Garden card lists all three with progress, and each one opens a place to play it", () => {
-  assert.deepEqual(Goals.forDay('2026-10-04').map(g => g.id), ['rush-wave', 'puzzles', 'meadow']);
+  assert.deepEqual(Goals.legacyForDay('2026-10-04').map(g => g.id), ['rush-wave', 'puzzles', 'meadow']);
   const app = boot(legacySave(), { today: GOAL_DAY, goals: true }); app.click('garden-btn');
   assert.equal(app.$('goals-count').textContent, '0/3 done');
   const html = app.$('goals-list').innerHTML;
@@ -663,7 +701,7 @@ test('A Rush run that reaches the wave goal pays 4 more seeds once, says so on t
   let app = boot(legacySave(), { today: GOAL_DAY, goals: true }); app.finishRush(24, 5); settle(app);
   assert.equal(app.saved().garden.seeds, 4 + 10 + 4); assert.equal(app.$('reward-seeds').textContent, '+14 seeds');
   assert.equal(app.$('result-goals').hidden, false); assert.match(app.$('result-goals').innerHTML, /Goal done! Reach wave 4\.<\/span><span class="goal-today">1\/3 today/);
-  assert.deepEqual(app.saved().goals, { day: '2026-10-04', progress: [4, 0, 0], done: [true, false, false], bonus: false });
+  assert.deepEqual(app.saved().goals, { day: '2026-10-04', ids: ['rush-wave', 'puzzles', 'meadow'], progress: [4, 0, 0], done: [true, false, false], bonus: false });
   app.click('retry-btn'); app.finishRush(24, 6); settle(app);
   assert.equal(app.saved().garden.seeds, 18 + 11, 'the goal never pays twice'); assert.equal(app.$('result-goals').hidden, true);
   app = boot(app.saved(), { today: '2026-10-05T09:00:00', goals: true });
@@ -679,7 +717,7 @@ test('Growing in the meadow and clearing two puzzles finish the day, paying each
   app.click('retry-btn'); app.games.at(-1).win(); settle(app);
   assert.match(app.$('result-goals').innerHTML, /All 3 goals done! \+6 bonus seeds\./); assert.doesNotMatch(app.$('result-goals').innerHTML, /today/);
   assert.equal(app.$('reward-seeds').textContent, '+10 seeds');
-  assert.deepEqual(app.saved().goals, { day: '2026-10-04', progress: [4, 2, 1], done: [true, true, true], bonus: true });
+  assert.deepEqual(app.saved().goals, { day: '2026-10-04', ids: ['rush-wave', 'puzzles', 'meadow'], progress: [4, 2, 1], done: [true, true, true], bonus: true });
   app.click('result-garden-btn'); assert.equal(app.$('goals-count').textContent, '3/3 done'); assert.equal(app.$('goals-bonus').textContent, 'All done! New goals tomorrow.');
 });
 test('A finished meadow never strands its goal: saying hi to a friend there pays it once, and the day can still reach its bonus', () => {
@@ -688,14 +726,14 @@ test('A finished meadow never strands its goal: saying hi to a friend there pays
   assert.equal(app.$('meadow-summary').textContent, 'Your meadow is complete!');
   app.click('friend-spots', { friend: 'biscuit' });
   assert.equal(app.$('toast').textContent, 'Goal done! Grow, build or say hi in your meadow. +4 seeds.');
-  assert.equal(app.saved().garden.seeds, 4); assert.deepEqual(app.saved().goals, { day: '2026-10-04', progress: [0, 0, 1], done: [false, false, true], bonus: false });
+  assert.equal(app.saved().garden.seeds, 4); assert.deepEqual(app.saved().goals, { day: '2026-10-04', ids: ['rush-wave', 'puzzles', 'meadow'], progress: [0, 0, 1], done: [false, false, true], bonus: false });
   assert.equal(app.$('goals-count').textContent, '1/3 done', 'the goal list ticks the meadow goal right away');
   app.click('friend-spots', { friend: 'pip' }); assert.equal(app.saved().garden.seeds, 4, 'a second hello pays nothing more');
   app.click('rush-btn'); app.finishRush(24, 4); settle(app); app.click('result-garden-btn');
   app.click('level-grid', { level: '1' }); app.games.at(-1).win(); settle(app);
   app.click('retry-btn'); app.games.at(-1).win(); settle(app);
   assert.match(app.$('result-goals').innerHTML, /All 3 goals done! \+6 bonus seeds\./);
-  assert.deepEqual(app.saved().goals, { day: '2026-10-04', progress: [4, 2, 1], done: [true, true, true], bonus: true });
+  assert.deepEqual(app.saved().goals, { day: '2026-10-04', ids: ['rush-wave', 'puzzles', 'meadow'], progress: [4, 2, 1], done: [true, true, true], bonus: true });
 });
 test('Growing, building, planting or saying hi that finishes the meadow goal is read as one announcement with the goal in it', () => {
   // The toast is hidden from screen readers, so the goal's seeds must be in the one live region next to the action's own line.
@@ -728,7 +766,7 @@ test('Only a friend who has moved in can be greeted for the goal, and a hello on
   app.click('friend-spots', { friend: 'hopper' }); assert.equal(app.saved().garden.seeds, 0, 'Hopper waits for the lilies');
   app.click('friend-spots', { friend: 'biscuit' }); assert.equal(app.saved().garden.seeds, 4);
   app = boot(save, { today: '2026-11-02T10:00:00', goals: true }); app.click('garden-btn');
-  assert.deepEqual(Goals.forDay('2026-11-02').map(g => g.id), ['rush-wave', 'daily', 'moon']);
+  assert.deepEqual(Goals.legacyForDay('2026-11-02').map(g => g.id), ['rush-wave', 'daily', 'moon']);
   app.click('friend-spots', { friend: 'biscuit' }); assert.equal(app.saved().garden.seeds, 0);
 });
 test("The Today strip on the Levels map shows the day's three goals and the bonus, and each goal goes where it is played", () => {
@@ -751,7 +789,7 @@ test("The Today strip on the Levels map shows the day's three goals and the bonu
   app.click('today-goals', { goal: 'meadow' }); assert.equal(app.context.bloomshotState.route, 'garden'); assert(app.$('meadow-canvas').scrolled > 0);
   app.click('rush-btn'); app.click('today-goals', { goal: 'puzzles' }); assert.equal(app.context.bloomshotState.route, 'game'); assert.equal(app.games.at(-1).mode, undefined);
   app.click('rush-btn'); app.click('today-goals', { goal: 'moon' }); assert.equal(app.$('world-dialog').open, true);
-  const done = legacySave(); done.goals = { day: '2026-10-04', progress: [4, 2, 1], done: [true, true, true], bonus: true };
+  const done = legacySave(); done.goals = { day: '2026-10-04', ids: ['rush-wave', 'puzzles', 'meadow'], progress: [4, 2, 1], done: [true, true, true], bonus: true };
   app = boot(done, { today: GOAL_DAY, goals: true });
   assert.equal(app.$('today-strip').getAttribute('aria-label'), "Today's goals, 3 of 3 done. All done, +6 bonus seeds earned. New goals tomorrow.");
   assert(app.$('today-bonus').classList.contains('done')); assert.match(app.$('today-bonus').innerHTML, /today-tick/);

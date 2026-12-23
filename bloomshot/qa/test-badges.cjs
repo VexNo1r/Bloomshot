@@ -93,7 +93,7 @@ function boot(raw, { search = '', store = null, storage = new Map(), sound = nul
     BloomMeadow: { plots: Garden.plots.map((p, i) => ({ id: p.id, x: 65 + i * 50, y: 150, labelY: 180, accent: p.color })),
       decor: Garden.decor.map((d, i) => ({ id: d.id, x: 40 + i * 60, y: 200, accent: '#ffffff', icon: [40 + i * 60, 190, 40] })),
       friends: Garden.decor.map((d, i) => ({ id: d.friend.id, decorId: d.id, x: 40 + i * 60, y: 180 })), reactSeconds: 1.1,
-      drawDecorIcon: noop, drawFriendIcon: noop, draw: noop }
+      drawDecorIcon: noop, drawFriendIcon: noop, drawHedgeIcon: noop, drawHedges: noop, hedgeSpots: Garden.hedges.map((h, i) => ({ id: h.id, x: 40 + i * 45, y: 150, s: 1 })), draw: noop }
   });
   context.window = context; context.addEventListener = listen(listeners.window);
   if (prefs) {
@@ -231,9 +231,12 @@ test('A clean, untouched win earns all it can once: badges saved, 5 seeds each, 
   const saved = app.saved();
   assert.deepEqual(saved.badges, { 3: ['guardian', 'chain', 'climb'] });
   assert.deepEqual(saved.garden.badgePaid, ['3-chain', '3-climb', '3-guardian']);
-  const run = Math.min(Garden.depths.runCap, Math.floor(120 / 10) + 9) + 8 + 4;
-  assert.equal(seeds(saved) - before, run + 15, 'run, first clear and three badges');
-  assert.equal(app.$('reward-seeds').textContent, `+${run + 15} seeds`, 'the card counts them in');
+  // The day's first finished run also adds the first bloom wreath flower (rh-streak), paid alongside.
+  const wreath = saved.wreath && saved.wreath.flowers === 1 ? Garden.daily.wreathSeeds[0] : 0;
+  assert.equal(wreath, Garden.daily.wreathSeeds[0], 'the first wreath flower of the day');
+  const run = Math.min(Garden.depths.capFor(3), Math.floor(120 / 10) + 9) + 8 + 4;
+  assert.equal(seeds(saved) - before, run + 15 + wreath, 'run, first clear, three badges and the wreath flower');
+  assert.equal(app.$('reward-seeds').textContent, `+${run + 15} seeds`, 'the card counts them in (the wreath line shows its own gift)');
   const list = app.$('result-badges');
   assert.equal(list.hidden, false); assert.equal((list.innerHTML.match(/Badge earned!/g) || []).length, 3);
   for (const name of ['Untouched guardian', 'Chain 25', 'Clean climb']) assert(list.innerHTML.includes(name), name);

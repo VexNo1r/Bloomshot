@@ -93,7 +93,7 @@ function boot(raw, { search = '', store = null, storage = new Map(), sound = nul
     BloomMeadow: { plots: Garden.plots.map((p, i) => ({ id: p.id, x: 65 + i * 50, y: 150, labelY: 180, accent: p.color })),
       decor: Garden.decor.map((d, i) => ({ id: d.id, x: 40 + i * 60, y: 200, accent: '#ffffff', icon: [40 + i * 60, 190, 40] })),
       friends: Garden.decor.map((d, i) => ({ id: d.friend.id, decorId: d.id, x: 40 + i * 60, y: 180 })), reactSeconds: 1.1,
-      drawDecorIcon: noop, drawFriendIcon: noop, draw: noop }
+      drawDecorIcon: noop, drawFriendIcon: noop, drawHedgeIcon: noop, drawHedges: noop, hedgeSpots: Garden.hedges.map((h, i) => ({ id: h.id, x: 40 + i * 45, y: 150, s: 1 })), draw: noop }
   });
   context.window = context; context.addEventListener = listen(listeners.window);
   if (prefs) {
@@ -380,7 +380,9 @@ test('Booting again shows "Resume level N" with its wave; tapping it starts that
 
 test('Stars follow where the run first began: resumed, a wave-1 run can still earn three, a wave-6 run two at most, a guardian-only run one', () => {
   for (const [from, stars] of [[1, 3], [6, 2], [10, 1]]) {
-    const app = boot(player({ run: kept({ level: 3, wave: 10, lives: 3, score: 5000, from, blooms: 120, chain: 12 }) }, 2));
+    // Today's bloom wreath flower is already in, so the seeds counted here are the run's own.
+    const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const app = boot(player({ run: kept({ level: 3, wave: 10, lives: 3, score: 5000, from, blooms: 120, chain: 12 }), wreath: { flowers: 1, last: today, wreaths: 0, seen: today } }, 2));
     const had = seeds(app.saved());
     app.click('resume-btn'); app.frame(); countDone(app);
     const game = app.game(), boss = game.buds.find(b => b.boss);

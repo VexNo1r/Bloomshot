@@ -16,8 +16,13 @@
   var DAILY_LIMIT = 21, BOUQUET_GOAL = 4, BOUQUET_SEEDS = 12, BOUQUET_LIMIT = 8;
   // Each of the day's three goals (goals.js) pays once, and finishing all three pays a bonus.
   var GOAL_SEEDS = 4, GOAL_BONUS = 6;
-  // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds.
-  var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24;
+  // The bloom wreath (goals.js): the first six flowers of each seven-day wreath bring these seeds; the seventh brings a
+  // powerup instead (powers.js), so it pays no seeds here.
+  var WREATH_SEEDS = Object.freeze([4, 5, 6, 7, 8, 10]);
+  // The ten levels: a run pays up to this many seeds for its blooms, plus the first-clear and new-star seeds. Levels 1 to
+  // 4 cap at 24; each deeper level caps 4 higher (level 5 at 28, level 10 at 48), so deeper play pays more.
+  var DEPTH_LEVELS = 10, DEPTH_RUN_CAP = 24, DEPTH_CAP_STEP = 4, DEPTH_CAP_FROM = 4;
+  function depthRunCap(levelId) { return DEPTH_RUN_CAP + DEPTH_CAP_STEP * Math.max(0, Math.min(DEPTH_LEVELS, levelId) - DEPTH_CAP_FROM); }
   // Each level badge (depths.js) pays once, ever: its id is kept in badgePaid ('3-chain'), absent until the first.
   var BADGE_SEEDS = 5, BADGE_KINDS = ['guardian', 'chain', 'climb'];
   function badgeKey(levelId, badge) {
@@ -68,6 +73,20 @@
     Object.freeze({ id: 'bramble', cost: 250 }),
     Object.freeze({ id: 'maple', cost: 400 })
   ]);
+  // The Hedge Garden opens once the meadow is complete (every bed in full bloom and every decoration built). Eight
+  // topiaries to trim with earned seeds, once each, in any order, at rising prices: 3,120 seeds in all, so with the
+  // meadow (476) and the seed styles (800) seeds have about a month of things to save for. Never sold.
+  function topiary(id, name, cost, description) { return Object.freeze({ id: id, name: name, cost: cost, description: description }); }
+  var hedges = Object.freeze([
+    topiary('bunny', 'Hedge bunny', 180, 'Long leafy ears and a round tail.'),
+    topiary('swan', 'Hedge swan', 240, 'A graceful neck curled over the lawn.'),
+    topiary('teapot', 'Teapot hedge', 300, 'Spout, handle and a little lid.'),
+    topiary('spiral', 'Spiral hedge', 360, 'Round and round to a pointy top.'),
+    topiary('star', 'Star hedge', 420, 'Five neat points, trimmed by hand.'),
+    topiary('snail', 'Hedge snail', 480, 'Slow, steady and very green.'),
+    topiary('arch', 'Rose arch', 540, 'A leafy arch with roses to walk under.'),
+    topiary('castle', 'Hedge castle', 600, 'Towers, a gate and a flag on top.')
+  ]);
   function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
   function record(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
   function integer(value, maximum) {
@@ -75,6 +94,7 @@
   }
   function validPlot(id) { return typeof id === 'string' && plots.some(function (p) { return p.id === id; }); }
   function findDecor(id) { return typeof id === 'string' ? decor.filter(function (d) { return d.id === id; })[0] || null : null; }
+  function findHedge(id) { return typeof id === 'string' ? hedges.filter(function (h) { return h.id === id; })[0] || null : null; }
   function findStyle(id) { return typeof id === 'string' ? seedStyles.filter(function (s) { return s.id === id; })[0] || null : null; }
   // 'daily-YYYY-MM-DD' to a UTC day number, or null for anything that is not a real calendar date.
   function dailyDay(id) {
@@ -157,11 +177,14 @@
       var m = typeof key === 'string' && /^(\d+)-([a-z]+)$/.exec(key);
       if (m && badgeKey(Number(m[1]), m[2]) === key && badgePaid.indexOf(key) < 0) badgePaid.push(key);
     });
+    // Trimmed topiaries in the Hedge Garden, cleaned and kept in catalog order. A save from before it has none.
+    var savedHedges = own(source, 'hedges') && Array.isArray(source.hedges) ? source.hedges : [];
+    var trimmed = hedges.filter(function (h) { return savedHedges.indexOf(h.id) >= 0; }).map(function (h) { return h.id; });
     var out = { version: 1,
       seeds: isNew ? 4 : (own(source, 'seeds') ? integer(source.seeds, MAX_SEEDS) : 0),
       selectedId: own(source, 'selectedId') && validPlot(source.selectedId) ? source.selectedId : 'sunbell',
       levels: levels, receipts: receipts, campaignBest: campaignBest, moonBest: moonBest, koiBest: koiBest, depthBest: depthBest,
-      dailyBest: dailyBest, bouquets: bouquets, decor: built, grown: grown,
+      dailyBest: dailyBest, bouquets: bouquets, decor: built, grown: grown, hedges: trimmed,
       starterSeeds: isNew ? 4 : (own(source, 'starterSeeds') ? integer(source.starterSeeds, 4) : 0),
       totalSeedsEarned: own(source, 'totalSeedsEarned') ? integer(source.totalSeedsEarned, MAX_TOTAL) : 0,
       totalSeedsSpent: own(source, 'totalSeedsSpent') ? integer(source.totalSeedsSpent, MAX_TOTAL) : 0 };
@@ -201,7 +224,7 @@
       if (!Number.isInteger(reward.levelId) || reward.levelId < 1 || reward.levelId > DEPTH_LEVELS || !Number.isInteger(reward.stars) || reward.stars < 0 || reward.stars > 3 ||
         !Number.isInteger(reward.blooms) || reward.blooms < 0 || !Number.isInteger(reward.wave) || reward.wave < 1 || reward.wave > 10) return result(0, 'invalid-reward');
       // Every finished level run pays for the flowers it bloomed, won or not; new stars pay like a garden's.
-      earned = Math.min(DEPTH_RUN_CAP, Math.floor(reward.blooms / 10) + reward.wave - 1);
+      earned = Math.min(depthRunCap(reward.levelId), Math.floor(reward.blooms / 10) + reward.wave - 1);
       if (reward.blooms > 0) earned = Math.max(1, earned);
       if (reward.stars > 0) {
         var had = Math.max(next.depthBest[reward.levelId] || 0, integer(reward.previousStars, 3));
@@ -233,6 +256,9 @@
       if (paid.indexOf(key) >= 0) return result(0, 'duplicate', true);
       next.badgePaid = paid.concat(key).sort();
       earned = BADGE_SEEDS;
+    } else if (reward.mode === 'wreath') {
+      if (dailyDay('daily-' + reward.day) === null || !Number.isInteger(reward.flower) || reward.flower < 1 || reward.flower > WREATH_SEEDS.length) return result(0, 'invalid-reward');
+      earned = WREATH_SEEDS[reward.flower - 1];
     } else return result(0, 'invalid-mode');
     // Record even valid zero-seed results: the same completion cannot later be edited and claimed.
     next.receipts.push(runId);
@@ -294,6 +320,23 @@
     next.totalSeedsSpent = Math.min(MAX_TOTAL, next.totalSeedsSpent + item.cost);
     return result(true, 'grown', item.cost);
   }
+  // Whether every bed is in full bloom and every decoration is built: what opens the Hedge Garden.
+  function meadowDone(current) {
+    return plots.every(function (p) { return current.levels[p.id] >= 3; }) && decor.every(function (d) { return current.decor.indexOf(d.id) >= 0; });
+  }
+  // Trims one topiary in the Hedge Garden with earned seeds, once, after the meadow is complete.
+  function trim(state, hedgeId) {
+    var next = normalize(state), item = findHedge(hedgeId);
+    function result(success, reason, cost) { return { state: next, success: success, reason: reason, cost: cost }; }
+    if (!item) return result(false, 'unknown-hedge', 0);
+    if (next.hedges.indexOf(item.id) >= 0) return result(false, 'trimmed', item.cost);
+    if (!meadowDone(next)) return result(false, 'locked', item.cost);
+    if (next.seeds < item.cost) return result(false, 'insufficient-seeds', item.cost);
+    next.seeds -= item.cost;
+    next.hedges = hedges.filter(function (h) { return h.id === item.id || next.hedges.indexOf(h.id) >= 0; }).map(function (h) { return h.id; });
+    next.totalSeedsSpent = Math.min(MAX_TOTAL, next.totalSeedsSpent + item.cost);
+    return result(true, 'trimmed', item.cost);
+  }
   function select(state, plotId) {
     var next = normalize(state);
     if (validPlot(plotId)) next.selectedId = plotId;
@@ -323,7 +366,13 @@
       var done = current.grown.indexOf(s.id) >= 0;
       return { id: s.id, cost: s.cost, grown: done, canGrow: !done && current.seeds >= s.cost };
     });
+    var open = meadowDone(current);
+    var topiaries = hedges.map(function (h) {
+      var done = current.hedges.indexOf(h.id) >= 0;
+      return { id: h.id, name: h.name, cost: h.cost, description: h.description, trimmed: done, canTrim: open && !done && current.seeds >= h.cost };
+    });
     return { seeds: current.seeds, selectedId: current.selectedId, styles: styles, grownStyles: current.grown.length,
+      hedgeOpen: open, hedges: topiaries, trimmedHedges: current.hedges.length, totalHedges: hedges.length,
       totalStages: totalStages, completedPlots: completedPlots, totalPlots: plots.length,
       decor: pieces, builtDecor: builtDecor, totalDecor: decor.length,
       complete: completedPlots === plots.length && builtDecor === decor.length,
@@ -331,8 +380,8 @@
       nextCost: current.levels[current.selectedId] < 3 ? COSTS[current.levels[current.selectedId]] : null,
       plots: beds };
   }
-  return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, select: select, summary: summary, week: week,
-    daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS }),
-    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP }),
+  return Object.freeze({ plots: plots, decor: decor, seedStyles: seedStyles, hedges: hedges, normalize: normalize, grant: grant, plant: plant, build: build, grow: grow, trim: trim, select: select, summary: summary, week: week,
+    daily: Object.freeze({ firstClear: [6, 8, 10], perStar: 2, bouquetGoal: BOUQUET_GOAL, bouquetSeeds: BOUQUET_SEEDS, goalSeeds: GOAL_SEEDS, goalBonus: GOAL_BONUS, wreathSeeds: WREATH_SEEDS }),
+    depths: Object.freeze({ levels: DEPTH_LEVELS, runCap: DEPTH_RUN_CAP, capFor: depthRunCap }),
     badge: Object.freeze({ seeds: BADGE_SEEDS, kinds: BADGE_KINDS.slice() }) });
 });

@@ -82,6 +82,11 @@ async function main() {
     await click('#back-btn'); check('exit returns to map', (await state()).route === 'levels');
     await click('#resume-btn'); check('resume restores the active level', (await state()).route === 'game' && (await state()).level === 1);
     await click('#back-btn'); await click('#garden-btn'); check('garden navigation works', (await state()).route === 'garden');
+    // The Hedge Garden waits, locked, under Decorate; a tap on a topiary says how to open it and buys nothing.
+    check('the Hedge Garden shows locked on a new meadow', await page.locator('#hedge-panel').evaluate(el => el.classList.contains('locked')) && await page.locator('#hedge-lock').isVisible());
+    await click('[data-hedge="bunny"]');
+    check('a locked topiary says to finish the meadow', (await page.locator('#toast').textContent()).includes('Finish your meadow to open the Hedge Garden.')
+      && await page.evaluate(() => !(JSON.parse(localStorage.getItem('bloomshot.qa.v1')).garden?.hedges || []).length));
     await click('#puzzle-section summary'); await click('[data-level="1"]'); check('garden puzzle starts from its card', (await state()).route === 'game' && (await state()).level === 1);
     await click('#back-btn'); await click('#collection-btn'); check('collection opens', (await state()).route === 'collection');
     for (const world of ['moon', 'koi']) {
@@ -128,6 +133,20 @@ async function main() {
     check('Back goes to the Hall', (await state()).route === 'hall');
     await click('#hall-back'); check('the Hall goes back to the Levels map', (await state()).route === 'levels');
     check('a rematch saves no level run and changes no stars', await page.evaluate(() => { const save = JSON.parse(localStorage.getItem('bloomshot.qa.v1')); return !save.run && save.depths[2].stars === 1 && !save.hall; }));
+    // A finished meadow opens the Hedge Garden: a real tap trims the bunny once, and too few seeds trims nothing.
+    await page.evaluate(() => { const save = JSON.parse(localStorage.getItem('bloomshot.qa.v1'));
+      save.garden = { version: 1, seeds: 200, levels: { sunbell: 3, coral: 3, lilac: 3, honey: 3, moon: 3, dawn: 3 }, decor: ['bench', 'birdhouse', 'lilies', 'beehive', 'lanterns', 'tree'] };
+      localStorage.setItem('bloomshot.qa.v1', JSON.stringify(save)); });
+    await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await advance(300);
+    await click('#garden-btn');
+    check('a finished meadow opens the Hedge Garden', await page.locator('#hedge-panel').evaluate(el => !el.classList.contains('locked')) && await page.locator('#hedge-lock').isHidden());
+    await click('[data-hedge="bunny"]'); await advance(1200);
+    const hedgeSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('bloomshot.qa.v1')).garden);
+    check('tapping the hedge bunny trims it for 180 seeds', JSON.stringify((await hedgeSave()).hedges) === '["bunny"]' && (await hedgeSave()).seeds === 20
+      && (await page.locator('#hedge-count').textContent()) === '1/8 trimmed' && (await page.locator('#hedge-canvas').getAttribute('data-trimmed')) === '1');
+    await page.locator('#hedge-panel').screenshot({ path: path.join(output, `${key}-hedge-garden.png`) });
+    await click('[data-hedge="swan"]');
+    check('too few seeds trims nothing and says how many more', (await page.locator('#toast').textContent()) === '220 more seeds for the hedge swan.' && (await hedgeSave()).hedges.length === 1);
     await context.close(); console.log(`Checked real controls at ${key}`);
   }
   assert.deepEqual(errors, [], 'no browser runtime exceptions'); assert.deepEqual(external, [], 'no external service or tracking requests');

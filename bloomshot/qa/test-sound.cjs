@@ -12,7 +12,7 @@ const CUES = [
   ['bounce', { kind: 'wall', x: 10 }], ['bounce', { kind: 'bumper', x: 200 }], ['bounce', { kind: 'rock', x: 400 }],
   ['launch', {}], ['launch', { wave: 2, count: 3 }], ['rotate', { bumper: {} }], ['tap', {}], ['crack', { bud: { x: 90 }, chain: true }],
   ['won', { bonus: 500, stars: 3 }], ['won', { wave: 10, lives: 1, stars: 1 }], ['burst', { combo: 12, bud: { x: 210 } }], ['split', { x: 200, count: 2 }],
-  ['wave', { wave: 1 }], ['wave', { wave: 10, boss: true }], ['cleared', { wave: 3 }], ['plant', { x: 120 }], ['gate', { x: 300 }], ['current', { x: 50 }],
+  ['wave', { wave: 1 }], ['wave', { wave: 10, boss: true }], ['cleared', { wave: 3 }], ['plant', { x: 120 }], ['hedge', { x: 200 }], ['gate', { x: 300 }], ['current', { x: 50 }],
   ['shimmer', { combo: 5 }], ['shimmer', { combo: 20 }],
   ['friend', { kind: 'cat' }], ['friend', { kind: 'bluebird' }], ['friend', { kind: 'frog' }], ['friend', { kind: 'bee' }], ['friend', { kind: 'firefly' }], ['friend', { kind: 'squirrel' }],
   ['life', { lives: 2, x: 200 }], ['puff', { bud: { x: 210 }, count: 3 }], ['shield', { x: 210, shell: true }], ['boss', { bud: { x: 210 } }], ['drop', { wave: 3, buds: 4 }],
