@@ -51,15 +51,15 @@ Touching flowers of one color now bloom together, bunches are bigger and packed 
 | 3 | 99% → 99% | 100% → 98% | 7% → 7% | 4% → 1% | 1.80 → 2.58 | 28% → 36% | 3.1 → 2.7 | 43 → 53 |
 | 4 | 78% → 85% | 94% → 96% | 0% → 0% | 0% → 0% | 1.73 → 2.34 | 25% → 33% | 4.3 → 3.7 | 69 → 68 |
 | 5 | 84% → 85% | 99% → 97% | 4% → 4% | 0% → 0% | 1.74 → 2.47 | 26% → 36% | 3.1 → 2.7 | 54 → 56 |
-| 6 | 76% → 79% | 97% → 94% | 0% → 0% | 0% → 0% | 1.53 → 2.15 | 23% → 32% | 3.4 → 3.1 | 67 → 67 |
-| 7 | 77% → 84% | 91% → 91% | 0% → 0% | 0% → 0% | 1.70 → 2.73 | 27% → 41% | 3.2 → 2.6 | 73 → 58 |
-| 8 | 72% → 78% | 94% → 93% | 1% → 3% | 0% → 0% | 1.82 → 2.57 | 27% → 36% | 3.5 → 2.8 | 80 → 65 |
-| 9 | 74% → 76% | 91% → 93% | 0% → 1% | 0% → 0% | 1.52 → 2.37 | 21% → 33% | 3.2 → 2.4 | 79 → 67 |
-| 10 | 58% → 66% | 93% → 97% | 0% → 0% | 0% → 0% | 1.55 → 2.14 | 22% → 31% | 4.2 → 3.6 | 112 → 97 |
+| 6 | 76% → 77% | 97% → 97% | 0% → 0% | 0% → 0% | 1.53 → 2.14 | 23% → 32% | 3.4 → 3.2 | 67 → 65 |
+| 7 | 77% → 80% | 91% → 97% | 0% → 0% | 0% → 0% | 1.70 → 2.79 | 27% → 42% | 3.2 → 2.5 | 73 → 56 |
+| 8 | 72% → 73% | 94% → 95% | 1% → 1% | 0% → 0% | 1.82 → 2.51 | 27% → 35% | 3.5 → 2.9 | 80 → 73 |
+| 9 | 74% → 89% | 91% → 94% | 0% → 1% | 0% → 0% | 1.52 → 2.33 | 21% → 33% | 3.2 → 2.5 | 79 → 67 |
+| 10 | 58% → 74% | 93% → 99% | 0% → 0% | 0% → 0% | 1.55 → 2.08 | 22% → 31% | 4.2 → 3.7 | 112 → 97 |
 
-The Level 8 row was rerun after its wave 9 Lodestone moved (below); the rest of the table did not change with it.
+Levels 6 to 10 were measured again after the finishing tune at the end of this section (one crown fix and a few wave eases); Levels 1 to 5 did not change with it.
 
-Across all ten levels the average bot's blooms per shot went from 1.71 to 2.54 (+48%), shots of three or more blooms from 26% to 37%, and the median attempt from 3.3 to 2.8 minutes. Starting from a reached wave shortens replays further; those runs are not in this table.
+Across all ten levels the average bot's blooms per shot went from 1.71 to 2.53 (+48%), shots of three or more blooms from 26% to 37%, and the median attempt from 3.3 to 2.8 minutes. Starting from a reached wave shortens replays further; those runs are not in this table.
 
 What set the curve, all in `depths.js`, `bosses.js` and `rush.js`:
 
@@ -68,7 +68,20 @@ What set the curve, all in `depths.js`, `bosses.js` and `rush.js`:
 - Level 3 waves 8 and 9 lost one hit per bud; Level 5 wave 9 lost its three-hit bud; Level 8 wave 5 falls slower (d 12.5 to 11.5) with one fewer cup, and wave 7 lost one hit per bud; Level 8 wave 9's Lodestone starts 10 px higher (210, 256) so a careful player never loses a life to it; Level 9's guardian wave keeps its old fall speed (d 8.5 to 7.9 against the new pace).
 - Guardian health, to trim the Level 7 to 10 fights by about 15-20%: Ember Rose 100 to 78, Geode King 104 to 88, Thornmother 100 to 85, The Starseed 200 to 145. Mother Morel (Level 3) went up, 62 to 78, because chains made her fight too short. Thornmother's briar patch now takes the highest buds of a bunch.
 
-Shortfalls against the stage targets: the good bot is at 91-94% on Levels 6 to 9 (target 95%; before it was 91-97%), Level 10's average bot is at 66% (target about 70%), and lazy mashing wins slightly more on Level 1 (77% to 79%), Level 8 (1% to 3%) and Level 9 (0% to 1%). One block of 96 seeds moves a level by up to 7 points from luck alone, so most of these are within noise; Level 8 lazy is the one to watch. Hall par times were not changed.
+Shortfalls against the stage targets before the finishing tune below: the good bot was at 91-94% on Levels 6 to 9 (target 95%), Level 10's average bot at 66% (target about 70%), and lazy mashing won slightly more on Level 1 (77% to 79%), Level 8 (1% to 3%) and Level 9 (0% to 1%). One block of 96 seeds moves a level by up to 7 points from luck alone. Hall par times were not changed.
+
+Finishing tune (the owner asked for "challenging, but not super challenging"), Levels 6 to 10 only, all in `depths.js`. Lives lost per wave (`lost` counts, 96 runs) showed where careful players lost; each change targets one of those spikes:
+
+- Level 6 wave 8 falls a little slower (d 13 to 12.5).
+- Level 7 wave 6: the two outer columns lost their acorn cups (the middle one keeps its cups and the chimney); its fall pace 2.17 to 2.25 keeps the average player's rate from rising with it.
+- Level 8 wave 5's geodes start 14 px higher (y 222) and wave 7's 14 px higher (y 226), so they no longer sink to the line before the bunches; wave 7 falls slower (d 13 to 12.5) and its buds take two hits instead of one, which holds rough mashing to the November rate.
+- Level 9 wave 4 falls slower (d 12 to 10.8) and its mole moved from the low left (90, 280, where its hills reached the line about 5 s in) to the middle between the four bunches (210, 165); wave 8 falls slower (d 13 to 12.5) and its inkcap starts 24 px higher (y 240).
+- Level 10 wave 9 falls slower (d 13.5 to 13).
+- A crown that a color link reached used to restart the six-step limit for its bunch-mates, so a line of bunches could chain across the board; the mates now carry on the link's count (`rush.js`, `qa/test-links.cjs`). It changed no measured rate.
+
+Held-out check, seed offset 1701, 48 runs per cell, before (commit 821491e) → after: average 81 → 75, 81 → 88, 75 → 79, 79 → 83, 85 → 81 (Levels 6 to 10); good 94 → 92, 90 → 100, 96 → 98, 90 → 96, 94 → 90; lazy 0 → 0, 0 → 2, 2 → 4, 0 → 2, 0 → 0; wild 0 everywhere. Lazy mashing over 384 runs (offset 701), before → after: Level 6 0% → 0%, Level 8 1.6% → 1.3%, Level 9 0.3% → 0.3%; after, Level 7 0.3% and Level 10 0%; wild 0% on every level. Across both blocks the good bot wins 95.8% of its runs on Levels 6 to 10 (690 of 720) (it was 92.5% on the held-out block before).
+
+Shortfalls: the good bot's rate on a single level still moves by 5 to 8 points between blocks (Level 6 97% and 92%, Level 10 99% and 90%), so "95% on every level" holds on the pooled numbers, not on every block. Level 9 is the outlier for the average bot (89% on offset 701, 83% held out, target about 75%): its briars and mole cost both bots in the same places, and every pace that brought the average bot down to the high 70s (2.92 to 3.15) took the good bot below 91%, so this tune kept the good bot's rate. Over 384 runs lazy mashing wins one run on Level 7 and one on Level 9 (0.3% each, against 0% in the November table's 96 runs; Level 9 was 0.3% before this tune too) and 1.3% on Level 8 (November 1%); in 48-run blocks one or two lucky lazy runs show as 2 to 4%.
 
 ## November 21 curve (turning shells and difficulty pass)
 
