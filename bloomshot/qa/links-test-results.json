@@ -1,6 +1,6 @@
 {
   "passed": 10,
-  "failed": 0,
+  "failed": 1,
   "results": [
     {
       "name": "A bloom sets off touching buds of its own colour only, a step at a time",
@@ -9,6 +9,11 @@
     {
       "name": "A cascade stops after LINK_DEPTH steps",
       "passed": true
+    },
+    {
+      "name": "A crown a link reaches opens its bunch, but its mates carry on the count, so crowns never restart the depth cap",
+      "passed": false,
+      "error": "AssertionError [ERR_ASSERTION]: the far bunches are left for another shot\n    at /home/claude/wt-ov2/bloomshot/qa/test-links.cjs:65:3\n    at test (/home/claude/wt-ov2/bloomshot/qa/test-links.cjs:13:9)\n    at Object.<anonymous> (/home/claude/wt-ov2/bloomshot/qa/test-links.cjs:56:1)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)\n    at Function._load (node:internal/modules/cjs/loader:1309:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49"
     },
     {
       "name": "Links refund nothing: only the touched flower wins its seed back, so a mashed cascade never refills the pod",

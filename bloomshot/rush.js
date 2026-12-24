@@ -683,7 +683,12 @@
         const mates = this.buds.filter(other => other !== bud && other.group === bud.group && !other.bloomed && !this.pending.some(item => item.id === other.id));
         const small = this.buds.filter(other => other.group === bud.group).length <= 3;
         (small ? mates.slice(0, 2) : mates.filter(other => touching(bud, other)))
-          .forEach((other, index) => this.pending.push(this._link(other.id, this.time + (index + 1) * (small ? 0.11 : 0.07), bud, 'relay')));
+          .forEach((other, index) => {
+            const item = this._link(other.id, this.time + (index + 1) * (small ? 0.11 : 0.07), bud, 'relay');
+            // Mates of a crown a link reached carry on that link's count, so crowns never restart a cascade's LINK_DEPTH.
+            if (link && link.steps) item.steps = link.steps;
+            this.pending.push(item);
+          });
       }
       if (!bud.boss) this._colorLinks(bud, link);
       if (!credit) return;
@@ -700,7 +705,8 @@
     // item that bloomed this bud, if any; its colour steps count toward LINK_DEPTH.
     _colorLinks(bud, link) {
       if (!linkable(bud)) return;
-      const steps = (link && link.via === 'color' ? link.steps || 1 : 0) + 1;
+      // A link's own step count, or the count a crown's mates carried on from the link that reached the crown.
+      const steps = (link && link.via === 'color' ? link.steps || 1 : link && link.steps || 0) + 1;
       if (steps > LINK_DEPTH) return;
       for (const other of this.buds) {
         if (other === bud || other.bloomed || other.type !== bud.type || !linkable(other) || other.hidden || !touching(bud, other)) continue;

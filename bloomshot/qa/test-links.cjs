@@ -53,6 +53,17 @@ test('A cascade stops after LINK_DEPTH steps', () => {
   assert.deepEqual(steps, Array.from({ length: LINK_DEPTH }, (_, i) => i + 1));
   assert(!line[LINK_DEPTH + 1].bloomed);
 });
+test('A crown a link reaches opens its bunch, but its mates carry on the count, so crowns never restart the depth cap', () => {
+  // Bunches of sky buds, each crown touching the last bud of the bunch before: without the carry, every crown would
+  // start a fresh LINK_DEPTH and one seed would sweep the whole line.
+  const buds = [];
+  for (let g = 0; g < 10; g++) for (let i = 0; i < 3; i++) buds.push(bud(20 + (g * 3 + i) * 13, 120, 'sky', { group: 'c' + g, relay: i === 0, r: 5 }));
+  const game = board(buds);
+  shoot(game, buds[0]); advance(game, 2);
+  const steps = game.drainEvents().filter(e => e.type === 'bloom' && e.via === 'color').map(e => e.linkStep);
+  assert(steps.length && Math.max(...steps) <= LINK_DEPTH, 'no link went past the cap');
+  assert(buds.some(b => !b.bloomed), 'the far bunches are left for another shot');
+});
 test('Links refund nothing: only the touched flower wins its seed back, so a mashed cascade never refills the pod', () => {
   assert.equal(LINK_REFUND, 0); assert.equal(CHAIN_REFUND, REFUND / 2, 'a crown\'s or puffcap\'s chain refunds half');
   const line = row(4, 'sky');
