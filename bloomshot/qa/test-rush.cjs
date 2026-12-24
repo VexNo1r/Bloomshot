@@ -447,7 +447,7 @@ test('Endless Rush no longer has its own fever; long chains stay plain until the
   for (const b of game.buds) game.strike(b);
   assert.equal(game.bestCombo, 30); assert.equal(game.events.filter(e => e.type === 'fever').length, 0); assert.equal(game.feverTime, 0);
 });
-test('A checkpoint run starts at wave 6 with three lives and no score, and can earn at most two stars', () => {
+test('A run started at wave 6 has three lives and no score, and can earn one star; from waves 2 to 5 two', () => {
   const plan = { id: 2, name: 'Root Tunnels', waves: 10, wave: n => Depths.wave(2, n) };
   const game = new RushGame({ plan, startWave: Depths.checkpoint });
   assert.equal(game.wave, 6); assert.equal(game.startWave, 6); assert.equal(game.lives, 3); assert.equal(game.score, 0);
@@ -455,7 +455,11 @@ test('A checkpoint run starts at wave 6 with three lives and no score, and can e
   assert.equal(game.snapshot().startWave, 6);
   game.started = true; game.status = 'flying';
   for (let wave = 6; wave <= 10 && !game.over; wave++) { game.drops = []; for (const b of game.buds) while (!b.bloomed) game.strike(b, true); advance(game, 2.6); }
-  assert.equal(game.status, 'won'); assert.equal(game.lives, 3); assert.equal(game.stars, 2, 'three lives kept, two stars from a checkpoint');
+  assert.equal(game.status, 'won'); assert.equal(game.lives, 3); assert.equal(game.stars, 1, 'three lives kept, one star from wave 6');
+  for (const [start, cap] of [[1, 3], [2, 2], [5, 2], [6, 1], [9, 1], [10, 1]]) {
+    assert.equal(Depths.starCap(start), cap, `the cap from wave ${start}`);
+    const run = new RushGame({ plan, startWave: start }); run.started = true; run.wave = 10; run._clearLevel(); assert.equal(run.stars, cap, `a clear from wave ${start}`);
+  }
   const full = new RushGame({ plan }); assert.equal(full.wave, 1); assert.equal(full.startWave, 1);
   full.started = true; full.wave = 10; full._clearLevel(); assert.equal(full.stars, 3);
   assert.equal(new RushGame({ plan, startWave: 40 }).wave, 10, 'never past the last wave'); assert.equal(new RushGame({ startWave: 6 }).wave, 1, 'endless Rush has no checkpoint');
@@ -505,6 +509,15 @@ test('The sun fan, the multiplier badge and the gold sky draw cleanly through a 
     assert(frame(reducedMotion) > 20); assert(!texts.some(t => /^×/.test(t)), 'no badge before a chain');
     game._charge(14, { by: 1 }); frame(reducedMotion);
     game.combo = 6; game.lastHitAt = game.time; game.multAt = game.time; frame(reducedMotion); assert(texts.includes('×2'), 'the badge shows the multiplier');
+    assert(!texts.some(t => /in a row$/.test(t)), 'a short chain shows no count');
+    game.combo = 14; frame(reducedMotion); assert(!texts.includes('14 in a row'), 'not before 15');
+    game.combo = 15; frame(reducedMotion); assert(texts.includes('15 in a row'), 'from 15 in a row the count shows under the badge');
+    game.combo = 132; frame(reducedMotion); assert(texts.includes('132 in a row'));
+    // A praise headline that already says the count (at a milestone) is the only one on screen.
+    game.combo = 75; game.floaters = [{ kind: 'combo', x: 210, y: 300, text: 'Spectacular!', label: '75 in a row', tier: 4, life: .9, maxLife: 1.05 }];
+    frame(reducedMotion); assert.equal(texts.filter(t => t === '75 in a row').length, 1, `'75 in a row' shows once (${texts.join(' | ')})`);
+    game.floaters = []; frame(reducedMotion); assert(texts.includes('75 in a row'), 'the small count comes back after the headline');
+    game.combo = 6;
     game._charge(game._sunNeed() - game.sunCharge, { by: 1 }); assert(game.superBloom > 0);
     for (const t of [0, .2, 1.7, 3.3, 5.6, 5.95]) { advance(game, t - (6 - game.superBloom)); frame(reducedMotion); }
     advance(game, .2); assert.equal(game.superBloom, 0); frame(reducedMotion);

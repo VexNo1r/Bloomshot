@@ -1,5 +1,5 @@
 {
-  "passed": 28,
+  "passed": 33,
   "failed": 0,
   "observations": {
     "starterSeeds": 4,
@@ -18,6 +18,11 @@
       100
     ],
     "completeDecorCost": 320,
+    "seedStyleCosts": [
+      150,
+      250,
+      400
+    ],
     "decentRush": {
       "blooms": 24,
       "wave": 3,
@@ -46,6 +51,18 @@
       "bloomsPerSeed": 10,
       "plusWavesReached": true,
       "cap": 24,
+      "capByLevel": [
+        24,
+        24,
+        24,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44,
+        48
+      ],
       "firstClearByStars": {
         "1": 8,
         "2": 10,
@@ -171,6 +188,26 @@
     },
     {
       "name": "Level runs pay for their blooms, won or lost, and new stars on a level pay once like a garden",
+      "passed": true
+    },
+    {
+      "name": "Levels 1 to 4 still cap a run at 24 seeds; each deeper level caps 4 higher, up to 48 on level 10",
+      "passed": true
+    },
+    {
+      "name": "Below the cap the formula is unchanged: a seed per 10 blooms plus waves reached, at least 1 for any bloom",
+      "passed": true
+    },
+    {
+      "name": "Three seed styles cost 150, 250 and 400 seeds, grow once each in any order, and refuse too few seeds",
+      "passed": true
+    },
+    {
+      "name": "Grown styles save as a cleaned list that an old save loads without and every normalize keeps",
+      "passed": true
+    },
+    {
+      "name": "Summary lists each seed style with its price and whether it is grown or affordable, and the meadow can be complete without them",
       "passed": true
     }
   ]

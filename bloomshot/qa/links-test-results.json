@@ -1,0 +1,51 @@
+{
+  "passed": 10,
+  "failed": 1,
+  "results": [
+    {
+      "name": "A bloom sets off touching buds of its own colour only, a step at a time",
+      "passed": true
+    },
+    {
+      "name": "A cascade stops after LINK_DEPTH steps",
+      "passed": true
+    },
+    {
+      "name": "A crown a link reaches opens its bunch, but its mates carry on the count, so crowns never restart the depth cap",
+      "passed": false,
+      "error": "AssertionError [ERR_ASSERTION]: the far bunches are left for another shot\n    at /home/claude/wt-ov2/bloomshot/qa/test-links.cjs:65:3\n    at test (/home/claude/wt-ov2/bloomshot/qa/test-links.cjs:13:9)\n    at Object.<anonymous> (/home/claude/wt-ov2/bloomshot/qa/test-links.cjs:56:1)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)\n    at Function._load (node:internal/modules/cjs/loader:1309:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49"
+    },
+    {
+      "name": "Links refund nothing: only the touched flower wins its seed back, so a mashed cascade never refills the pod",
+      "passed": true
+    },
+    {
+      "name": "Links feed the chain, the score and the sun like any credited chain bloom",
+      "passed": true
+    },
+    {
+      "name": "Guardians, their parts, kit summons, foes, puffcaps, geodes, gems and gifts neither take nor send links",
+      "passed": true
+    },
+    {
+      "name": "A guardian blooming does not send colour links (its own gold sweep blooms the wave)",
+      "passed": true
+    },
+    {
+      "name": "A ringed bud only cracks from a link and holds the cascade; a cupped bud blooms",
+      "passed": true
+    },
+    {
+      "name": "A shelled bud takes a link only through its opening",
+      "passed": true
+    },
+    {
+      "name": "A briar link counts toward its patch, and a whole patch linked in time stays bloomed",
+      "passed": true
+    },
+    {
+      "name": "An uncredited strike (a script or a test) still links but earns nothing",
+      "passed": true
+    }
+  ]
+}

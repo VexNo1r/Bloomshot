@@ -2460,25 +2460,29 @@
     ctx.restore();
   }
   // The fire salamander, basking on a column top above the right-hand pool, its belly lit from below.
+  // The basking salamander is scenery, so it wears dusky, smoky colours at .8 strength: the bright red and yellow
+  // spots belong to the pieces in play, and it never reads as one of them.
+  const SALAMANDER = { line: '#4a2622', top: '#7a4436', mid: '#8e5640', low: '#a87458', tail: '#80483a', rim: 'rgba(214,160,120,.4)', spot: '#b89464', leg: '#74402f', foot: '#8e5640', mouth: '#3e1c18', cheek: 'rgba(200,160,140,.4)', belly: 'rgba(214,180,140,.55)' };
   function emberSalamander(ctx, x, y, s, flip) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -s : s, s);
-    const line = '#7a2618', skin = lin(ctx, 0, -12, 0, 2, [[0, '#c8462a'], [.6, '#e86438'], [1, '#ffa45e']]), spot = '#ffd36a';
+    const C = SALAMANDER;
+    ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -s : s, s); ctx.globalAlpha *= .8;
+    const line = C.line, skin = lin(ctx, 0, -12, 0, 2, [[0, C.top], [.6, C.mid], [1, C.low]]), spot = C.spot;
     soft(ctx, () => ctx.ellipse(2, 1.5, 22, 2.4, 0, 0, TAU), 'rgba(12,4,10,.55)', 2);
     const tail = [[14, -3], [22, -2], [26, 4], [24, 12], [19, 15]];
-    stroke(ctx, tail, line, 6); stroke(ctx, tail, '#d4502e', 4); stroke(ctx, tail.map(([px, py]) => [px + .8, py + .4]), 'rgba(255,170,100,.55)', 1.2);
-    for (const [lx, ly, a] of [[-8, 0, -.5], [8, 0, .5]]) { ctx.save(); ctx.translate(lx, ly); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 1.6, 2, 3.4, 0, 0, TAU); ctx.fillStyle = '#b8402a'; ctx.fill(); ctx.restore(); }
+    stroke(ctx, tail, line, 6); stroke(ctx, tail, C.tail, 4); stroke(ctx, tail.map(([px, py]) => [px + .8, py + .4]), C.rim, 1.2);
+    for (const [lx, ly, a] of [[-8, 0, -.5], [8, 0, .5]]) { ctx.save(); ctx.translate(lx, ly); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 1.6, 2, 3.4, 0, 0, TAU); ctx.fillStyle = C.leg; ctx.fill(); ctx.restore(); }
     const body = [[-14, -2], [-8, -7.6], [4, -8], [15, -5], [16, -1], [4, .6], [-8, .6]];
     shape(ctx, body, skin, line, 1.1);
-    stroke(ctx, [[-8, -.2], [4, 0], [13, -1.2]], 'rgba(255,214,150,.8)', 1.1);
+    stroke(ctx, [[-8, -.2], [4, 0], [13, -1.2]], C.belly, 1.1);
     for (const [sx, sy, sr] of [[-4, -5, 1.6], [3, -6, 1.3], [9, -4.4, 1.2], [21, 0, 1], [24.4, 7, 1]]) dot(ctx, sx, sy, sr, spot);
     const head = [[-24, -3], [-22.4, -9.6], [-15, -12], [-9, -8.6], [-8, -2], [-15, .8], [-21.6, .6]];
     shape(ctx, head, skin, line, 1.1);
-    stroke(ctx, [[-22, -.6], [-15, .2], [-9.5, -1.6]], 'rgba(255,214,150,.75)', 1);
+    stroke(ctx, [[-22, -.6], [-15, .2], [-9.5, -1.6]], C.belly, 1);
     dot(ctx, -13, -10.4, 1.3, spot);
     dot(ctx, -18.4, -6.4, 2.2, '#2a0d0a'); dot(ctx, -19.1, -7.2, .8, '#ffffff');
-    ctx.beginPath(); ctx.moveTo(-23, -2.2); ctx.quadraticCurveTo(-19, .2, -15.4, -2.6); ctx.strokeStyle = '#5a160e'; ctx.lineWidth = .9; ctx.stroke();
-    dot(ctx, -14.6, -4.4, 1.5, 'rgba(255,200,170,.6)');
-    for (const [lx, a] of [[-11, -.3], [6, .4]]) { ctx.save(); ctx.translate(lx, 0); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 1.8, 2.2, 3.6, 0, 0, TAU); ctx.fillStyle = '#e86438'; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = .9; ctx.stroke(); for (const t of [-1.4, 0, 1.4]) dot(ctx, t, 5.2, .7, line); ctx.restore(); }
+    ctx.beginPath(); ctx.moveTo(-23, -2.2); ctx.quadraticCurveTo(-19, .2, -15.4, -2.6); ctx.strokeStyle = C.mouth; ctx.lineWidth = .9; ctx.stroke();
+    dot(ctx, -14.6, -4.4, 1.5, C.cheek);
+    for (const [lx, a] of [[-11, -.3], [6, .4]]) { ctx.save(); ctx.translate(lx, 0); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 1.8, 2.2, 3.6, 0, 0, TAU); ctx.fillStyle = C.foot; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = .9; ctx.stroke(); for (const t of [-1.4, 0, 1.4]) dot(ctx, t, 5.2, .7, line); ctx.restore(); }
     ctx.restore();
   }
   // The floor: the worn tops of short columns, a causeway in perspective, dark except where a pool lights it; the
@@ -2552,9 +2556,8 @@
     bloom(ctx, 30, 460, 54, '255,120,50', .32);
     for (const [w, c] of [[9, 'rgba(255,110,50,.16)'], [4.4, '#c8481c'], [2.8, '#ff9338'], [1.1, '#ffe8a8']]) stroke(ctx, fall, c, w);
     magma(ctx, [[17, 416], [24, 411], [30, 412], [36, 409]], .75);
-    // Bracket fungi on the left wall, the salamander basking on the right.
+    // Bracket fungi on the left wall.
     for (const [x, y, w] of [[34, 352, 13], [34, 338, 9], [62, 404, 11]]) emberBracket(ctx, x, y, w, false);
-    emberSalamander(ctx, 350, 318, 1.05, false);
     // The floor, the launch stone and the lava pools.
     emberFloor(ctx);
     soft(ctx, () => ctx.ellipse(210, 520, 80, 22, 0, 0, TAU), 'rgba(14,4,12,.6)', 10);
@@ -2579,6 +2582,9 @@
     emberDrift(ctx, [104, 520], [136, 476], [116, 440], 6, 13, 26);
     // Foreground: a broken stump in the lower right corner, almost in silhouette.
     emberColumn(ctx, 408, 478, 58, 600, { pal: EMBER_FORE, toward: -1, seed: 9, tilt: .1, heat: .8 });
+    // The salamander basks on that stump, under the danger line and half past the board's edge on a narrow phone, well
+    // away from where pieces fall.
+    emberSalamander(ctx, 398, 474, .95, false);
     grade(ctx, 'rgba(110,104,200,.5)', 'rgba(255,140,80,.45)', 'rgba(24,8,26,.6)');
     grain(ctx, .08);
     if (framed) frame(ctx, '#a5503a', '#ffb27a');
@@ -3635,27 +3641,59 @@
   };
   function has(theme) { return Object.prototype.hasOwnProperty.call(SCENES, theme); }
   // The board keeps its painted frame; a level card shows the same scene without it.
-  // The last pass over every scene: a few pools of complementary colored light (split toning, so a one-color cave
-  // still has a warm side and a cool side), then a vibrance lift that richens the quiet colors most and leaves the
-  // already-bright ones alone, with a touch of contrast. Each pool is [x, y, radius, color, blend, strength].
+  // Each level has its own bright identity: one dominant hue, one accent and one "pop" colour (the overhaul's
+  // candy-storybook palette). They tint the page around the board (styles.css body[data-theme]), the scene's grade
+  // here, and the particles in play (art.js asks for `palette(theme)`).
+  const PALETTES = {
+    'depth-meadow': { dominant: '#3ddc84', accent: '#4fc3ff', pop: '#ffd23f' },
+    'depth-roots': { dominant: '#e86a33', accent: '#7bc950', pop: '#ff9f1c' },
+    'depth-grotto': { dominant: '#d63af9', accent: '#2ec4b6', pop: '#c6ff4a' },
+    'depth-crystal': { dominant: '#2f5bff', accent: '#7fe7ff', pop: '#ff4fa3' },
+    'depth-lake': { dominant: '#00897b', accent: '#2ef2d0', pop: '#ffb300' },
+    'depth-fossil': { dominant: '#f4a259', accent: '#ff6f59', pop: '#1dd3b0' },
+    'depth-ember': { dominant: '#e63946', accent: '#ff7b00', pop: '#ffe066' },
+    'depth-geode': { dominant: '#8e44ff', accent: '#ff8fd1', pop: '#ffe14d' },
+    'depth-briar': { dominant: '#ff3d7f', accent: '#45c46b', pop: '#ffd6a5' },
+    'depth-core': { dominant: '#3a0ca3', accent: '#b517ff', pop: '#fff275' }
+  };
+  // The hue shift that moves a painted scene into its palette: a vertical wash of [stop, colour] in a blend mode at a
+  // strength. 'color' keeps the painting's light and shade and swaps its hue, so a level that was painted purple
+  // becomes crimson without losing a brush stroke; 'soft-light' only warms or cools.
+  const TONES = {
+    'depth-meadow': ['soft-light', .42, [[0, '#4fc3ff'], [.55, '#3ddc84'], [1, '#2fbf6a']]],
+    'depth-roots': ['color', .3, [[0, '#ff9f1c'], [.5, '#e86a33'], [1, '#c8501f']]],
+    'depth-grotto': ['color', .55, [[0, '#f03ae0'], [.58, '#ff45d0'], [.85, '#9a6ad8'], [1, '#2ec4b6']]],
+    'depth-crystal': ['color', .5, [[0, '#2f5bff'], [.7, '#2f6bff'], [1, '#30c8ff']]],
+    'depth-lake': ['color', .34, [[0, '#00a08f'], [.6, '#00897b'], [1, '#0aa596']]],
+    'depth-fossil': ['soft-light', .5, [[0, '#ffb36b'], [.6, '#f4a259'], [1, '#ff8a5c']]],
+    'depth-ember': ['color', .58, [[0, '#e63946'], [.55, '#ef3f3a'], [1, '#ff7b00']]],
+    'depth-geode': ['color', .3, [[0, '#8e44ff'], [.5, '#7a3cff'], [1, 'rgba(142,68,255,.4)']]],
+    'depth-briar': ['color', .46, [[0, '#ff2f86'], [.55, '#ff3d7f'], [.8, 'rgba(255,61,127,.3)'], [1, 'rgba(69,196,107,.9)']]],
+    'depth-core': ['color', .6, [[0, '#2414c8'], [.45, '#3a0ca3'], [.75, 'rgba(181,23,255,.6)'], [1, 'rgba(181,23,255,0)']]]
+  };
+  // Then a few pools of the level's accent and pop light (split toning, so a one-colour cave still has a warm side and
+  // a cool side), then a vibrance lift that richens the quiet colours most and leaves the already-bright ones alone,
+  // with a touch of contrast. Each pool is [x, y, radius, colour, blend, strength].
   const POOLS = {
-    'depth-meadow': [[330, 90, 260, '#ffd36b', 'soft-light', .55], [60, 470, 240, '#ff7fb0', 'soft-light', .35]],
-    'depth-roots': [[320, 60, 320, '#ffd36b', 'soft-light', .65], [60, 400, 300, '#ff6f9a', 'soft-light', .5], [400, 540, 240, '#4fd6c8', 'soft-light', .5]],
-    'depth-grotto': [[90, 120, 280, '#ff7ad9', 'soft-light', .55], [350, 430, 280, '#3fe0c5', 'soft-light', .55]],
-    'depth-crystal': [[340, 120, 300, '#d07cff', 'soft-light', .65], [60, 480, 280, '#4ff0e0', 'soft-light', .6]],
-    'depth-lake': [[210, 100, 320, '#8fe9ff', 'soft-light', .55], [380, 470, 260, '#ff8fca', 'soft-light', .5], [40, 300, 220, '#b8ff7a', 'soft-light', .45]],
-    'depth-fossil': [[60, 80, 300, '#ff6f95', 'soft-light', .65], [400, 300, 320, '#2fb4ff', 'overlay', .32], [200, 580, 280, '#ffc93a', 'soft-light', .55]],
-    'depth-ember': [[210, 520, 320, '#ffb03a', 'soft-light', .65], [60, 110, 280, '#b65cff', 'soft-light', .55], [400, 260, 220, '#ff4f8a', 'soft-light', .4]],
-    'depth-geode': [[100, 150, 280, '#ff5fd2', 'soft-light', .6], [330, 430, 280, '#3fe0ff', 'soft-light', .6]],
-    'depth-briar': [[340, 90, 300, '#ffe066', 'overlay', .35], [40, 430, 320, '#ff4f8f', 'overlay', .34], [400, 540, 260, '#3fc8ff', 'soft-light', .5]],
-    'depth-core': [[210, 520, 320, '#ffcf5a', 'soft-light', .6], [60, 140, 260, '#ff6fc2', 'soft-light', .5], [380, 160, 260, '#58d6ff', 'soft-light', .5]]
+    'depth-meadow': [[330, 90, 260, '#ffd23f', 'soft-light', .6], [60, 470, 240, '#ff7fb0', 'soft-light', .35], [40, 120, 220, '#4fc3ff', 'soft-light', .4]],
+    'depth-roots': [[320, 60, 320, '#ff9f1c', 'soft-light', .7], [60, 420, 300, '#7bc950', 'soft-light', .45], [400, 540, 240, '#ff9f1c', 'soft-light', .5]],
+    'depth-grotto': [[90, 120, 280, '#ff6be6', 'soft-light', .55], [350, 450, 280, '#2ec4b6', 'soft-light', .6], [330, 80, 160, '#c6ff4a', 'soft-light', .5]],
+    'depth-crystal': [[340, 120, 300, '#7fe7ff', 'soft-light', .65], [60, 480, 280, '#ff4fa3', 'soft-light', .5]],
+    'depth-lake': [[210, 100, 320, '#2ef2d0', 'soft-light', .6], [70, 470, 220, '#ffb300', 'soft-light', .6], [380, 300, 220, '#2ef2d0', 'soft-light', .4]],
+    'depth-fossil': [[60, 80, 300, '#ff6f59', 'soft-light', .65], [400, 300, 320, '#1dd3b0', 'soft-light', .5], [200, 580, 280, '#ffc93a', 'soft-light', .55]],
+    'depth-ember': [[210, 520, 320, '#ff7b00', 'soft-light', .7], [60, 110, 280, '#ffe066', 'soft-light', .4], [400, 260, 220, '#ff7b00', 'soft-light', .45]],
+    'depth-geode': [[100, 150, 280, '#ff8fd1', 'soft-light', .7], [330, 430, 280, '#ffe14d', 'soft-light', .55], [380, 90, 200, '#ff8fd1', 'soft-light', .45]],
+    'depth-briar': [[340, 90, 300, '#ffd6a5', 'soft-light', .55], [40, 430, 320, '#ff3d7f', 'soft-light', .45], [380, 540, 260, '#45c46b', 'soft-light', .5]],
+    'depth-core': [[210, 540, 300, '#fff275', 'overlay', .55], [210, 520, 320, '#ffc94a', 'soft-light', .5], [60, 140, 260, '#b517ff', 'soft-light', .55], [380, 160, 260, '#fff275', 'soft-light', .35]]
   };
   function pop(ctx, theme) {
+    const tone = TONES[theme];
+    if (tone) wash(ctx, lin(ctx, 0, 0, 0, 560, tone[2]), tone[0], tone[1]);
     for (const [x, y, r, color, mode, strength] of POOLS[theme] || []) {
       ctx.save(); ctx.globalCompositeOperation = mode; ctx.globalAlpha = strength;
       ctx.fillStyle = rad(ctx, x, y, r, [[0, color], [1, 'rgba(0,0,0,0)']]); ctx.fillRect(-20, -20, 460, 600); ctx.restore();
     }
-    vivid(ctx, .24, .38, 1.06);
+    vivid(ctx, .3, .42, 1.07);
   }
   // Vibrance works on the pixels the scene covers (wherever the current transform puts it on the canvas).
   function vivid(ctx, lift, vibrance, contrast) {
@@ -3674,12 +3712,59 @@
     }
     ctx.putImageData(image, x0, y0);
   }
+  // The play-area value grade: behind the board's play area (x, y, w, h in the caller's space) the scene steps down
+  // about 15% in saturation and value, feathered to nothing at the edges, so the pieces are the brightest things on
+  // screen. Dark scenes are already low in value, so they lose less. Two fills; painted once with the scene.
+  function calm(ctx, x, y, w, h, theme) {
+    if (!(w > 0 && h > 0)) return;
+    const dark = has(theme) && SCENES[theme].dark, cx = x + w / 2, cy = y + h / 2, k = Math.max(w, h) / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(w / 2 / k, h / 2 / k);
+    const feather = (inner, edge) => { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, k * 1.18); g.addColorStop(0, inner); g.addColorStop(.62, inner); g.addColorStop(1, edge); return g; };
+    ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = feather('rgba(128,128,128,.16)', 'rgba(128,128,128,0)'); ctx.fillRect(-k * 1.2, -k * 1.2, k * 2.4, k * 2.4);
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = feather(dark ? 'rgba(200,196,214,1)' : 'rgba(214,212,222,1)', 'rgba(255,255,255,1)'); ctx.fillRect(-k * 1.2, -k * 1.2, k * 2.4, k * 2.4);
+    ctx.restore();
+  }
   function paint(ctx, theme, options) { if (has(theme)) { SCENES[theme].paint(ctx, !(options && options.frame === false)); pop(ctx, theme); } }
   // The garden worlds share the kit but not the level behaviours (burrows, cave water), so they have their own entry.
   const GARDENS = { meadow: paintGardenMeadow, moon: paintGardenMoon, koi: paintGardenKoi };
   const garden = theme => Object.prototype.hasOwnProperty.call(GARDENS, theme);
   function paintGarden(ctx, theme, rush, framed = true) { if (garden(theme)) { GARDENS[theme](ctx, Boolean(rush), framed); vivid(ctx, .2, .32, 1.05); } }
+  // Small scene life is scheduled from a visual clock, never the gameplay RNG. Most of each cycle is
+  // stillness; every visit stays in the outer 11% of the viewport, away from the aim and danger line.
+  const LIFE = {
+    'depth-meadow': [{ kind: 'butterfly', side: -1, y: .19, period: 29, at: 1.6, duration: 6.2 }, { kind: 'bee', side: 1, y: .83, period: 47, at: 21, duration: 4.6 }],
+    'depth-roots': [{ kind: 'worm', side: -1, y: .52, period: 27, at: 2.4, duration: 3.1 }, { kind: 'gopher', side: 1, y: .68, period: 43, at: 10, duration: 4.1 }],
+    'depth-grotto': [{ kind: 'moth', side: -1, y: .2, period: 37, at: 3, duration: 5.8 }, { kind: 'snail', side: 1, y: .86, period: 51, at: 14, duration: 7 }],
+    'depth-crystal': [{ kind: 'bat', side: -1, y: .2, period: 41, at: 7, duration: 5.4 }, { kind: 'glint', side: 1, y: .74, period: 23, at: 4.6, duration: 1.3 }],
+    'depth-lake': [{ kind: 'glowworm', side: 1, y: .24, period: 31, at: 2, duration: 5 }, { kind: 'minnow', side: -1, y: .78, period: 43, at: 12, duration: 6.2 }],
+    'depth-fossil': [{ kind: 'beetle', side: -1, y: .84, period: 37, at: 4, duration: 5.8 }, { kind: 'gecko', side: 1, y: .31, period: 53, at: 19, duration: 3.6 }],
+    'depth-ember': [{ kind: 'salamander', side: -1, y: .72, period: 43, at: 6, duration: 4.8 }, { kind: 'ember', side: 1, y: .19, period: 31, at: 15, duration: 3.8 }],
+    'depth-geode': [{ kind: 'mouse', side: 1, y: .64, period: 47, at: 8, duration: 4.6 }, { kind: 'glint', side: -1, y: .25, period: 29, at: 3.6, duration: 1.2 }],
+    'depth-briar': [{ kind: 'spider', side: -1, y: .3, period: 39, at: 5, duration: 6.2 }, { kind: 'firefly', side: 1, y: .79, period: 47, at: 17, duration: 5.4 }],
+    'depth-core': [{ kind: 'seed-sprite', side: -1, y: .85, period: 43, at: 3.8, duration: 3.4 }, { kind: 'starmote', side: 1, y: .22, period: 53, at: 15, duration: 4.1 }]
+  };
+  function lifePlan(theme, time, reducedMotion) {
+    if (reducedMotion) return [];
+    const list = LIFE[theme] || LIFE[theme === 'moon' ? 'depth-crystal' : theme === 'koi' ? 'depth-lake' : 'depth-meadow'];
+    const clock = Number.isFinite(Number(time)) ? Math.max(0, Number(time)) : 0, smooth = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const plans = [];
+    for (const spec of list) {
+      const age = (clock % spec.period) - spec.at;
+      if (!(age >= 0 && age <= spec.duration)) continue;
+      const p = age / spec.duration, visit = smooth(Math.min(p / .22, (1 - p) / .22));
+      let x = spec.side < 0 ? .028 : .972, y = spec.y, turn = 0;
+      if (['butterfly', 'moth', 'bee', 'bat', 'minnow', 'firefly', 'glowworm', 'ember', 'starmote'].includes(spec.kind)) {
+        // A bounded arc with one soft turn, then a pause or landing before leaving the edge.
+        x += -spec.side * Math.sin(p * Math.PI) * (spec.kind === 'bat' ? .065 : .037);
+        y += Math.sin(p * Math.PI * 2) * .024; turn = Math.sin(p * Math.PI * 2) * .15;
+      } else if (spec.kind === 'spider') y += smooth(Math.min(p / .3, (1 - p) / .28)) * .054;
+      else if (['gopher', 'mouse', 'gecko', 'salamander', 'seed-sprite'].includes(spec.kind)) x += spec.side * (1 - visit) * .032;
+      else if (spec.kind === 'snail' || spec.kind === 'beetle') y += smooth(p) * .027;
+      plans.push({ kind: spec.kind, x, y, turn, flip: spec.side > 0 ? -1 : 1, opacity: spec.kind === 'glint' ? Math.sin(p * Math.PI) * .58 : visit * .82, progress: p, age, thread: spec.kind === 'spider' ? { x, y: spec.y - .04 } : null });
+    }
+    return plans;
+  }
   // A few brushes from the painter's kit, for the other painted screens (the Garden tab's map).
   const kit = Object.freeze({ lin, rad, rgba, soft, bloom, grain, clump, scallop, shape, smooth, clipTo });
-  root.BloomScenery = Object.freeze({ has, paint, garden, paintGarden, drawRock, kit, dark: theme => has(theme) && SCENES[theme].dark, ink: theme => has(theme) ? SCENES[theme].ink : null, themes: Object.keys(SCENES) });
+  root.BloomScenery = Object.freeze({ has, paint, palette: theme => PALETTES[theme] || null, calm, garden, paintGarden, lifePlan, drawRock, kit, dark: theme => has(theme) && SCENES[theme].dark, ink: theme => has(theme) ? SCENES[theme].ink : null, themes: Object.keys(SCENES) });
 })(typeof window !== 'undefined' ? window : globalThis);

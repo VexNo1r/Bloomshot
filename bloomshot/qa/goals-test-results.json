@@ -1,5 +1,5 @@
 {
-  "passed": 8,
+  "passed": 15,
   "failed": 0,
   "observations": {
     "goalsPerDay": 3,
@@ -10,6 +10,11 @@
     ],
     "seedsPerGoal": 4,
     "bonusForAllThree": 6,
+    "poolSize": 25,
+    "gated": [
+      "hall-ribbon: hall",
+      "greet: friend"
+    ],
     "catalog": [
       "rush-blooms",
       "rush-wave",
@@ -19,7 +24,23 @@
       "daily",
       "moon",
       "koi",
-      "meadow"
+      "meadow",
+      "level-clear",
+      "levels-2",
+      "guardian",
+      "clean-wave",
+      "level-chain",
+      "level-stars",
+      "hall-ribbon",
+      "puzzle-1",
+      "puzzles-3",
+      "perfect-2",
+      "daily-perfect",
+      "moon-2",
+      "moon-perfect",
+      "koi-2",
+      "koi-perfect",
+      "greet"
     ]
   },
   "results": [
@@ -28,7 +49,15 @@
       "passed": true
     },
     {
-      "name": "Every day has three goals, one in Rush, one puzzle and one to explore, the same for everyone",
+      "name": "About 25 goals in the same three groups, with level and guardian goals",
+      "passed": true
+    },
+    {
+      "name": "Every day has three goals, one per group, the same for the same player and day, and the mix varies",
+      "passed": true
+    },
+    {
+      "name": "Goals are offered only when the player can do them: no Hall ribbon before a guardian is beaten, no hello before a friend",
       "passed": true
     },
     {
@@ -36,7 +65,27 @@
       "passed": true
     },
     {
+      "name": "The old three-goal picks stay exactly as before, for saves from before the pool grew",
+      "passed": true
+    },
+    {
+      "name": "A save of today's goals from before this change loads with the same goals and progress",
+      "passed": true
+    },
+    {
+      "name": "Saying hi to a meadow friend finishes the meadow and hello goals and nothing else",
+      "passed": true
+    },
+    {
       "name": "Rush blooms add up across runs, while the wave and chain goals keep the best run",
+      "passed": true
+    },
+    {
+      "name": "Level runs count clears, guardians, stars, level chains and clean waves; Rush counts only what it can",
+      "passed": true
+    },
+    {
+      "name": "A Hall ribbon counts only for the ribbon goal; a rematch moves nothing else",
       "passed": true
     },
     {

@@ -858,6 +858,209 @@
       if (background) { const c = background.getContext('2d'); c.scale(3, 3); paintBackground(c); }
     }
   }
+  // ---------- The Hedge Garden ----------
+  // A second, smaller lawn that opens once the meadow is complete: eight places along a gravel walk, each with a
+  // scruffy bush until its topiary is trimmed with seeds. Topiaries are drawn from plain shapes, an ink outline first
+  // and leafy dots inside, so every one reads as clipped hedge. Units: a 420 x 260 scene; each topiary stands on its
+  // planter at (x, y) and rises about 90 units at scale 1.
+  const HW = 420, HH = 260;
+  const HEDGE_SPOTS = Object.freeze([
+    { id: 'bunny', x: 54, y: 112, s: .72 }, { id: 'swan', x: 142, y: 112, s: .72 }, { id: 'teapot', x: 278, y: 112, s: .72 }, { id: 'spiral', x: 366, y: 112, s: .72 },
+    { id: 'star', x: 56, y: 212, s: .95 }, { id: 'snail', x: 146, y: 212, s: .95 }, { id: 'arch', x: 278, y: 212, s: .95 }, { id: 'castle', x: 366, y: 212, s: .95 }
+  ].map(h => Object.freeze(h)));
+  const hedgeSpotById = Object.fromEntries(HEDGE_SPOTS.map(h => [h.id, h]));
+  const INK = '#2b5638', LEAF = '#4ea85a', LEAF_DARK = '#2f8447', LEAF_LIGHT = '#86d27e';
+  // Shapes: c circle [x, y, r], e ellipse [x, y, rx, ry, angle], p polygon [[x, y], ...], r rounded box [x, y, w, h, radius],
+  // t a thick leafy tube [x, y, r, start, end, width] along an arc, l a thick leafy line [x1, y1, x2, y2, width].
+  const starPoints = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r : R; return [cx + Math.cos(a) * k, cy + Math.sin(a) * k]; });
+  const TOPIARY = {
+    bunny: { pot: 30, shapes: [{ e: [-2, -22, 22, 19] }, { c: [-22, -18, 7] }, { c: [14, -48, 13] }, { e: [8, -72, 4.6, 14, -.22] }, { e: [20, -71, 4.6, 14, .25] }],
+      details: ctx => { dot(ctx, 19, -50, 1.8, INK); ellipse(ctx, 25, -45, 2.2, 1.6, 0, '#f6a5b7'); } },
+    swan: { pot: 32, shapes: [{ e: [-3, -18, 26, 14] }, { p: [[-26, -16], [-38, -38], [-10, -28]] }, { l: [15, -22, 18, -50, 9] }, { t: [8, -50, 10, Math.PI, Math.PI * 2, 9] }, { c: [-3, -46, 7.5] }],
+      details: ctx => { ctx.fillStyle = '#f0a23b'; ctx.beginPath(); ctx.moveTo(-9, -48); ctx.lineTo(-18, -44); ctx.lineTo(-9, -43); ctx.closePath(); ctx.fill(); dot(ctx, -4, -48, 1.5, INK); } },
+    teapot: { pot: 32, shapes: [{ e: [0, -26, 24, 21] }, { e: [0, -48, 13, 5] }, { c: [0, -55, 4.5] }, { p: [[18, -30], [35, -50], [40, -47], [26, -16]] }, { t: [-24, -27, 11, Math.PI * .5, Math.PI * 1.5, 6] }],
+      details: ctx => { ctx.strokeStyle = 'rgba(255,240,180,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -26, 15, Math.PI * 1.05, Math.PI * 1.45); ctx.stroke(); } },
+    spiral: { pot: 30, shapes: [{ e: [0, -11, 22, 10] }, { e: [0, -30, 18, 9] }, { e: [0, -48, 13.5, 8] }, { e: [0, -63, 9, 6.5] }, { c: [0, -75, 4.5] }],
+      details: ctx => { ctx.strokeStyle = LEAF_DARK; ctx.lineWidth = 1.6; for (const [y, rx] of [[-20, 20], [-39, 15.5], [-56, 11]]) { ctx.beginPath(); ctx.ellipse(0, y, rx, 3, 0, 0, Math.PI); ctx.stroke(); } } },
+    star: { pot: 30, trunk: 26, shapes: [{ p: starPoints(0, -56, 31, 14) }], details: ctx => { ellipse(ctx, -6, -64, 5, 3, -.5, 'rgba(255,250,200,.45)'); } },
+    snail: { pot: 46, shapes: [{ e: [4, -8, 30, 8] }, { e: [27, -19, 7, 12, .3] }, { l: [26, -28, 22, -42, 3] }, { l: [31, -28, 36, -41, 3] }, { c: [-4, -31, 21] }],
+      details: ctx => {
+        ctx.strokeStyle = LEAF_DARK; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let a = 0; a < Math.PI * 5; a += .2) { const r = 2 + a * 1.05, x = -4 + Math.cos(a) * r, y = -31 + Math.sin(a) * r; a ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke(); dot(ctx, 22, -42, 2.4, INK); dot(ctx, 36, -41, 2.4, INK); dot(ctx, 29, -20, 1.5, INK);
+      } },
+    arch: { pot: 76, shapes: [{ r: [-36, -64, 16, 64, 6] }, { r: [20, -64, 16, 64, 6] }, { t: [0, -60, 28, Math.PI, Math.PI * 2, 15] }],
+      details: ctx => { for (const [x, y] of [[-30, -30], [-26, -56], [-12, -84], [10, -86], [27, -60], [30, -24], [-29, -10], [27, -44]]) rose(ctx, x, y); } },
+    castle: { pot: 78, shapes: [{ r: [-26, -46, 52, 46, 3] }, { r: [-38, -72, 18, 72, 3] }, { r: [20, -72, 18, 72, 3] }, { r: [-38, -80, 6, 9, 1.5] }, { r: [-26, -80, 6, 9, 1.5] }, { r: [20, -80, 6, 9, 1.5] }, { r: [32, -80, 6, 9, 1.5] }, { r: [-20, -54, 6, 9, 1.5] }, { r: [-3, -54, 6, 9, 1.5] }, { r: [14, -54, 6, 9, 1.5] }],
+      details: ctx => {
+        ctx.fillStyle = '#5b3b28'; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-9, -16); ctx.arc(0, -16, 9, Math.PI, 0); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(29, -80); ctx.lineTo(29, -100); ctx.stroke();
+        ctx.fillStyle = '#ef6b73'; ctx.beginPath(); ctx.moveTo(29, -100); ctx.lineTo(44, -95); ctx.lineTo(29, -90); ctx.closePath(); ctx.fill();
+        for (const x of [-29, 29]) { ctx.fillStyle = '#2b4a33'; ctx.fillRect(x - 3, -58, 6, 9); }
+      } }
+  };
+  function dot(ctx, x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
+  function rose(ctx, x, y) { dot(ctx, x, y, 3.6, '#f27a9a'); dot(ctx, x - .6, y - .6, 1.6, '#ffc1d0'); }
+  // One shape's path, for outline, fill and texture.
+  function shapePath(ctx, s) {
+    ctx.beginPath();
+    if (s.c) ctx.arc(s.c[0], s.c[1], s.c[2], 0, TAU);
+    else if (s.e) ctx.ellipse(s.e[0], s.e[1], s.e[2], s.e[3], s.e[4] || 0, 0, TAU);
+    else if (s.p) { s.p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
+    else if (s.r) { const [x, y, w, h, r] = s.r; if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+  }
+  function tubePath(ctx, s) {
+    ctx.beginPath();
+    if (s.t) ctx.arc(s.t[0], s.t[1], s.t[2], s.t[3], s.t[4]);
+    else { ctx.moveTo(s.l[0], s.l[1]); ctx.lineTo(s.l[2], s.l[3]); }
+  }
+  const tubeWidth = s => s.t ? s.t[5] : s.l[4];
+  // Leaf dots on a fixed grid, so overlapping shapes share one texture: light on the sunny upper left, dark below.
+  function leafTexture(ctx, box) {
+    for (let gx = Math.floor(box[0] / 5) * 5; gx < box[2]; gx += 5) for (let gy = Math.floor(box[1] / 5) * 5; gy < box[3]; gy += 5) {
+      const h = Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453, f = h - Math.floor(h);
+      dot(ctx, gx + f * 4, gy + (f * 7 % 1) * 4, 1.3 + f * 1.2, f > .55 ? LEAF_LIGHT : LEAF_DARK);
+    }
+  }
+  function shapeBox(s) {
+    if (s.c) return [s.c[0] - s.c[2], s.c[1] - s.c[2], s.c[0] + s.c[2], s.c[1] + s.c[2]];
+    if (s.e) { const m = Math.max(s.e[2], s.e[3]); return [s.e[0] - m, s.e[1] - m, s.e[0] + m, s.e[1] + m]; }
+    if (s.p) { const xs = s.p.map(p => p[0]), ys = s.p.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+    if (s.r) return [s.r[0], s.r[1], s.r[0] + s.r[2], s.r[1] + s.r[3]];
+    return [-50, -110, 50, 10];
+  }
+  function planter(ctx, width) {
+    const w = width / 2;
+    ellipse(ctx, 0, 15, w + 5, 4, 0, 'rgba(40,70,40,.22)');
+    ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w - 4, 14); ctx.lineTo(-w + 4, 14); ctx.closePath();
+    ctx.fillStyle = '#d9875a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#7a4a3a'; ctx.stroke();
+    ctx.fillStyle = '#eaa070'; ctx.fillRect(-w + 1, 1, width - 2, 3.5);
+  }
+  // A topiary with its planter at the origin. grow (0 to 1) rises it from the planter with a springy overshoot;
+  // silhouette draws it as one flat shape, for a card not yet trimmed.
+  function paintTopiary(ctx, id, grow, silhouette) {
+    const t = TOPIARY[id]; if (!t) return;
+    const g = grow === undefined ? 1 : clamp(grow, 0, 1);
+    const spring = g >= 1 ? 1 : 1 + 2.4 * Math.pow(g - 1, 3) + 1.4 * Math.pow(g - 1, 2);
+    if (!silhouette) planter(ctx, t.pot);
+    ctx.save(); ctx.scale(Math.max(.01, .4 + .6 * spring), Math.max(.01, spring));
+    if (t.trunk) { ctx.fillStyle = silhouette ? 'rgba(44,74,62,.42)' : '#8a5a3a'; ctx.fillRect(-2.5, -t.trunk, 5, t.trunk); }
+    const solids = t.shapes.filter(s => !s.t && !s.l), tubes = t.shapes.filter(s => s.t || s.l);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (silhouette) {
+      ctx.fillStyle = 'rgba(44,74,62,.42)'; ctx.strokeStyle = 'rgba(44,74,62,.42)';
+      for (const s of solids) { shapePath(ctx, s); ctx.fill(); }
+      for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s); ctx.stroke(); }
+      ctx.restore(); return;
+    }
+    // Ink outline under everything, then the green, then leaves inside each shape.
+    ctx.strokeStyle = INK; ctx.fillStyle = INK;
+    for (const s of solids) { shapePath(ctx, s); ctx.lineWidth = 4.5; ctx.stroke(); }
+    for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s) + 4.5; ctx.stroke(); }
+    ctx.fillStyle = LEAF; ctx.strokeStyle = LEAF;
+    for (const s of solids) { shapePath(ctx, s); ctx.fill(); }
+    for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s); ctx.stroke(); }
+    for (const s of solids) { ctx.save(); shapePath(ctx, s); ctx.clip(); leafTexture(ctx, shapeBox(s)); ctx.restore(); }
+    ctx.strokeStyle = LEAF_LIGHT; ctx.setLineDash([1.5, 3.5]);
+    for (const s of tubes) { tubePath(ctx, s); ctx.lineWidth = tubeWidth(s) * .45; ctx.stroke(); }
+    ctx.setLineDash([]);
+    if (g > .7) { ctx.save(); ctx.globalAlpha *= clamp((g - .7) / .3, 0, 1); t.details(ctx); ctx.restore(); }
+    ctx.restore();
+  }
+  // An untrimmed place: a scruffy round bush in its planter, waiting for the shears.
+  function paintScruffy(ctx, id, time, motion) {
+    const t = TOPIARY[id]; planter(ctx, t.pot);
+    const sway = motion ? Math.sin(time * 1.3 + t.pot) * .8 : 0;
+    const width = Math.min(26, t.pot / 2);
+    ctx.save(); ctx.translate(sway * .3, 0);
+    const blobs = [[-width * .55, -9, 10], [width * .55, -9, 10], [0, -16, 12], [-width * .2, -6, 9], [width * .3, -20, 8]];
+    for (const [x, y, r] of blobs) dot(ctx, x, y, r + 2, INK);
+    for (const [x, y, r] of blobs) dot(ctx, x, y, r, '#6aa860');
+    for (const [x, y, r] of blobs) for (let i = 0; i < 5; i++) { const a = i * 1.3 + x; dot(ctx, x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9 - 1, 2.2, i % 2 ? '#8cc97d' : '#4f8f4e'); }
+    ctx.restore();
+  }
+  let hedgeBack = null;
+  function paintHedgeBackground(ctx) {
+    const sky = ctx.createLinearGradient(0, 0, 0, 70); sky.addColorStop(0, '#bfe6f5'); sky.addColorStop(1, '#e8f6e4');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, HW, 70);
+    const lawn = ctx.createLinearGradient(0, 50, 0, HH); lawn.addColorStop(0, '#a9dc8c'); lawn.addColorStop(1, '#7fc472');
+    ctx.fillStyle = lawn; ctx.fillRect(0, 50, HW, HH - 50);
+    // Mowing stripes.
+    ctx.save(); ctx.globalAlpha = .14; ctx.fillStyle = '#ffffff';
+    for (let x = -60; x < HW; x += 56) { ctx.beginPath(); ctx.moveTo(x, HH); ctx.lineTo(x + 28, HH); ctx.lineTo(x + 28 * .5 + 120, 58); ctx.lineTo(x + 108, 58); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    // The clipped hedge wall along the back, scalloped on top.
+    ctx.fillStyle = INK; ctx.fillRect(0, 38, HW, 26);
+    for (let x = 0; x <= HW; x += 21) dot(ctx, x, 40, 13, INK);
+    ctx.fillStyle = LEAF_DARK; ctx.fillRect(0, 40, HW, 22);
+    for (let x = 0; x <= HW; x += 21) dot(ctx, x, 41, 11, LEAF);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 28, HW, 34); ctx.clip(); leafTexture(ctx, [0, 28, HW, 62]); ctx.restore();
+    // A gravel walk from the front edge up to a gate in the hedge.
+    ctx.beginPath(); ctx.moveTo(170, HH); ctx.bezierCurveTo(186, 190, 196, 120, 200, 62); ctx.lineTo(220, 62); ctx.bezierCurveTo(224, 120, 234, 190, 250, HH); ctx.closePath();
+    ctx.fillStyle = '#efe0bf'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#c9b48a'; ctx.stroke();
+    const grit = rng(77); ctx.fillStyle = '#d6c39b';
+    for (let i = 0; i < 90; i++) { const y = 66 + grit() * (HH - 66), spread = 10 + (y - 62) / (HH - 62) * 30; dot(ctx, 210 + (grit() - .5) * spread * 1.6, y, .9 + grit() * .9, '#d6c39b'); }
+    // The gate: a wooden arch where the walk meets the hedge.
+    ctx.fillStyle = '#9a6a48'; ctx.fillRect(196, 36, 4, 28); ctx.fillRect(220, 36, 4, 28);
+    ctx.strokeStyle = '#9a6a48'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(210, 38, 12, Math.PI, 0); ctx.stroke();
+    // Flower borders in front of the hedge.
+    const bloom = rng(31);
+    for (let x = 6; x < HW; x += 13) if (x < 190 || x > 232) { const c = ['#ff8fb0', '#ffd25e', '#b8a0dc', '#ffffff'][Math.floor(bloom() * 4)]; dot(ctx, x + bloom() * 6, 66 + bloom() * 5, 2.6, c); dot(ctx, x + bloom() * 6, 66 + bloom() * 5, 1, '#fff3b0'); }
+  }
+  function drawHedges(ctx, options) {
+    if (!ctx) return;
+    options = options || {};
+    const width = Math.max(1, Number(options.width) || HW), height = Math.max(1, Number(options.height) || HH);
+    const motion = options.motion === true, time = motion ? Math.max(0, Number(options.time) || 0) : 0;
+    const trimmed = Array.isArray(options.hedges) ? options.hedges : [];
+    const growth = motion && options.growth && Number.isFinite(options.growth.progress) && options.growth.progress < 1 ? options.growth : null;
+    ctx.save(); ctx.scale(width / HW, height / HH);
+    if (!hedgeBack) { hedgeBack = surface(HW * 3, HH * 3); if (hedgeBack) { const c = hedgeBack.getContext('2d'); c.scale(3, 3); paintHedgeBackground(c); } }
+    if (hedgeBack) ctx.drawImage(hedgeBack, 0, 0, HW, HH); else paintHedgeBackground(ctx);
+    for (const spot of HEDGE_SPOTS) {
+      ctx.save(); ctx.translate(spot.x, spot.y); ctx.scale(spot.s, spot.s);
+      const done = trimmed.includes(spot.id);
+      if (growth && growth.id === spot.id) {
+        const p = clamp(growth.progress, 0, 1);
+        // The scruffy bush shrinks away under the shears while the topiary springs up in its place.
+        if (p < .35) { ctx.save(); const k = 1 - p / .35; ctx.globalAlpha *= k; ctx.translate(0, 0); ctx.scale(1, Math.max(.05, k)); paintScruffy(ctx, spot.id, time, motion); ctx.restore(); }
+        else paintTopiary(ctx, spot.id, (p - .35) / .65, false);
+      } else if (done) paintTopiary(ctx, spot.id, 1, false);
+      else paintScruffy(ctx, spot.id, time, motion);
+      ctx.restore();
+    }
+    if (growth) {
+      // Clippings fly while the shears work, then sparkles as the shape lands.
+      const spot = hedgeSpotById[growth.id], p = clamp(growth.progress, 0, 1);
+      if (spot) {
+        ctx.save();
+        for (let i = 0; i < 24; i++) {
+          const a = i * 2.39996, r = 6 + p * (26 + i % 5 * 7) * spot.s, x = spot.x + Math.cos(a) * r, y = spot.y - 30 * spot.s + Math.sin(a) * r * .7 + p * p * 30;
+          ctx.globalAlpha = Math.sin(p * Math.PI) * .9;
+          if (i % 3) leaf(ctx, x, y, 5, 2.4, a + p * 6, i % 2 ? LEAF_LIGHT : LEAF);
+          else dot(ctx, x, y - 10, 1.6, '#fff5a5');
+        }
+        ctx.restore();
+      }
+    }
+    if (motion) for (let i = 0; i < 2; i++) {
+      const a = time * .15 + i * 2.8;
+      butterfly(ctx, 120 + i * 180 + Math.sin(a) * 30, 150 + Math.sin(a * .7 + i) * 30, .7, time * 1.6 + i, i ? '#e9b2ef' : '#ffcc88');
+    }
+    ctx.restore();
+  }
+  // A card picture: the topiary on a round patch of lawn, or its silhouette until it is trimmed.
+  function drawHedgeIcon(ctx, id, size, trimmed) {
+    if (!ctx || !TOPIARY[id]) return;
+    ctx.save();
+    const back = ctx.createLinearGradient(0, 0, 0, size); back.addColorStop(0, '#e6f6dc'); back.addColorStop(1, '#a6dba0');
+    ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2, 0, TAU); ctx.fillStyle = back; ctx.fill(); ctx.clip();
+    const k = size / 128;
+    ctx.translate(size / 2, size * .8); ctx.scale(k, k);
+    paintTopiary(ctx, id, 1, !trimmed);
+    ctx.restore();
+  }
   root.BloomMeadow = Object.freeze({ draw, hitTest, drawDecorIcon: (ctx, id, size) => { ensureBackground(); drawDecorIcon(ctx, id, size); }, drawFriendIcon,
-    plots: PLOTS, decor: DECOR, friends: FRIENDS, reactSeconds: REACT, width: W, height: H });
+    plots: PLOTS, decor: DECOR, friends: FRIENDS, reactSeconds: REACT, width: W, height: H,
+    drawHedges, drawHedgeIcon, hedgeSpots: HEDGE_SPOTS, hedgeWidth: HW, hedgeHeight: HH });
 })(typeof window !== 'undefined' ? window : globalThis);
