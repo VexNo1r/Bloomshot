@@ -1,5 +1,5 @@
 {
-  "passed": 111,
+  "passed": 115,
   "failed": 0,
   "methodology": "Executes the complete current app.js in an isolated Node VM using real garden/level/engine modules, fake localStorage, and DOM/canvas adapters. Completion fixtures exercise actual engine completion events and app handlers. No real browser or user saves are read or changed.",
   "limitations": [
@@ -224,6 +224,10 @@
       "passed": true
     },
     {
+      "name": "Color links are named once, the first time a bloom sets one off, for new and older players alike",
+      "passed": true
+    },
+    {
       "name": "Skip ends it for good, and How to play can start it again",
       "passed": true
     },
@@ -332,19 +336,31 @@
       "passed": true
     },
     {
-      "name": "A level lost at wave 6 or later offers a free restart from wave 6 that starts there with three fresh lives",
+      "name": "A lost level offers Pick a wave: every wave reached is open, with its star cap, and a pick starts there with three fresh lives",
       "passed": true
     },
     {
-      "name": "A checkpoint run pays seeds only for the waves it played, so restarting at wave 6 is never a seed farm",
+      "name": "A level that never got past wave 1 offers no picker, on its result or its map card",
       "passed": true
     },
     {
-      "name": "A level cleared from the checkpoint records at most two stars and says how to earn three",
+      "name": "A picked-wave run pays seeds and XP only for the waves it played, so a late start is never a seed farm",
       "passed": true
     },
     {
-      "name": "Nothing is offered for sale after a loss, even with the checkpoint showing, and a free taste has no checkpoint",
+      "name": "Stars from a picked wave: up to two from waves 2 to 5, one from wave 6 on, and the card says how to earn three",
+      "passed": true
+    },
+    {
+      "name": "Nothing is offered for sale after a loss, even with the picker showing, and a free taste has no picker",
+      "passed": true
+    },
+    {
+      "name": "Locked and unowned levels never offer the picker, even with waves reached in the save",
+      "passed": true
+    },
+    {
+      "name": "The map card offers Waves beside an open level once a wave past the first is reached; old saves read their best wave",
       "passed": true
     },
     {

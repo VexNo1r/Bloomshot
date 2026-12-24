@@ -1106,6 +1106,25 @@ test('The petal, Split and each powerup are taught once, in play, where they are
   old.$('game-hint').textContent = ''; g.event('bounce', { caught: true, x: 210, y: 330 }); old.frame(17);
   assert.doesNotMatch(old.$('game-hint').textContent, /Turn petal/);
 });
+test('Color links are named once, the first time a bloom sets one off, for new and older players alike', () => {
+  const app = boot(legacySave()); app.click('home-levels'); app.click('depth-map', { depth: '1' });
+  for (let i = 0; i < 4; i++) app.frame(17);
+  const game = depthGame(app), bud = game.buds.find(b => !b.bloomed && !b.boss);
+  // The board waits for its first seed while the opening hint's toast runs out (the harness runs no timers).
+  for (let i = 0; i < 400; i++) app.frame(17);
+  app.$('game-hint').textContent = '';
+  game.event('bloom', { bud, combo: 1 }); app.frame(17);
+  assert(!app.saved().taught.includes('color'), 'a plain bloom says nothing');
+  game.event('bloom', { bud, combo: 2, linkStep: 1, via: 'color' }); app.frame(17);
+  assert.equal(app.$('toast').textContent, 'Touching flowers of one color bloom together. Aim for big patches!');
+  assert(app.saved().taught.includes('color'));
+  for (let i = 0; i < 400; i++) app.frame(17);
+  app.$('toast').textContent = ''; game.event('bloom', { bud, combo: 3, linkStep: 2, via: 'color' }); app.frame(17);
+  assert.equal(app.$('toast').textContent, '', 'said once'); assert.equal(app.saved().taught.filter(id => id === 'color').length, 1);
+  // A save with its own list keeps it as it was until the tip is seen; the reload keeps it taught.
+  assert(boot(app.saved()).saved().taught.includes('color'));
+  const listed = legacySave(); listed.taught = ['petal']; assert.deepEqual(boot(listed).saved().taught, ['petal']);
+});
 test('Skip ends it for good, and How to play can start it again', () => {
   const app = boot(undefined); app.frame(); app.click('tutorial-skip');
   assert.equal(app.context.bloomshotState.route, 'home'); assert.equal(app.saved().tutorial, true); assert.equal(app.$('tutorial').hidden, true);

@@ -24,7 +24,7 @@
     performance: { board: 1.5, scene: 1, effects: 2, warm: 2 }
   });
   // The tutorial teaches aim, fire and bloom; these are taught once each, as a short tip where they are first needed.
-  const TEACH = ['petal', 'split', 'sunburst', 'dandelion', 'beeline', 'lullaby'];
+  const TEACH = ['petal', 'split', 'sunburst', 'dandelion', 'beeline', 'lullaby', 'color'];
   const defaults = { version: 1, garden: BloomGarden.normalize(), goals: Goals.normalize(null, localDate()), progress: {}, moon: {}, koi: {}, daily: {}, rush: { best: 0, bestWave: 1, runs: 0, blooms: 0 }, depths: {}, bossLosses: {}, powers: Powers.normalize(), powerReceipts: [], powersMet: false, podMet: false, tutorial: false, taught: [], lastLevel: 1, keepsake: 'meadow', met: [], settings: { sound: true, haptics: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, graphics: 'maximum', frameRate: false } };
   let storageAvailable = true;
   // Who's who, the field guide in How to play: every piece with a rule and every guardian, under the level and wave
@@ -160,8 +160,9 @@
       valid.tutorial = raw.tutorial === true || valid.powersMet || Object.keys(valid.depths).length > 0 || valid.rush.runs > 0 || Object.keys(valid.progress).length > 0
         || Object.keys(valid.daily).length > 0 || Object.keys(chapters).some(world => Object.keys(valid[world]).length > 0);
       // What the in-board tips have taught (TEACH). A save from before the short tutorial has no list: if that player
-      // had seen the old tutorial, or played at all, they know it all already, so no tips.
-      valid.taught = Array.isArray(raw.taught) ? TEACH.filter(id => raw.taught.includes(id)) : valid.tutorial ? [...TEACH] : [];
+      // had seen the old tutorial, or played at all, they know it all already, so no tips, except color links, which came
+      // after it.
+      valid.taught = Array.isArray(raw.taught) ? TEACH.filter(id => raw.taught.includes(id)) : valid.tutorial ? TEACH.filter(id => id !== 'color') : [];
       // Today's goals last: which goals a new day offers depends on what the player has (goalContextFor).
       valid.goals = Goals.normalize(raw.goals, localDate(), goalContextFor(valid));
       return valid;
@@ -3514,6 +3515,8 @@
         // flower art draws its own), and after the finale's impact only a whisper as the cascade opens.
         burst(event.bud, held ? 5 : golden ? 8 : Math.min(14, 8 + Math.floor(combo / 2)), game.particles, currentKeepsake(), false);
         if (!held) chainBurst(event.bud, combo);
+        // The first color link anyone sees is named once, as it happens.
+        if (event.linkStep) teach('color', 'Touching flowers of one color bloom together. Aim for big patches!');
         // A colour link lands with a ring in its flower's colour that widens a little more at every step of the cascade.
         if (event.linkStep && !held && save.settings.motion && (game.quality || 0) < 2) {
           const tint = BURST_TINTS[event.bud.type] || BURST_TINTS.coral;
