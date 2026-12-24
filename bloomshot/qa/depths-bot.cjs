@@ -5,9 +5,10 @@
 // later levels are harder. Usage: play(levelId, { seed, noise }) -> { won, wave, lives, score, elapsed, supers, tricks, rate }, rate being
 // shots a second outside Super Bloom. mash(levelId, { seed, mode }) is the opposite player: it taps every .12 s whatever
 // the launcher shows, aiming anywhere upward (mode 'wild'), wiggling across the middle ('sweep') or roughly, within
-// 12 degrees, at the lowest flower ('lazy'). -> { won, wave, lives, shots, taps, dry, rate }, dry being taps on an empty pod.
+// 12 degrees, at the lowest flower ('lazy'). play() values colour-link cascades (cascade(): a shot into a bigger
+// same-colour patch is worth more; colorAware: false turns that off); mash() never looks at colours. -> { won, wave, lives, shots, taps, dry, rate }, dry being taps on an empty pod.
 const Engine = require('../engine.js');
-const { RushGame, bossMotion, shellGap } = require('../rush.js');
+const { RushGame, bossMotion, shellGap, linkable, touching, LINK_DEPTH } = require('../rush.js');
 const Depths = require('../depths.js');
 const Bosses = require('../bosses.js');
 const Foes = require('../foes.js');
@@ -97,6 +98,33 @@ function trace(game, angle, bounces = 3, prepared = prepareTrace(game)) {
   }
   return null;
 }
+// The colour-link forecast: how many more buds a bloom on `bud` would set off right now, by the game's own rule
+// (rush.js linkable/touching, LINK_DEPTH steps; a crown hit directly also fires its touching bunch-mates). Rings stop
+// a link, so only one-hit buds carry it on; closed shells are treated as stopping it. Returns the danger-weighted sum.
+function cascade(game, bud, direct, cache) {
+  const key = bud.id + (direct ? ':d' : '');
+  if (cache && cache.has(key)) return cache.get(key);
+  const live = game.buds.filter(b => !b.bloomed && !b.hidden && b.visible !== false), origin = live.find(b => b.id === bud.id);
+  let worth = 0;
+  if (origin && linkable(origin)) {
+    const seen = new Set([origin.id]), add = (b) => { seen.add(b.id); worth += 1 + Math.max(0, (b.y + b.r) / game.dangerY) * .6; };
+    let front = [[origin, 0]];
+    if (direct && origin.relay) for (const m of live) if (m !== origin && m.group === origin.group && touching(origin, m) && !seen.has(m.id)) { add(m); if (m.hp <= 1) front.push([m, 0]); }
+    while (front.length) {
+      const next = [];
+      for (const [b, steps] of front) {
+        if (steps >= LINK_DEPTH) continue;
+        for (const o of live) {
+          if (seen.has(o.id) || o.type !== b.type || !linkable(o) || o.shell || !touching(b, o)) continue;
+          add(o); if (o.hp <= 1) next.push([o, steps + 1]);
+        }
+      }
+      front = next;
+    }
+  }
+  if (cache) cache.set(key, worth);
+  return worth;
+}
 function value(game, hit, timing, prepared) {
   const bud = hit.bud;
   if (prepared && prepared.rich && (bud.boss || bud.bossPart) && !Bosses.canHit(game, bud, hit, { gateHops: hit.gateHops, ring: hit.ring, type: game.nextType, mirrorAt: hit.mirror ? 0 : null })) return -1;
@@ -137,7 +165,13 @@ function value(game, hit, timing, prepared) {
     const innerDot = game.bossState.lockStage === 0 ? 1 : hit.nx * Math.cos(inner) + hit.ny * Math.sin(inner);
     safety = 24 * Math.max(0, Math.min(1, mouthDot, innerDot) - .25);
   }
-  return danger * 100 + Math.max(0, Math.min(95, tactical)) * .6 + safety + opportunity + (bud.relay ? 30 : 0) + (bud.puff ? 45 : 0) + (bud.boss ? 25 : 0) + (bud.regrowAt ? 40 : 0) + (bud.gem ? 15 : 0) + foe - hit.time * 20;
+  // A shot that blooms a bud worth linking from is worth more for every bud its colour cascade would open.
+  let links = 0;
+  if (prepared && prepared.colorAware && (bud.hp || 1) <= 1 && linkable(bud)) {
+    if (!prepared.cascades) prepared.cascades = new Map();
+    links = cascade(game, bud, true, prepared.cascades) * 22;
+  }
+  return links + danger * 100 + Math.max(0, Math.min(95, tactical)) * .6 + safety + opportunity + (bud.relay ? 30 : 0) + (bud.puff ? 45 : 0) + (bud.boss ? 25 : 0) + (bud.regrowAt ? 40 : 0) + (bud.gem ? 15 : 0) + foe - hit.time * 20;
 }
 function play(levelId, options = {}) {
   const random = rng(options.seed || 1), noise = options.noise ?? 1.4;
@@ -154,6 +188,7 @@ function play(levelId, options = {}) {
     if (think <= 0 && game.canFire) {
       let best = null;
       const prepared = prepareTrace(game);
+      prepared.colorAware = options.colorAware !== false;
       const angles = []; for (let deg = -170; deg <= -10; deg += options.angleStep ?? 2.5) angles.push(deg * Math.PI / 180);
       // Visible small parts deserve the same direct shot a player can line up by eye. Lead only the
       // current observed motion using the cached trajectory, and refine locally without an oracle.
@@ -231,4 +266,4 @@ function mash(levelId, options = {}) {
     S: won ? 3 - game.lives : 3 + (10 - game.wave), elapsedExact: +game.elapsed.toFixed(3), livesLost, powersUsed: game.powersUsed || 0,
     timedOut: !game.over, superBlooms: game.superCount, tricks: game.tricks, refunds: game.refunds || 0 };
 }
-module.exports = { play, mash, plan, trace, prepareTrace, value };
+module.exports = { play, mash, plan, trace, prepareTrace, value, cascade };
