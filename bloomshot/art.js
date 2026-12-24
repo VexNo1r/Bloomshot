@@ -2747,6 +2747,8 @@
         for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + 9, b.x, b.y); }
         ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
       }
+      // Every thorn along the vine in one path: one fill and one outline per patch, not two per thorn.
+      ctx.beginPath();
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i];
         for (let k = 1; k < 4; k++) {
@@ -2754,21 +2756,30 @@
           const x = (1 - t) * (1 - t) * a.x + 2 * t * (1 - t) * mx + t * t * b.x, y = (1 - t) * (1 - t) * a.y + 2 * t * (1 - t) * my + t * t * b.y;
           const dx = 2 * (1 - t) * (mx - a.x) + 2 * t * (b.x - mx), dy = 2 * (1 - t) * (my - a.y) + 2 * t * (b.y - my), len = Math.hypot(dx, dy) || 1;
           const side = k % 2 ? 1 : -1, nx = -dy / len * side, ny = dx / len * side;
-          ctx.beginPath(); ctx.moveTo(x + dx / len * 2.6, y + dy / len * 2.6); ctx.lineTo(x + nx * 6, y + ny * 6); ctx.lineTo(x - dx / len * 2.6, y - dy / len * 2.6); ctx.closePath();
-          ctx.fillStyle = '#4a261b'; ctx.fill(); ctx.strokeStyle = 'rgba(255,241,214,.75)'; ctx.lineWidth = .9; ctx.stroke();
+          ctx.moveTo(x + dx / len * 2.6, y + dy / len * 2.6); ctx.lineTo(x + nx * 6, y + ny * 6); ctx.lineTo(x - dx / len * 2.6, y - dy / len * 2.6); ctx.closePath();
         }
       }
+      ctx.fillStyle = '#4a261b'; ctx.fill(); ctx.strokeStyle = 'rgba(255,241,214,.75)'; ctx.lineWidth = .9; ctx.stroke();
     }
     ctx.restore();
   }
-  function drawThorns(ctx, bud) {
-    const r = (Number(bud.r) || 11) + 1.5;
-    ctx.save(); ctx.translate(bud.x, bud.y);
-    for (let i = 0; i < 7; i++) {
-      const a = i * TAU / 7 + .3, ux = Math.cos(a), uy = Math.sin(a);
-      ctx.beginPath(); ctx.moveTo(ux * r - uy * 2.6, uy * r + ux * 2.6); ctx.lineTo(ux * (r + 5), uy * (r + 5)); ctx.lineTo(ux * r + uy * 2.6, uy * r - ux * 2.6); ctx.closePath();
-      ctx.fillStyle = '#6b3726'; ctx.fill(); ctx.strokeStyle = '#fff1d6'; ctx.lineWidth = 1; ctx.stroke();
+  const THORN_DIRS = [];
+  for (let i = 0; i < 7; i++) THORN_DIRS.push(Math.cos(i * TAU / 7 + .3), Math.sin(i * TAU / 7 + .3));
+  // The seven thorns round a briar bud, in one path: one fill and one outline.
+  function paintThorns(ctx, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 14; i += 2) {
+      const ux = THORN_DIRS[i], uy = THORN_DIRS[i + 1];
+      ctx.moveTo(ux * r - uy * 2.6, uy * r + ux * 2.6); ctx.lineTo(ux * (r + 5), uy * (r + 5)); ctx.lineTo(ux * r + uy * 2.6, uy * r - ux * 2.6); ctx.closePath();
     }
+    ctx.fillStyle = '#6b3726'; ctx.fill(); ctx.strokeStyle = '#fff1d6'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // Painted once per size into a 3x sprite (a board of briars drew 14 antialiased paths a bud every frame); live paths in node.
+  function drawThorns(ctx, bud) {
+    const r = (Number(bud.r) || 11) + 1.5, e = r + 6.5;
+    const sprite = atlasSprite(`t:${r.toFixed(2)}`, -e, -e, e, e, g => paintThorns(g, r));
+    ctx.save(); ctx.translate(bud.x, bud.y);
+    if (sprite) blit(ctx, sprite); else paintThorns(ctx, r);
     ctx.restore();
   }
   // A bloomed briar shows how long the patch has before it grows back: a ring that empties, turning red at the end.
