@@ -553,18 +553,40 @@ body[data-view="worlds"] .section-title::before{background:#2f5bff}
 .depth-node .depth-card.locked .depth-badge{color:#8f8574;box-shadow:inset 0 0 0 2.5px #b7ac97,0 3px 0 #8f8574}
 .depth-node .depth-lock{width:40px;height:40px;margin:-20px 0 0 -20px}
 .depth-node[data-key="meadow"]{--lvl:#3ddc84;--lvl-deep:#16733c}
-.depth-node[data-key="roots"] .depth-card{--lvl:#e86a33;--lvl-deep:#8f3612}
-.depth-node[data-key="grotto"] .depth-card{--lvl:#d63af9;--lvl-deep:#7a0f96}
-.depth-node[data-key="crystal"] .depth-card{--lvl:#2f5bff;--lvl-deep:#1a32a8}
-.depth-node[data-key="lake"] .depth-card{--lvl:#00b8a4;--lvl-deep:#005a51}
-.depth-node[data-key="fossil"] .depth-card{--lvl:#f4a259;--lvl-deep:#87430c}
-.depth-node[data-key="ember"] .depth-card{--lvl:#e63946;--lvl-deep:#961624}
-.depth-node[data-key="geode"] .depth-card{--lvl:#8e44ff;--lvl-deep:#5418b3}
-.depth-node[data-key="briar"] .depth-card{--lvl:#ff3d7f;--lvl-deep:#a8104a}
-.depth-node[data-key="core"] .depth-card{--lvl:#5a2fd6;--lvl-deep:#2c0880}
+.depth-node[data-key="roots"] .depth-card,.depth-node[data-key="roots"] .depth-waves{--lvl:#e86a33;--lvl-deep:#8f3612}
+.depth-node[data-key="grotto"] .depth-card,.depth-node[data-key="grotto"] .depth-waves{--lvl:#d63af9;--lvl-deep:#7a0f96}
+.depth-node[data-key="crystal"] .depth-card,.depth-node[data-key="crystal"] .depth-waves{--lvl:#2f5bff;--lvl-deep:#1a32a8}
+.depth-node[data-key="lake"] .depth-card,.depth-node[data-key="lake"] .depth-waves{--lvl:#00b8a4;--lvl-deep:#005a51}
+.depth-node[data-key="fossil"] .depth-card,.depth-node[data-key="fossil"] .depth-waves{--lvl:#f4a259;--lvl-deep:#87430c}
+.depth-node[data-key="ember"] .depth-card,.depth-node[data-key="ember"] .depth-waves{--lvl:#e63946;--lvl-deep:#961624}
+.depth-node[data-key="geode"] .depth-card,.depth-node[data-key="geode"] .depth-waves{--lvl:#8e44ff;--lvl-deep:#5418b3}
+.depth-node[data-key="briar"] .depth-card,.depth-node[data-key="briar"] .depth-waves{--lvl:#ff3d7f;--lvl-deep:#a8104a}
+.depth-node[data-key="core"] .depth-card,.depth-node[data-key="core"] .depth-waves{--lvl:#5a2fd6;--lvl-deep:#2c0880}
 .depth-map>.depth-more{position:relative}
+/* The wave picker's round button beside an open level's card (once a wave past the first is reached). */
+.depth-node.has-waves{align-items:center;gap:8px}
+.depth-node.has-waves .depth-card{width:min(calc(100% - 58px),400px)}
+.depth-waves{--lvl:#3ddc84;--lvl-deep:#16733c;flex:0 0 50px;width:50px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 0 5px;border-radius:25px;background:#fff;color:var(--lvl-deep);
+  box-shadow:inset 0 0 0 3px var(--lvl),0 4px 0 var(--lvl-deep);transition:transform .15s var(--press)}
+.depth-waves:active{transform:translateY(2px);box-shadow:inset 0 0 0 3px var(--lvl),0 2px 0 var(--lvl-deep)}
+.depth-waves svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.depth-waves span{font:700 11.5px/1 var(--display)}
+.depth-node.has-waves[data-side="right"] .depth-waves{order:-1}
+.waves-dialog{width:min(400px,calc(100vw - 24px))}
+.waves-eyebrow{margin:0 0 10px;font:600 14px/1.35 var(--display);color:var(--ink)}
+.waves-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.wave-chip{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;border-radius:16px;background:#fff;color:var(--ink);
+  box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);transition:transform .15s var(--press)}
+.wave-chip strong{font:700 20px/1 var(--display)}
+.wave-cap{font-size:11.5px;line-height:1;letter-spacing:-.5px;color:var(--gold-ink)}
+.wave-chip.cap-3{background:var(--gold-soft);box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 var(--gold-edge)}
+.wave-chip:not(.locked):active{transform:translateY(2px)}
+.wave-chip.locked{background:var(--cream-2);color:#6e6455;box-shadow:inset 0 0 0 2px var(--edge)}
+.wave-chip.locked .level-lock{width:11px;height:13px}
+.waves-note{margin-top:12px;font-size:13px;line-height:1.45;color:var(--ink-soft);text-align:center}
 @media(max-width:359px){
   .depth-node .depth-card{grid-template-columns:72px minmax(0,1fr);width:92%}
+  .depth-node.has-waves .depth-card{width:calc(100% - 56px)}
   .depth-node[data-side="right"] .depth-card{grid-template-columns:minmax(0,1fr) 72px}
   .depth-node .depth-window{width:72px;height:72px}
   .depth-node .depth-copy strong{font-size:16.5px}

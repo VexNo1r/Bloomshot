@@ -212,7 +212,7 @@ test('An early loss pins the best wave ahead of it, and a further run is called 
   let game = resume(app); game._lose(); settle(app);
   let html = app.$('result-track').innerHTML;
   assert.match(html, /track-node here" style/); assert.match(html, /track-node ahead best/); assert.match(html, /Your best is wave 8\./);
-  assert.match(app.$('result-message').textContent, /Try a new angle\./);
+  assert.match(app.$('result-message').textContent, /Pick a wave to start from any wave you reached\./, 'wave 8 was reached, so the picker is offered');
   app = boot(player({ depths: { ...cleared(2), 3: { stars: 0, best: 900, wave: 5 } }, run: { level: 3, wave: 7, lives: 1, score: 500, from: 1, blooms: 30, chain: 4, gift: false } }));
   game = resume(app); game._lose(); settle(app);
   html = app.$('result-track').innerHTML;
@@ -280,10 +280,10 @@ test('An older save loads unchanged: no badges field is added; a damaged one is 
   app = boot(player({ badges: { 1: ['chain', 'shiny', 'guardian'], 2: 'climb', 12: ['chain'] } }));
   app.frame();
   const map = app.$('depth-map').innerHTML;
-  const card1 = map.split(/<li class="depth-stop depth-node"[^>]*>/)[1], card5 = map.split(/<li class="depth-stop depth-node"[^>]*>/)[5];
+  const card1 = map.split(/<li class="depth-stop depth-node[^"]*"[^>]*>/)[1], card5 = map.split(/<li class="depth-stop depth-node[^"]*"[^>]*>/)[5];
   assert.equal((card1.match(/class="lvl-badge on"/g) || []).length, 2); assert.equal((card1.match(/class="lvl-badge"/g) || []).length, 1);
   assert.match(card1, /Badges: 2 of 3, Untouched guardian, Chain 25\./);
-  assert.match(map.split(/<li class="depth-stop depth-node"[^>]*>/)[2], /Badges: 0 of 3\./);
+  assert.match(map.split(/<li class="depth-stop depth-node[^"]*"[^>]*>/)[2], /Badges: 0 of 3\./);
   assert(!card5.includes('lvl-badges'), 'a locked level shows no slots');
   assert(!map.includes('shiny'));
 });

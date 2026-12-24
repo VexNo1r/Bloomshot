@@ -1,4 +1,5 @@
 'use strict';
+const Rank = require('../rank.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -1256,7 +1257,7 @@ test('Running out of lives keeps the best wave, pays for the blooms, and Start o
   const saved = app.saved(); assert.deepEqual(saved.depths, { 1: { stars: 0, best: 2100, wave: 6 } }); assert.deepEqual(saved.garden.depthBest, {});
   assert.equal(saved.garden.seeds, 4 + 14);
   assert.equal(app.$('result-eyebrow').textContent, 'Out of lives'); assert.equal(app.$('result-title').textContent, 'Wave 6 of 10');
-  assert.equal(app.$('next-btn').hidden, true); assert.equal(app.$('retry-btn').textContent, 'Start over');
+  assert.equal(app.$('next-btn').hidden, true); assert.equal(app.$('retry-btn').textContent, 'Try again'); assert.equal(app.$('waves-btn').hidden, false);
   app.click('retry-btn'); game = depthGame(app); assert.equal(game.plan.id, 1); assert.equal(game.wave, 1);
   app.click('back-btn'); assert.equal(app.context.bloomshotState.route, 'levels');
   assert.match(app.$('depth-map').innerHTML, /Best: wave 6 of 10/); assert.match(app.$('depth-map').innerHTML, /class="depth-card locked" type="button" data-depth="2"/);
@@ -1546,74 +1547,120 @@ testAsync('Private test builds hide Share and never send an unpublished link, ev
     app.click('share-btn'); await settled(); assert.equal(copied, false);
   }
 });
-// The wave-6 checkpoint: a free, unlimited restart after a late loss, with stars capped at two and said so.
-test('A level lost at wave 6 or later offers a free restart from wave 6 that starts there with three fresh lives', () => {
+// The wave picker: a level starts again from wave 1 or any wave reached, free, with fewer stars the later it starts.
+const pick = (app, wave) => { app.click('waves-btn'); assert.equal(app.$('waves-dialog').open, true); app.click('waves-grid', { wave: String(wave) }); return depthGame(app); };
+test('A lost level offers Pick a wave: every wave reached is open, with its star cap, and a pick starts there with three fresh lives', () => {
   const app = boot(legacySave()); app.click('depth-map', { depth: '1' });
   let game = depthGame(app); game.started = true; game.wave = 7; game.score = 2400; game.lives = 0; game._lose(); settleLevel(app);
   assert.equal(app.$('result-dialog').open, true); assert.equal(app.$('result-eyebrow').textContent, 'Out of lives');
-  assert.equal(app.$('checkpoint-btn').hidden, false); assert.equal(app.$('checkpoint-btn').textContent, 'Try from wave 6');
-  assert(app.$('checkpoint-btn').classList.contains('primary'), 'the restart from wave 6 leads');
-  assert.equal(app.$('retry-btn').textContent, 'Start over'); assert(!app.$('retry-btn').classList.contains('primary'), 'starting over is the quiet choice');
-  assert.match(app.$('result-message').textContent, /A run from wave 6 can earn up to two stars\.$/, 'the card says plainly what the restart can earn');
+  assert.equal(app.$('waves-btn').hidden, false);
+  assert.equal(app.$('checkpoint-btn').hidden, true, 'Try the boss waits for a guardian loss');
+  assert.equal(app.$('retry-btn').textContent, 'Try again');
+  assert.match(app.$('result-message').textContent, /Pick a wave to start from any wave you reached\.$/);
+  app.click('waves-btn'); assert.equal(app.$('waves-dialog').open, true);
+  const grid = app.$('waves-grid').innerHTML;
+  assert.equal((grid.match(/class="wave-chip/g) || []).length, 10);
+  assert.equal((grid.match(/ disabled/g) || []).length, 3, 'waves 8 to 10 are not reached yet');
+  assert.match(grid, /aria-label="Wave 1, up to 3 stars"/); assert.match(grid, /aria-label="Wave 5, up to 2 stars"/);
+  assert.match(grid, /aria-label="Wave 6, up to 1 star"/); assert.match(grid, /aria-label="Wave 8, not reached yet"/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), /id="waves-note"[^>]*>[^<]*Seeds and XP count the waves you play\./);
+  app.click('waves-grid', { wave: '9' }); assert.equal(depthGame(app), game, 'a wave not reached starts nothing');
   const count = app.games.length;
-  app.click('checkpoint-btn'); game = depthGame(app);
+  app.click('waves-grid', { wave: '4' }); game = depthGame(app);
   assert.equal(app.games.length, count + 1, 'a new run'); assert.equal(game.plan.id, 1); assert.equal(game.plan.taste, false);
-  assert.equal(game.wave, 6); assert.equal(game.startWave, 6); assert.equal(game.lives, 3); assert.equal(game.score, 0);
-  assert.equal(app.$('result-dialog').open, false); assert.equal(app.$('checkpoint-btn').hidden, true);
-  app.frame(); assert.equal(app.$('level-label').textContent, 'Level 1 · Wave 6/10');
-  // Losing the restarted run late offers it again: the checkpoint has no limit.
+  assert.equal(game.wave, 4); assert.equal(game.startWave, 4); assert.equal(game.lives, 3); assert.equal(game.score, 0);
+  assert.equal(app.$('result-dialog').open, false); assert.equal(app.$('waves-dialog').open, false); assert.equal(app.$('waves-btn').hidden, true);
+  app.frame(); assert.equal(app.$('level-label').textContent, 'Level 1 · Wave 4/10');
+  // The picker has no limit, and Try again begins at wave 1.
   game.started = true; game.wave = 9; game._lose(); settleLevel(app);
-  assert.equal(app.$('checkpoint-btn').hidden, false);
-  app.click('retry-btn'); game = depthGame(app); assert.equal(game.wave, 1, 'Start over begins at wave 1'); assert.equal(game.startWave, 1);
-  // An early loss offers only the usual restart.
-  game.started = true; game.wave = 5; game._lose(); settleLevel(app);
-  assert.equal(app.$('checkpoint-btn').hidden, true); assert.equal(app.$('retry-btn').textContent, 'Try again');
-  assert.match(app.$('result-message').textContent, /Try a new angle\.$/);
+  assert.equal(app.$('waves-btn').hidden, false);
+  app.click('retry-btn'); game = depthGame(app); assert.equal(game.wave, 1, 'Try again begins at wave 1'); assert.equal(game.startWave, 1);
 });
-test('A checkpoint run pays seeds only for the waves it played, so restarting at wave 6 is never a seed farm', () => {
+test('A level that never got past wave 1 offers no picker, on its result or its map card', () => {
+  const app = boot(legacySave()); app.click('depth-map', { depth: '1' });
+  const game = depthGame(app); game.started = true; game._lose(); settleLevel(app);
+  assert.equal(app.$('waves-btn').hidden, true); assert.match(app.$('result-message').textContent, /Try a new angle\.$/);
+  app.click('result-garden-btn'); app.frame();
+  assert(!app.$('depth-map').innerHTML.includes('data-waves'), 'no Waves button on the map');
+});
+test('A picked-wave run pays seeds and XP only for the waves it played, so a late start is never a seed farm', () => {
   const app = boot(legacySave()); app.click('depth-map', { depth: '1' });
   let game = depthGame(app); game.started = true; game.wave = 6; game._lose(); settleLevel(app);
-  const seeds = () => app.saved().garden.seeds, before = seeds();
-  app.click('checkpoint-btn'); game = depthGame(app); assert.equal(game.startWave, 6);
+  const seeds = () => app.saved().garden.seeds, xp = () => app.saved().rank?.xp || 0, before = seeds(), xpBefore = xp();
+  game = pick(app, 6); assert.equal(game.startWave, 6);
   game.started = true; game._lose(); settleLevel(app);
   assert.equal(seeds() - before, 0, 'losing straight away at wave 6 earns nothing for waves 1 to 5');
-  app.click('checkpoint-btn'); game = depthGame(app);
+  const one = xp() - xpBefore;
+  game = pick(app, 6);
   game.started = true; game.wave = 8; game.totalBlooms = 40; game._lose(); settleLevel(app);
   assert.equal(seeds() - before, 4 + 2, 'forty blooms and the two waves it cleared');
+  assert.equal(xp() - xpBefore - one, Rank.forRun({ kind: 'level', won: false, stars: 0, waves: 3 }), 'XP for the three waves it played');
 });
-test('A level cleared from the checkpoint records at most two stars and says how to earn three', () => {
+test('Stars from a picked wave: up to two from waves 2 to 5, one from wave 6 on, and the card says how to earn three', () => {
   const app = boot(legacySave()); app.click('depth-map', { depth: '1' });
   let game = depthGame(app); game.started = true; game.wave = 8; game._lose(); settleLevel(app);
-  app.click('checkpoint-btn'); game = depthGame(app); assert.equal(game.startWave, 6);
+  game = pick(app, 6); assert.equal(game.startWave, 6);
   game.started = true; game.wave = 10; game.lives = 3; game.score = 5000; game._clearLevel(); settleLevel(app);
-  assert.equal(game.stars, 2); assert.equal(app.saved().depths[1].stars, 2, 'three lives kept, but only two stars from wave 6');
-  assert.equal(app.$('result-message').textContent, 'Cleared from wave 6! Level 2 is open. Start at wave 1 for three stars.');
-  assert.match(app.$('result-stars').innerHTML, /(class="on"[^]*){2}class="off"/);
+  assert.equal(game.stars, 1); assert.equal(app.saved().depths[1].stars, 1, 'three lives kept, but one star from wave 6');
+  assert.equal(app.$('result-message').textContent, 'Cleared from wave 6! Level 2 is open. Start at wave 1 for ★★★.');
   assert.equal(app.$('checkpoint-btn').hidden, true); assert.equal(app.$('retry-btn').textContent, 'Replay');
+  assert.equal(app.$('waves-btn').hidden, false, 'a cleared level can still pick a wave');
+  game = pick(app, 3); game.started = true; game.wave = 10; game.lives = 3; game._clearLevel(); settleLevel(app);
+  assert.equal(game.stars, 2); assert.equal(app.saved().depths[1].stars, 2, 'two from wave 3');
   // Replay starts the full run from wave 1, which can still earn the third star.
   app.click('retry-btn'); game = depthGame(app); assert.equal(game.wave, 1); assert.equal(game.startWave, 1);
   game.started = true; game.wave = 10; game.lives = 3; game._clearLevel(); settleLevel(app);
   assert.equal(app.saved().depths[1].stars, 3);
 });
-test('Nothing is offered for sale after a loss, even with the checkpoint showing, and a free taste has no checkpoint', () => {
+test('Nothing is offered for sale after a loss, even with the picker showing, and a free taste has no picker', () => {
   const store = fakeStore({ live: true, available: true }), app = boot(cleared(1, 2, 3), { store });
   app.click('depth-map', { depth: '4' });
   let game = depthGame(app); game.started = true; game.wave = 7; game._lose(); settleLevel(app);
-  assert.equal(app.$('checkpoint-btn').hidden, false); assert.equal(app.$('result-offer').hidden, true); assert.equal(app.$('result-offer').innerHTML, '');
-  app.click('checkpoint-btn'); game = depthGame(app); assert.equal(game.plan.id, 4); assert.equal(game.wave, 6);
+  assert.equal(app.$('waves-btn').hidden, false); assert.equal(app.$('result-offer').hidden, true); assert.equal(app.$('result-offer').innerHTML, '');
+  game = pick(app, 6); assert.equal(game.plan.id, 4); assert.equal(game.wave, 6);
   game.started = true; game.wave = 6; game._lose(); settleLevel(app);
   assert.equal(app.$('result-offer').hidden, true); assert.deepEqual(store.purchases, [], 'no purchase was started');
   const taste = boot(cleared(1, 2, 3, 4), { store: fakeStore({ live: true, available: true }) }); taste.click('depth-map', { depth: '5' });
   const sample = depthGame(taste); assert.equal(sample.plan.taste, true);
   sample.started = true; sample.wave = 3; sample._lose(); settleLevel(taste);
-  assert.equal(taste.$('checkpoint-btn').hidden, true); assert.equal(taste.$('result-offer').hidden, true);
+  assert.equal(taste.$('checkpoint-btn').hidden, true); assert.equal(taste.$('waves-btn').hidden, true); assert.equal(taste.$('result-offer').hidden, true);
+});
+test('Locked and unowned levels never offer the picker, even with waves reached in the save', () => {
+  // A save that reached wave 7 of levels 3 and 6 (say from an earlier unlock on another device) without owning levels 5 to 10.
+  const raw = cleared(1); raw.reached = { 3: 7, 6: 7 }; raw.depths[6] = { stars: 0, best: 500, wave: 7 };
+  const app = boot(raw, { store: fakeStore({ live: true, available: true }) });
+  const map = app.$('depth-map').innerHTML;
+  assert(!map.includes('data-waves="3"'), 'level 3 is not open yet'); assert(!map.includes('data-waves="6"'), 'level 6 is not owned');
+  assert.match(map, /data-waves="1"/, 'level 1, cleared, offers it');
+  app.click('depth-map', { waves: '6' }); assert.equal(app.$('waves-dialog').open, false, 'a forged tap opens nothing');
+  app.click('depth-map', { waves: '1' }); assert.equal(app.$('waves-dialog').open, true);
+  app.click('waves-grid', { wave: '10' }); const game = depthGame(app); assert.equal(game.plan.id, 1); assert.equal(game.startWave, 10);
+});
+test('The map card offers Waves beside an open level once a wave past the first is reached; old saves read their best wave', () => {
+  // An older save has no reached field: the picker reads each level's own furthest wave, and loading adds nothing.
+  const raw = legacySave(); raw.depths = { 1: { stars: 2, best: 900, wave: 10 }, 2: { stars: 0, best: 400, wave: 4 } };
+  const app = boot(raw); assert(!Object.hasOwn(app.saved(), 'reached'), 'nothing added on load');
+  const map = app.$('depth-map').innerHTML;
+  assert.match(map, /<li class="depth-stop depth-node has-waves"[^>]*data-key="meadow"/);
+  assert.match(map, /data-waves="1" aria-label="Pick a wave for level 1\. Reached wave 10\."/);
+  assert.match(map, /data-waves="2" aria-label="Pick a wave for level 2\. Reached wave 4\."/);
+  app.click('depth-map', { waves: '2' }); const grid = app.$('waves-grid').innerHTML;
+  assert.equal((grid.match(/ disabled/g) || []).length, 6, 'waves 5 to 10 wait');
+  assert.equal(app.$('waves-eyebrow').textContent, `Level 2 · ${Depths.level(2).name}`);
+  app.click('close-waves'); assert.equal(app.$('waves-dialog').open, false);
+  // Reaching a wave notes it at once (save.reached), so a run given up part way still counts.
+  app.click('depth-map', { depth: '2' }); const game = depthGame(app); game.started = true; game.wave = 4; game.drops = []; game._loadWave(); app.frame();
+  assert.deepEqual(app.saved().reached, { 2: 5 });
+  // A damaged field is cleaned on load: unknown levels, wave 1 and junk are dropped.
+  const messy = legacySave(); messy.reached = { 1: 4, 2: 1, 3: 'x', 4: 11, 12: 5 };
+  assert.deepEqual(boot(messy).saved().reached, { 1: 4, 4: 10 });
 });
 test('One loss at any level\'s guardian offers a free boss-only run, for one star at most, and remembers the offer after reloading', () => {
   const store = fakeStore({ owned: [Depths.entitlement], live: true, available: true });
-  // Before any guardian loss, a late loss offers the wave-6 checkpoint as before.
+  // Before any guardian loss, a late loss offers the wave picker only.
   const app = boot(cleared(1, 2, 3, 4), { store }); app.click('depth-map', { depth: '5' });
   let game = depthGame(app); game.started = true; game.wave = 8; game._lose(); settleLevel(app);
-  assert(!app.saved().bossLosses?.[5]); assert.equal(app.$('checkpoint-btn').textContent, 'Try from wave 6');
+  assert(!app.saved().bossLosses?.[5]); assert.equal(app.$('checkpoint-btn').hidden, true); assert.equal(app.$('waves-btn').hidden, false);
   app.click('retry-btn'); game = depthGame(app); game.started = true; game.wave = 10; game.bossReached = true; game._lose(); settleLevel(app);
   assert.equal(app.saved().bossLosses[5], 1); assert.equal(app.$('checkpoint-btn').textContent, 'Try the boss');
   assert.equal(app.$('checkpoint-btn').hidden, false); assert(app.$('checkpoint-btn').classList.contains('primary'));
@@ -1622,7 +1669,7 @@ test('One loss at any level\'s guardian offers a free boss-only run, for one sta
   assert.equal(game.startWave, 10); assert.equal(game.wave, 10); assert.equal(game.lives, 3); assert.equal(game.score, 0);
   game.started = true; game.lives = 3; game._clearLevel(); settleLevel(app);
   assert.equal(game.stars, 1); assert.equal(app.saved().depths[5].stars, 1);
-  assert.match(app.$('result-message').textContent, /Cleared from wave 10.*wave 1 for three stars/);
+  assert.match(app.$('result-message').textContent, /Cleared from wave 10.*wave 1 for ★★★/);
   const reloaded = boot(app.saved(), { store }); reloaded.click('depth-map', { depth: '5' }); game = depthGame(reloaded);
   game.started = true; game._lose(); settleLevel(reloaded);
   assert.equal(reloaded.saved().bossLosses[5], 1, 'an earlier-wave loss is not another boss loss');

@@ -11,7 +11,8 @@
   // The level campaign: ten levels of ten waves, heading underground one layer per level. Levels 1 to 4
   // are free. Every wave is authored: its layout, its pace and the one or two things that make it tricky.
   var TOTAL = 10, WAVES = 10, FREE = 4;
-  // A level lost on this wave or deeper can be tried again from this wave, free and as often as wanted, for at most two stars.
+  // A level can start again from wave 1 or any wave already reached (the wave picker). A clear from wave 1 can earn three
+  // stars, from waves 2 to 5 two, and from this wave on one (the same as Try the boss).
   var CHECKPOINT = 6;
   var LEFT = 34, RIGHT = 386, PUFF_REACH = 74, LAUNCHER = { x: 210, y: 498 };
   // Levels 5 to 10 unlock together with one purchase; the store owns the price and the entitlement check.
@@ -439,6 +440,27 @@
     }
     return out;
   }
+  // The wave picker. starCap: the most stars a run that starts at this wave can keep.
+  function starCap(startWave) { var w = Math.floor(Number(startWave)) || 1; return w <= 1 ? 3 : w < CHECKPOINT ? 2 : 1; }
+  // Waves reached are saved as reached: { [levelId]: wave } (absent until a run reaches wave 2), written at each wave
+  // start of a level run. An older save has none, so the furthest wave is also read from the level's own wave field.
+  function reachedNormalize(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (var id = 1; id <= TOTAL; id++) { var wave = integer(raw[id], WAVES); if (wave >= 2) out[id] = wave; }
+    return out;
+  }
+  function reachedWave(progress, reached, id) {
+    if (!byId(id)) return 1;
+    var a = progress && progress[id] ? integer(progress[id].wave, WAVES) : 0, b = reached ? integer(reached[id], WAVES) : 0;
+    return Math.max(1, a, b);
+  }
+  // Notes a wave reached; returns the new map (the old one when nothing changed).
+  function noteReached(reached, id, wave) {
+    var next = reachedNormalize(reached), w = integer(wave, WAVES);
+    if (!byId(id) || w < 2 || (next[id] || 0) >= w) return next;
+    next[id] = w; return next;
+  }
   // A level opens when the one before it is cleared. Levels past the free ones also need the unlock.
   function unlocked(progress, id, ownsFull) {
     if (!byId(id)) return false;
@@ -503,11 +525,11 @@
   // taste or Meadow Rush (app.js only asks from a level run).
   //   guardian: the guardian bloomed with no life lost on its wave (any start, Try the boss too).
   //   chain:    a chain of CHAIN_BADGE or more in one run of the level, won or lost.
-  //   climb:    the level cleared from wave 1, with no checkpoint restart (a run picked up after the app closed counts).
+  //   climb:    the level cleared from wave 1, not from a picked wave (a run picked up after the app closed counts).
   var BADGES = [
     { id: 'guardian', name: 'Untouched guardian', how: 'Beat the guardian without losing a life on its wave.' },
     { id: 'chain', name: 'Chain 25', how: 'Make a chain of 25 in one run.' },
-    { id: 'climb', name: 'Clean climb', how: 'Clear the level from wave 1 with no restart from a checkpoint.' }
+    { id: 'climb', name: 'Clean climb', how: 'Clear the level from wave 1, not from a picked wave.' }
   ];
   var BADGE_IDS = BADGES.map(function (b) { return b.id; }), CHAIN_BADGE = 25;
   function badgesNormalize(raw) {
@@ -584,6 +606,7 @@
     total: TOTAL, waveCount: WAVES, free: FREE, checkpoint: CHECKPOINT, puffReach: PUFF_REACH, shells: SHELLS, shellFor: shellFor, product: PRODUCT, entitlement: ENTITLEMENT,
     bosses: BOSSES.map(function (boss) { return Object.assign({}, boss); }),
     level: byId, wave: wave, starsFor: starsFor, normalize: normalize, unlocked: unlocked, record: record,
+    starCap: starCap, reached: Object.freeze({ normalize: reachedNormalize, wave: reachedWave, note: noteReached }),
     hall: Object.freeze({ ribbons: RIBBONS.slice(), par: Object.freeze(Object.assign({}, PAR)), normalize: hallNormalize, beaten: beaten, open: hallOpen, ribbonFor: ribbonFor, tenths: tenths, record: hallRecord, rank: ribbonRank }),
     badges: Object.freeze({ list: BADGES.map(function (b) { return Object.freeze(Object.assign({}, b)); }), ids: BADGE_IDS.slice(), chain: CHAIN_BADGE, normalize: badgesNormalize, earned: badgesFor, record: badgesRecord, total: badgeTotal }),
     master: master, lossTrack: lossTrack });

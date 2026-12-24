@@ -132,10 +132,11 @@ function tap(app, x = 210, y = 200) {
   const event = { isPrimary: true, pointerId: 1, clientX: x, clientY: y };
   app.$('game-canvas').emit('pointerdown', event); app.$('game-canvas').emit('pointerup', event);
 }
-// A run lost on a late wave, so the result card offers Try from wave 6 (level 3) or Try the boss (two guardian losses).
+// A run lost on a late wave, so the result card offers Pick a wave (level 3) or Try the boss (two guardian losses).
 function lostLate(app, id, wave) {
   const game = playLevel(app, id); game.started = true; jump(app, wave); game._lose();
-  assert(app.run(4, () => app.$('result-dialog').open), 'the result shows'); assert.equal(app.$('checkpoint-btn').hidden, false, 'with its retry');
+  assert(app.run(4, () => app.$('result-dialog').open), 'the result shows');
+  assert.equal(app.$(wave === 10 ? 'checkpoint-btn' : 'waves-btn').hidden, false, 'with its retry');
 }
 const countDone = app => app.run(3, () => app.$('resume-count').hidden);
 const seeds = save => Garden.summary(save.garden).seeds;
@@ -381,8 +382,8 @@ test('Booting again shows "Resume level N" with its wave; tapping it starts that
   assert.deepEqual([app.game().wave, app.game().lives, app.game().score], [5, 2, 4321], 'the card resumes it too');
 });
 
-test('Stars follow where the run first began: resumed, a wave-1 run can still earn three, a wave-6 run two at most, a guardian-only run one', () => {
-  for (const [from, stars] of [[1, 3], [6, 2], [10, 1]]) {
+test('Stars follow where the run first began: resumed, a wave-1 run can still earn three, a wave-3 run two at most, a wave-6 or guardian-only run one', () => {
+  for (const [from, stars] of [[1, 3], [3, 2], [6, 1], [10, 1]]) {
     // Today's bloom wreath flower is already in, so the seeds counted here are the run's own.
     const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const app = boot(player({ run: kept({ level: 3, wave: 10, lives: 3, score: 5000, from, blooms: 120, chain: 12 }), wreath: { flowers: 1, last: today, wreaths: 0, seen: today } }, 2));
@@ -462,6 +463,8 @@ test('An old save loads unchanged, and the checkpoint only ever adds run', () =>
   const after = app.saved();
   assert.deepEqual(after.run, { level: 2, wave: 2, lives: 3, score: game.score, from: 1, blooms: game.bloomedCount, chain: game.bestCombo, gift: false });
   delete after.run;
+  // Reaching wave 2 notes it for the wave picker (save.reached), a field that only appears once a wave is reached.
+  assert.deepEqual(after.reached, { 2: 2 }); delete after.reached;
   // Playing the level also adds the pieces it showed to Who's who (save.met); that list only ever grows.
   assert((loaded.met || []).every(id => after.met.includes(id)), "Who's who keeps every piece it had");
   const before = { ...loaded }; delete before.met; delete after.met;
@@ -575,17 +578,18 @@ test('Meadow Rush is not resumed, but hiding the page keeps a new best and wave 
   assert.deepEqual(plain(app.saved().rush), { best: 9000, bestWave: 9, runs: 2, blooms: 40 });
 });
 
-test('A run keeps its checkpoint from its first seed, and Try from wave 6 and Try the boss keep theirs as the board opens', () => {
+test('A run keeps its checkpoint from its first seed, and a picked wave and Try the boss keep theirs as the board opens', () => {
   // Wave 1: opening the board keeps nothing (it may be a peek); the first seed keeps it, with no hide or wave to wait for.
   let app = boot(player()); playLevel(app, 3);
   assert(!Object.hasOwn(app.saved(), 'run'), 'not as the board opens');
   shoot(app);
   assert.deepEqual(app.saved().run, { level: 3, wave: 1, lives: 3, score: 0, from: 1, blooms: 0, chain: 0, gift: false }, 'the first seed keeps wave 1');
-  // Try from wave 6 after losing level 3 on wave 8, and Try the boss on level 6 after two guardian losses.
+  // Wave 6 picked after losing level 3 on wave 8, and Try the boss on level 6 after two guardian losses.
   for (const [id, cleared, wave, extra, store, from] of [[3, 4, 8, {}, null, 6], [6, 5, 10, { bossLosses: { 6: 2 } }, fakeStore({ owned: true }), 10]]) {
     app = boot(player(extra, cleared), { store }); lostLate(app, id, wave);
     assert(!Object.hasOwn(app.saved(), 'run'), 'the lost run is let go');
-    app.click('checkpoint-btn'); app.frame();
+    if (from === 10) app.click('checkpoint-btn'); else { app.click('waves-btn'); app.click('waves-grid', { wave: String(from) }); }
+    app.frame();
     assert.deepEqual([app.game().wave, app.game().startWave, app.game().started], [from, from, false]);
     assert.deepEqual(app.saved().run, { level: id, wave: from, lives: 3, score: 0, from, blooms: 0, chain: 0, gift: false }, `wave ${from}: kept as it opens`);
     // The battery dies before the first seed (no hide event): the next launch offers that start, with the same star cap.

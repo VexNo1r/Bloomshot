@@ -205,12 +205,15 @@
       layout: n => visitFor(n, cleared) ? null : board(n).layout };
   }
 
+  // The most stars a level run can keep for the wave it started at (depths.js starCap: 3 from wave 1, 2 from waves 2 to 5,
+  // 1 from wave 6 on), with the same rule here for a page without depths.js.
+  const starCap = start => { const Depths = depthsKit && depthsKit(); return Depths && Depths.starCap ? Depths.starCap(start) : start <= 1 ? 3 : start < 6 ? 2 : 1; };
   class RushGame extends Game {
     // With a plan ({ id, name, waves, wave(n) }) the run is one campaign level: authored waves, a last
     // wave to clear, and stars for the lives kept. Without one it is endless Meadow Rush.
     constructor(options) {
       const plan = options && options.plan && typeof options.plan.wave === 'function' ? options.plan : null;
-      // A checkpoint run starts a level part way down, with fresh lives and no score; it can earn at most two stars.
+      // A run can start a level part way down (the wave picker), with fresh lives and no score, for fewer stars (starCap).
       // Endless Rush's daily board (endlessRush): its waves come from the day's source instead of waveBuds.
       const endless = !plan && options && options.endless && typeof options.endless.wave === 'function' ? options.endless : null;
       const startWave = plan ? Math.max(1, Math.min(plan.waves, Math.floor(Number(options.startWave) || 1))) : endless ? Math.max(1, Math.floor(Number(options.startWave) || 1)) : 1;
@@ -316,7 +319,7 @@
       this.event('drop', { wave: this.wave, buds: next.buds.length });
     }
     get bloomedCount() { return this.totalBlooms || 0; }
-    get stars() { return this.plan && this.status === 'won' ? Math.max(0, Math.min(this.startWave >= 10 ? 1 : this.startWave > 1 ? 2 : 3, this.lives)) : 0; }
+    get stars() { return this.plan && this.status === 'won' ? Math.max(0, Math.min(starCap(this.startWave), this.lives)) : 0; }
     get over() { return this.status === 'lost' || this.status === 'won'; }
     get tempo() { return tempoFor(this.wave); }
     get mult() { return multFor(this.combo); }

@@ -434,6 +434,49 @@ async function main() {
       await page.screenshot({ path: path.join(output, `${w}x${h}-levels-hall.png`) });
     }
     if (smallStack) { await page.setViewportSize({ width: size.width, height: size.height }); await page.goto('http://localhost/?qa&alllevels', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); }
+    // The wave picker, on the player's own map (levels 1 to 3 cleared): a round 44 px Waves button beside each of those
+    // cards, the path still winding with nothing off screen, and the picker's ten chips as named 44 px targets that fit,
+    // here and on a 320 x 568 phone.
+    await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready);
+    await page.locator('#home-levels').click(); await page.clock.runFor(400);
+    const wavesMap = () => page.evaluate(() => {
+      const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
+      const lum = rgb => { const c = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+      const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(getComputedStyle(el).backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+      return { scrollWidth: document.documentElement.scrollWidth, view: innerWidth, buttons: [...document.querySelectorAll('.depth-waves')].map(el => ({ id: el.dataset.waves, label: el.getAttribute('aria-label'), ratio: ratio(el), ...box(el) })),
+        cards: [...document.querySelectorAll('.depth-node.has-waves .depth-card')].map(box) };
+    });
+    const checkWavesMap = (m, at) => {
+      assert.equal(m.scrollWidth, m.view, `${at} Levels map with Waves buttons: no horizontal overflow`);
+      assert.deepEqual(m.buttons.map(b => b.id), ['1', '2', '3'], `${at}: Waves beside the three cleared levels`);
+      for (const [i, b] of m.buttons.entries()) {
+        const c = m.cards[i];
+        assert(b.width >= 44 && b.height >= 44 && b.x >= -.6 && b.right <= m.view + .6 && /^Pick a wave for level \d\. Reached wave 10\.$/.test(b.label) && b.ratio >= 4.5, `${at}: 44 px named Waves button on screen ${JSON.stringify(b)}`);
+        assert(b.right <= c.x + .6 || b.x >= c.x + c.width - .6, `${at}: the Waves button sits beside its card ${JSON.stringify({ b, c })}`);
+      }
+    };
+    checkWavesMap(await wavesMap(), key);
+    await page.locator('[data-waves="2"]').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(output, `${key}-levels-waves.png`) });
+    const wavesDialog = () => page.evaluate(() => {
+      const d = document.getElementById('waves-dialog'), r = d.getBoundingClientRect(), chips = [...d.querySelectorAll('.wave-chip')];
+      return { open: d.open, box: { x: r.x, y: r.y, right: r.right, bottom: r.bottom }, view: innerWidth, height: innerHeight, scroll: d.scrollWidth - d.clientWidth, count: chips.length,
+        small: chips.filter(o => o.offsetWidth < 44 || o.offsetHeight < 44).length, unnamed: chips.filter(o => !o.getAttribute('aria-label')).length,
+        open10: chips.filter(o => !o.disabled).length, close: document.getElementById('close-waves').offsetWidth >= 42 };
+    });
+    const checkWaves = (w, at) => {
+      assert(w.open && w.count === 10 && w.open10 === 10 && !w.small && !w.unnamed && w.close && w.scroll <= 0, `${at}: the wave picker's chips are named 44 px targets ${JSON.stringify(w)}`);
+      assert(w.box.x >= -.6 && w.box.right <= w.view + .6 && w.box.y >= -.6 && w.box.bottom <= w.height + .6, `${at}: the wave picker fits the screen ${JSON.stringify(w)}`);
+    };
+    await page.locator('[data-waves="2"]').click(); await page.clock.runFor(400);
+    checkWaves(await wavesDialog(), key); await page.screenshot({ path: path.join(output, `${key}-wave-picker.png`) });
+    if (size.width < 700) {
+      await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(300);
+      checkWaves(await wavesDialog(), '320x568'); await page.screenshot({ path: path.join(output, '320x568-wave-picker.png') });
+      await page.locator('#close-waves').click(); await page.clock.runFor(300);
+      checkWavesMap(await wavesMap(), '320x568'); await page.screenshot({ path: path.join(output, '320x568-levels-waves.png') });
+      await page.setViewportSize({ width: size.width, height: size.height }); await page.clock.runFor(300);
+    } else { await page.locator('#close-waves').click(); await page.clock.runFor(300); }
+    await page.goto('http://localhost/?qa&alllevels', { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready);
     await page.locator('#hall-btn').scrollIntoViewIfNeeded(); await page.locator('#hall-btn').click(); await page.clock.runFor(1500);
     const hallLayout = () => page.evaluate(() => {
       const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right }; };

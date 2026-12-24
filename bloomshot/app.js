@@ -127,6 +127,10 @@
       // Guardian Hall ribbons (save.hall), absent until a rematch is won, so an older save round-trips unchanged.
       const hall = Depths.hall.normalize(raw.hall);
       if (Object.keys(hall).length) valid.hall = hall;
+      // Waves reached per level (save.reached), absent until a run reaches wave 2, so an older save round-trips unchanged;
+      // the wave picker also reads each level's own furthest wave (save.depths[id].wave).
+      const reached = Depths.reached.normalize(raw.reached);
+      if (Object.keys(reached).length) valid.reached = reached;
       // Level badges (save.badges), absent until the first is won, so an older save round-trips unchanged.
       const badges = Depths.badges.normalize(raw.badges);
       if (Object.keys(badges).length) valid.badges = badges;
@@ -231,7 +235,7 @@
   const graphics = () => GRAPHICS[save.settings.graphics] || GRAPHICS.maximum;
   const frameMeter = typeof window.BloomFeel?.createFrameMeter === 'function' ? BloomFeel.createFrameMeter({ capacity: 1800, target: 60 }) : null;
   let meterAt = 0;
-  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog', 'style-dialog'];
+  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog', 'style-dialog', 'waves-dialog'];
   // Play holds while a card is open, while a phone is sideways, and while the count after a pause is still running.
   let countLeft = 0, countShown = '';
   // Whether a card was up over the board on the last frame, so the frame a card goes away on starts the count.
@@ -454,7 +458,41 @@
     save.run = { level: game.plan.id, wave: game.wave + (next ? 1 : 0), lives: game.lives, score: from.score, from: game.startWave || 1, blooms: from.blooms, chain: from.chain,
       gift: next ? false : game.bossWave ? Boolean(game.bossLastLifeGift) : game.giftWave === game.wave };
     if (Object.keys(spent).length) save.run.spent = { ...spent };
+    noteReached(game.plan.id, save.run.wave);
     return persist();
+  }
+  // The wave picker: a level can start from wave 1 or any wave reached (noted at each wave start of a level run, so a
+  // run given up part way still counts). Only open levels offer it, never a preview, the taste or the Guardian Hall.
+  function noteReached(id, wave) {
+    const next = Depths.reached.note(save.reached, id, wave);
+    if (Object.keys(next).length && (save.reached?.[id] || 0) !== (next[id] || 0)) save.reached = next;
+  }
+  const reachedOf = id => Depths.reached.wave(save.depths, save.reached, id);
+  const wavesOffered = id => !reviewAll && depthOpen(id) && reachedOf(id) >= 2;
+  let wavesFor = 0;
+  function openWaves(id) {
+    if (!wavesOffered(id)) return;
+    wavesFor = id; BloomSound.wake(); BloomSound.play('tap');
+    const level = Depths.level(id), reached = reachedOf(id);
+    $('waves-eyebrow').textContent = `Level ${id} · ${level.name}`;
+    $('waves-grid').innerHTML = Array.from({ length: Depths.waveCount }, (_, i) => {
+      const wave = i + 1, cap = Depths.starCap(wave), open = wave <= reached;
+      const label = open ? `Wave ${wave}, up to ${cap} ${cap === 1 ? 'star' : 'stars'}` : `Wave ${wave}, not reached yet`;
+      return `<button class="wave-chip cap-${cap}${open ? '' : ' locked'}" type="button" data-wave="${wave}"${open ? '' : ' disabled'} aria-label="${label}">`
+        + `<strong aria-hidden="true">${wave}</strong><span class="wave-cap" aria-hidden="true">${open ? '★'.repeat(cap) : '<i class="level-lock"></i>'}</span></button>`;
+    }).join('');
+    showDialog('waves-dialog');
+    const first = $('waves-grid').querySelector?.(`[data-wave="${reached}"]`);
+    if (first && first.focus) first.focus({ focusVisible: false });
+  }
+  function pickWave(wave) {
+    const id = wavesFor;
+    if (!id || !wavesOffered(id) || !(wave >= 1 && wave <= reachedOf(id))) return;
+    closeDialog('waves-dialog'); if ($('result-dialog').open) closeDialog('result-dialog');
+    // A kept run of this level gives way to the new start, as Start over does.
+    if (keepsRun()) dropRun();
+    else if (save.run && save.run.level === id) dropRun(false);
+    startDepth(id, false, wave);
   }
   // A beaten guardian wins the level, but the win (its stars and seeds, and letting the kept run go) only comes once
   // the wave's cascade has bloomed, about a second later with the finale. The phone may close the app in that gap, so
@@ -597,7 +635,7 @@
   }
   function startLevel(level, options = {}) {
     closeDialogs(); if (!options.behind) clearToast();
-    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random, endless: rushToday() }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; $('resume-count').hidden = true;
+    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random, endless: rushToday() }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; if ($('waves-btn')) $('waves-btn').hidden = true; $('resume-count').hidden = true;
     tutorial = level.tutorial ? Tutorial.create() : null; tutorialKey = ''; document.body.dataset.tutorial = tutorial ? 'on' : '';
     if (tutorial) tutorial.begin(game);
     preview = Boolean(options.preview); theme = options.theme || (isChapter() ? game.level.worldId : 'meadow');
@@ -1027,11 +1065,12 @@
       // run says Resume, since a tap there picks that run up instead of playing the taste.
       const resumes = (open || taste) && level.id === going;
       const state = taste ? `First ${TASTE.waves} waves free` : !paid ? level.id === TASTE.level ? `Clear level ${level.id - 1} to try it free` : `Part of levels ${Depths.free + 1} to ${Depths.total}` : !open ? `Clear level ${level.id - 1} to open` : done ? `${done} of 3 stars` : data?.wave ? `Best: wave ${data.wave} of ${Depths.waveCount}` : 'Ready to play';
-      const art = sceneSlice(level), slots = open ? badgeSlots(level.id) : null;
-      return `<li class="depth-stop depth-node" data-key="${level.key}" data-side="${level.id % 2 ? 'left' : 'right'}"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
+      const art = sceneSlice(level), slots = open ? badgeSlots(level.id) : null, waves = !resumes && !reviewBosses && wavesOffered(level.id);
+      return `<li class="depth-stop depth-node${waves ? ' has-waves' : ''}" data-key="${level.key}" data-side="${level.id % 2 ? 'left' : 'right'}"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
         + `<span class="depth-window" aria-hidden="true">${art ? `<img class="depth-scene" src="${art}" alt="">` : ''}<span class="depth-badge">${level.id}</span>${fresh ? '<span class="depth-new">New!</span>' : ''}${slots ? slots.html : ''}${open || taste ? '' : '<span class="depth-lock"><i class="level-lock"></i></span>'}</span>`
         + `<span class="depth-foot" aria-hidden="true"><span class="depth-copy"><strong>${escape(level.name)}</strong><span>${escape(taste ? state : open || !paid ? data?.wave && !done ? state : level.twist : state)}</span></span>`
-        + (resumes ? '<span class="depth-go">Resume</span>' : taste ? '<span class="depth-go">Try it</span>' : next ? '<span class="depth-go">Play</span>' : open ? `<span class="depth-stars">${starHTML(done)}</span>` : '') + '</span></button></li>'
+        + (resumes ? '<span class="depth-go">Resume</span>' : taste ? '<span class="depth-go">Try it</span>' : next ? '<span class="depth-go">Play</span>' : open ? `<span class="depth-stars">${starHTML(done)}</span>` : '') + '</span></button>'
+        + (waves ? `<button class="depth-waves" type="button" data-waves="${level.id}" aria-label="Pick a wave for level ${level.id}. Reached wave ${reachedOf(level.id)}."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0M4 12c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0M4 6.5c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0"/></svg><span>Waves</span></button>` : '') + '</li>'
         + (level.id === TASTE.level && !owned ? depthUnlockCard() : '');
     }).join('') + '<li class="depth-trail-holder" aria-hidden="true"></li>';
     layoutTrail();
@@ -3765,7 +3804,7 @@
             save.bossLosses[id] = Math.min(Number.MAX_SAFE_INTEGER, (save.bossLosses[id] || 0) + 1);
             game.bossLossRecorded = true;
           }
-          const kept = game.startWave === 10 ? Math.min(1, game.lives) : game.startWave > 1 ? Math.min(2, game.lives) : game.lives;
+          const kept = Math.min(Depths.starCap(game.startWave || 1), game.lives);
           const recorded = Depths.record(save.depths, id, { won, lives: kept, score: game.score, wave: game.wave });
           save.depths = recorded.progress;
           save.met = guideMet(save.met, save.depths); // what this run reached counts now, as it will on the next load
@@ -3787,7 +3826,7 @@
             showSeeds();
           }
           badgeNews = badges.fresh;
-          runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave - (game.startWave || 1) + 1, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
           gainXp(Rank.forRun({ kind: 'level', won, stars: won ? kept : 0, waves: game.wave - (game.startWave || 1) + 1 }));
           dropRun(false); persist(); hudKey = '';
@@ -3843,13 +3882,15 @@
   let superSeen = false;
   // A level run lost at wave 6 or later can start again from wave 6, free and as often as the player likes.
   // Stars from those runs stop at two, and the card says so.
-  const checkpointOffered = won => isDepth() && !isTaste() && !isHall() && !won && game.wave >= Depths.checkpoint;
   // Once the guardian of a level has beaten the player (save.bossLosses), any later loss on that level offers "Try the
   // boss" in place of the wave-6 checkpoint: the guardian's wave alone with three fresh lives, free, for one star at most.
   const BOSS_RETRY_AFTER = 1;
   const bossRetryOffered = won => isDepth() && !isTaste() && !isHall() && !won && (save.bossLosses[game.plan.id] || 0) >= BOSS_RETRY_AFTER;
   const fromCheckpoint = () => isDepth() && (game.startWave || 1) > 1;
-  if ($('checkpoint-btn')) $('checkpoint-btn').addEventListener('click', () => { if (isDepth() && !isTaste()) startDepth(game.plan.id, false, bossRetryOffered(false) ? 10 : Depths.checkpoint); });
+  if ($('checkpoint-btn')) $('checkpoint-btn').addEventListener('click', () => { if (isDepth() && !isTaste() && bossRetryOffered(false)) startDepth(game.plan.id, false, 10); });
+  if ($('waves-btn')) $('waves-btn').addEventListener('click', () => { if (isDepth() && !isTaste() && !isHall()) openWaves(game.plan.id); });
+  $('waves-grid').addEventListener('click', event => { const chip = event.target.closest('[data-wave]'); if (chip && !chip.disabled) pickWave(Number(chip.dataset.wave)); });
+  $('close-waves').addEventListener('click', () => closeDialog('waves-dialog'));
   // A chain of one is not worth a mention.
   // Each stat keeps its words together (non-breaking spaces), so a line only wraps at a dot.
   const chainNote = () => game.bestCombo > 1 ? ` · best\u00a0chain\u00a0${game.bestCombo}` : '';
@@ -4018,13 +4059,13 @@
       const taste = Boolean(won && next && !nextPaid && next.id === TASTE.level && tasteOpen());
       $('result-eyebrow').textContent = won ? `Level ${id} clear!` : 'Out of lives';
       $('result-title').textContent = won ? ['Cleared!', 'Cleared!', 'Great!', 'Perfect!'][game.stars] : `Wave ${game.wave} of ${game.finalWave}`;
-      const bossRetry = bossRetryOffered(won), checkpoint = checkpointOffered(won), restarted = fromCheckpoint();
+      const bossRetry = bossRetryOffered(won), restarted = fromCheckpoint(), waves = wavesOffered(id) && !isTaste();
       $('result-message').textContent = won && restarted
-        ? `Cleared from wave ${game.startWave}!${depthNews?.opened ? ` Level ${id + 1} is open.` : ''} Start at wave 1 for three stars.`
+        ? `Cleared from wave ${game.startWave}!${depthNews?.opened ? ` Level ${id + 1} is open.` : ''} Start at wave 1 for ★★★.`
         : won
         ? depthNews?.opened ? `Level ${id + 1}, ${next.name}, is open!` : !next ? `${game.bloomedCount} blooms. Now go for badges, and gold ribbons in the Guardian Hall!` : taste ? `Try the first ${TASTE.waves} waves of level ${next.id}, ${next.name}, free!` : !nextPaid ? `${next.name} and the levels below it come with a one-time unlock.` : game.stars < 3 ? `${game.bloomedCount} blooms. Keep all 3 lives for ★★★.` : `${game.bloomedCount} blooms${chainNote()}`
         : bossRetry ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} Try the boss with three fresh lives, free. A boss-only run can earn one star.`
-        : checkpoint ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} A run from wave ${Depths.checkpoint} can earn up to two stars.`
+        : waves && game.wave >= 2 ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} Pick a wave to start from any wave you reached.`
         : `${game.bloomedCount} blooms. ${game.wave >= game.finalWave - 2 ? 'So close!' : 'Try a new angle.'}`;
       $('result-stars').innerHTML = resultStars(game.stars); $('result-stars').setAttribute('aria-label', `${game.stars} of 3 stars`);
       if (!won && lossNews) { $('result-track').hidden = false; $('result-track').innerHTML = lossTrackHTML(lossNews); $('result-track').setAttribute('aria-label', lossTrackLabel(lossNews)); }
@@ -4040,9 +4081,11 @@
       // Pointing at the unlock is a quiet button under Replay, never the big one. The free taste is play, so it can be.
       $('next-btn').classList.toggle('button-primary', nextPaid || taste); $('next-btn').classList.toggle('button-secondary', !nextPaid && !taste);
       $('retry-btn').textContent = won ? 'Replay' : 'Try again'; $('retry-btn').classList.toggle('primary', !won || !nextOpen && !taste);
-      // After a late loss the free wave-6 restart leads, and starting over from wave 1 is the quiet choice.
-      const restart = $('checkpoint-btn'), offered = (bossRetry || checkpoint) && Boolean(restart);
-      if (restart) { restart.hidden = !offered; restart.textContent = bossRetry ? 'Try the boss' : `Try from wave ${Depths.checkpoint}`; restart.classList.toggle('primary', offered); }
+      // After a guardian loss, Try the boss leads and starting over from wave 1 is the quiet choice. Pick a wave sits
+      // beside them once a wave past the first is reached.
+      const restart = $('checkpoint-btn'), offered = bossRetry && Boolean(restart);
+      if (restart) { restart.hidden = !offered; restart.textContent = 'Try the boss'; restart.classList.toggle('primary', offered); }
+      if ($('waves-btn')) $('waves-btn').hidden = !waves;
       if (offered) { $('retry-btn').textContent = 'Start over'; $('retry-btn').classList.remove('primary'); }
       showDialog('result-dialog'); if (offered && restart.focus) restart.focus({ focusVisible: false }); celebrate(won); return;
     }
@@ -4104,7 +4147,7 @@
     }
     $('next-btn').hidden = !won; $('next-btn').textContent = 'Hall';
     $('next-btn').classList.toggle('button-primary', true); $('next-btn').classList.toggle('button-secondary', false);
-    $('checkpoint-btn').hidden = true;
+    $('checkpoint-btn').hidden = true; if ($('waves-btn')) $('waves-btn').hidden = true;
     $('retry-btn').textContent = 'Rematch'; $('retry-btn').classList.toggle('primary', !won);
     $('result-garden-btn').hidden = won; $('result-garden-btn').textContent = 'Hall';
     showDialog('result-dialog'); celebrate(won);
@@ -4510,6 +4553,7 @@
   $('resume-btn').addEventListener('click', () => { BloomSound.wake(); if (inProgress() && !isHall()) { resumeBoard(); return; } const kept = keptRun(); if (kept) resumeRun(kept); else renderLevels(); });
   $('depth-map').addEventListener('click', event => {
     const buy = event.target.closest('[data-buy]'); if (buy) { buyProduct(buy); return; }
+    const pick = event.target.closest('[data-waves]'); if (pick) { openWaves(Number(pick.dataset.waves)); return; }
     const card = event.target.closest('[data-depth]'); if (!card) return;
     const id = Number(card.dataset.depth), level = Depths.level(id); if (!level) return;
     BloomSound.wake();

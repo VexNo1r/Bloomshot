@@ -150,8 +150,19 @@ async function main() {
     check('Back goes to the Hall', (await state()).route === 'hall');
     await click('#hall-back'); check('the Hall goes back to the Levels map', (await state()).route === 'levels');
     check('a rematch saves no level run and changes no stars', await page.evaluate(() => { const save = JSON.parse(localStorage.getItem('bloomshot.qa.v1')); return !save.run && save.depths[2].stars === 1 && !save.hall; }));
+    // The wave picker with real taps: the Waves button beside a cleared level opens ten chips; a pick starts that wave.
+    check('cleared levels show a Waves button and a locked one does not', await page.locator('[data-waves="2"]').isVisible() && await page.locator('[data-waves="3"]').count() === 0);
+    await click('[data-waves="2"]');
+    check('Waves opens the wave picker with ten waves', await page.locator('#waves-dialog').evaluate(el => el.open) && await page.locator('#waves-grid .wave-chip').count() === 10);
+    await page.locator('#waves-dialog').screenshot({ path: path.join(output, `${key}-wave-picker.png`) });
+    await click('[data-wave="5"]'); await advance(1500);
+    check('a picked wave starts there with three fresh lives', (await state()).route === 'game' && (await state()).level === 2 && (await state()).wave === 5 && (await state()).lives === 3 && !await page.locator('#waves-dialog').evaluate(el => el.open));
+    await click('#back-btn'); check('the picked run waits on the map like any run', (await state()).route === 'levels' && await page.locator('#resume-btn').isVisible());
+    // Reloaded, the kept run is only a save: leaving the page later writes nothing over the next step's edited save.
+    await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await advance(300);
+    check('a picked-wave run is offered again after a reload', await page.evaluate(() => JSON.parse(localStorage.getItem('bloomshot.qa.v1')).run?.from === 5));
     // A finished meadow opens the Hedge Garden: a real tap trims the bunny once, and too few seeds trims nothing.
-    await page.evaluate(() => { const save = JSON.parse(localStorage.getItem('bloomshot.qa.v1'));
+    await page.evaluate(() => { const save = JSON.parse(localStorage.getItem('bloomshot.qa.v1')); delete save.run;
       save.garden = { version: 1, seeds: 200, levels: { sunbell: 3, coral: 3, lilac: 3, honey: 3, moon: 3, dawn: 3 }, decor: ['bench', 'birdhouse', 'lilies', 'beehive', 'lanterns', 'tree'] };
       localStorage.setItem('bloomshot.qa.v1', JSON.stringify(save)); });
     await page.goto('http://localhost/?qa', { waitUntil: 'networkidle' }); await advance(300);
