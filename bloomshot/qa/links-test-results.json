@@ -11,7 +11,7 @@
       "passed": true
     },
     {
-      "name": "Each link refunds half what a touched flower does, once per bud",
+      "name": "Links refund nothing: only the touched flower wins its seed back, so a mashed cascade never refills the pod",
       "passed": true
     },
     {

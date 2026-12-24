@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Rush = require('../rush.js');
-const { RushGame, LINK_DEPTH, LINK_GAP, LINK_REFUND, REFUND } = Rush;
+const { RushGame, LINK_DEPTH, LINK_GAP, LINK_REFUND, CHAIN_REFUND, REFUND } = Rush;
 const results = [];
 function test(name, fn) {
   try { fn(); results.push({ name, passed: true }); }
@@ -53,15 +53,16 @@ test('A cascade stops after LINK_DEPTH steps', () => {
   assert.deepEqual(steps, Array.from({ length: LINK_DEPTH }, (_, i) => i + 1));
   assert(!line[LINK_DEPTH + 1].bloomed);
 });
-test('Each link refunds half what a touched flower does, once per bud', () => {
-  assert.equal(LINK_REFUND, REFUND / 2);
+test('Links refund nothing: only the touched flower wins its seed back, so a mashed cascade never refills the pod', () => {
+  assert.equal(LINK_REFUND, 0); assert.equal(CHAIN_REFUND, REFUND / 2, 'a crown\'s or puffcap\'s chain refunds half');
   const line = row(4, 'sky');
   const game = board(line);
   game.pod = 0; game.podGrow = 0; game.shotGap = 0;
   shoot(game, line[0]);
-  const refunds = game.drainEvents().filter(e => e.type === 'podRefund').map(e => e.amount);
-  assert.deepEqual(refunds, [REFUND, LINK_REFUND, LINK_REFUND, LINK_REFUND]);
-  assert.equal(game.refunds, 4);
+  const events = game.drainEvents(), refunds = events.filter(e => e.type === 'podRefund').map(e => e.amount);
+  assert.equal(events.filter(e => e.type === 'bloom').length, 4, 'all four bloomed');
+  assert.deepEqual(refunds, [REFUND]);
+  assert.equal(game.refunds, 1);
 });
 test('Links feed the chain, the score and the sun like any credited chain bloom', () => {
   const line = row(3, 'poppy');

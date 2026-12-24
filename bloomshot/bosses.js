@@ -76,7 +76,8 @@
     if(kind==='geode')buds=buds.filter(p=>!s.flowerUsed.has(p.id) && p.hp<3);
     if(kind==='fossil')buds=buds.filter(p=>!p.shell);
     if(kind==='briar'){
-      // Thorns take three touching buds of one bunch (a bunch of three or fewer whole); they become their own patch.
+      // Thorns take three touching buds of one bunch (a bunch of three or fewer whole), its highest ones, so the patch has
+      // time to grow back before it nears the line; they become their own patch.
       const patchOf=p=>{
         const mates=game.buds.filter(b=>b.group===p.group);
         if(mates.some(b=>b.briar))return null;
@@ -85,7 +86,7 @@
         const patch=[p];
         while(patch.length<3){
           const next=pool.filter(b=>!patch.includes(b)&&patch.some(q=>Math.hypot(q.x-b.x,q.y-b.y)<=q.r+b.r+8))
-            .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+            .sort((a,b)=>a.y-b.y || Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
           if(!next)return null;patch.push(next);
         }
         return patch;
@@ -1120,7 +1121,7 @@
     });
   }
   kit('puff', {
-    hp: 62,
+    hp: 78,
     moods: ['Graceful', 'Tricky', 'Stormy'],
     stageText: [null, 'Mother Morel gets tricky!', 'Mother Morel brings the rain!'],
     text: { waltz: 'Spore waltz! Pop her dancing cap.', fakeout: 'Which cap is real? Find the spots!', ink: 'Ink rain! Mind the drips.',
@@ -1850,7 +1851,7 @@
     return { x: clamp(sx + EMBER.cinderSway * Math.sin(EMBER.cinderW * v), 22 + p.r, 398 - p.r), y: sy + EMBER.cinderFall * v };
   }
   kit('ember', {
-    hp: 100,
+    hp: 78,
     moods: ['Flickering', 'Dancing', 'Blazing'],
     stageText: [null, 'Ember Rose wants to dance!', 'Ember Rose is blazing!'],
     text: { rings: 'Fire rings! Shoot through to reach her.', stomp: 'Clack, clack, clack... STOMP!', barrage: 'Whizzbangs! Light one under her.' },
@@ -2018,7 +2019,7 @@
   //     ends fly into him and each glues a broken plate back (pop them during the tell). Two gems lob at once from now on.
   // Lobs, timers, the field, pyrite falls and burrs all run on the kit clock (a Lullaby holds them); every choice comes
   // from the board, s.cycle and hash01.
-  const GEODE = { hp: 104, lift: 24, deep: 150, liftT: .8, gemR: 10, gemFall: .85, tossT: .9, tossH: 46, toss: [[0, -16], [-20, 14], [20, 14], [0, 40]],
+  const GEODE = { hp: 88, lift: 24, deep: 150, liftT: .8, gemR: 10, gemFall: .85, tossT: .9, tossH: 46, toss: [[0, -16], [-20, 14], [20, 14], [0, 40]],
     pyrites: [1, 1, 2], tossN: [3, 4, 4], lobT: 2.2, lobH: 72, lobR: 10, shoulders: [[150, 404], [270, 404]], burrLen: 30, burrLife: 6,
     catchPay: 300, knockPay: 150, plateHp: [2, 3, 3], regrow: [8, 0, 0], magR: 100, magW: 34, magJaw: 1.3, magSpin: 1.6, magLife: 6, magCrit: 3, magCurl: .5, gemPull: 140, magRest: .4, pause: [null, 4.75, 4.25] };
   // A grumpier king moves sooner (seconds between moves, after the tier pace; tier 0 keeps his old 7.25 s).
@@ -2245,7 +2246,7 @@
     if (l && by) { thornLift(s, THORN.lasso.yank); game.event('bossAbility', { kind: s.kind, move: 'lasso', act: 'untie', x: by.x, y: by.y, side: l.side }); }
   }
   kit('briar', {
-    hp: 100,
+    hp: 85,
     moods: ['Prickly', 'Smitten', 'Wild'],
     stageText: [null, 'Thornmother is in love!', 'Thornmother is running wild!'],
     text: { reel: 'Bramble reel! Snip the flowers off her vines.', sweet: 'Sweethearts! Hit both together to win her heart.', lasso: 'Vine lasso! Shoot the pink bow to untie it.' },
@@ -2444,7 +2445,7 @@
   // line, miss it and a two-hit fallen star lands. Her old Supernova is kept as the finisher (once, at 15% health).
   // Everything she adds runs on the kit clock in closed form, so a Lullaby holds it and the bot's forecast is the board.
   const STAR = {
-    hp: 200, fall: 4.5, lift: 160, liftT: 1.2, nova: .15, lendR: 12, life: 5, maxLent: 2,
+    hp: 145, fall: 4.5, lift: 160, liftT: 1.2, nova: .15, lendR: 12, life: 5, maxLent: 2,
     pause: { swirl: 6.5, portal: 6.5, waltz: 6.5, glass: 6.5, dome: 7, pearl: 6.5, rocket: 6.5, gem: 6.5, lasso: 6.5, starfall: 6.5, supernova: 5 },
     swirl: { x: 210, y: 305, R: 42, spin: 1.3 },
     portal: { y: 84, r: 16, drop: 34, spit: [1.6, 3.2], close: 4.4 },

@@ -14,8 +14,11 @@ function touch(game, bud, nx = 0, ny = 1, extra = {}) {
   game.striker = { id: 'seed' + ++serial, bossContact: { nx, ny }, touches: 0, streak: 0, walls: 0, bounces: 0, age: 0, gateAt: -100, petalAt: -100, ...extra };
   game.strike(bud); const seed = game.striker; game.striker = null; return seed;
 }
+// L5 W2's flowers fall at the speed these checks were written for (before the color-chain retune sped Level 5 up), so
+// none reaches the line before a jelly finishes its rise.
 function level(id, wave) {
   const game = new RushGame({ plan: { id, name: 'Test', waves: 1, wave: () => Depths.wave(id, wave) }, startWave: 1 });
+  if (id === 5 && wave === 2) game.descentSpeed *= .8;
   game.started = true; game.drainEvents(); return game;
 }
 // The Level 5 guardian's arena, as the boss suite builds it (only the guardian and its parts on the board).

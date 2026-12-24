@@ -21,13 +21,14 @@
   // Colour links. When a plain bud blooms, every plain bud of the same colour touching it (centres at most
   // r + r + LINK_TOUCH apart) blooms LINK_GAP seconds later as a chain step credited to the seed that started it, and
   // so on outward, at most LINK_DEPTH steps from the bloom that began the run, so a planned shot cascades through a
-  // colour patch but one stray seed never sweeps the board. A link refunds LINK_REFUND (half a touched flower's
-  // REFUND), once per bud per seed like any credit, so cascades never keep a mashed pod full. A link is a hit like any
+  // colour patch but one stray seed never sweeps the board. A link refunds nothing (LINK_REFUND) and any other chain
+  // bloom (a crown's mates, a puffcap's) CHAIN_REFUND, half a touched flower's REFUND, once per bud per seed like any
+  // credit, so cascades pay in blooms and points but never keep a mashed pod full. A link is a hit like any
   // chain hit: a ringed bud only cracks (it stops the link until it is cracked open), a cupped bud blooms (cups only
   // turn shots from below), a briar counts toward its patch, and a shelled bud only lets a link in through its
   // opening (the direction back to the bud that sent it). Guardians and their parts, the kits' summons, foes (decoys
   // included), puffcaps, geodes, gems and gifts neither send nor take links: each keeps its own rule.
-  const LINK_TOUCH = 6, LINK_GAP = .085, LINK_DEPTH = 6, LINK_REFUND = REFUND / 2;
+  const LINK_TOUCH = 6, LINK_GAP = .085, LINK_DEPTH = 6, LINK_REFUND = 0, CHAIN_REFUND = .25;
   const linkable = bud => Boolean(bud) && !bud.boss && !bud.bossPart && !bud.bossSummon && !bud.sunnySprout && !bud.carried && !bud.foe && !bud.decoy
     && !bud.inert && !bud.gift && !bud.puff && !bud.geode && !bud.gem && !bud.popped && typeof bud.type === 'string';
   const touching = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= (a.r || 11) + (b.r || 11) + LINK_TOUCH;
@@ -362,7 +363,7 @@
       const record = this._record(credit.by);
       if (record.refundEligible === undefined && credit.ball) record.refundEligible = (credit.ball.age || 0) <= BANK_TIME;
       if (!record.refundEligible || credit.ball && (credit.ball.age || 0) > BANK_TIME || record.refundedBuds.has(bud.id)) return;
-      record.refundedBuds.add(bud.id); this._refund(credit.color ? LINK_REFUND : REFUND, bud);
+      record.refundedBuds.add(bud.id); this._refund(credit.color ? LINK_REFUND : credit.ball ? REFUND : CHAIN_REFUND, bud);
     }
     _refundGlance(ball, bud) {
       if (!ball || ball.glanced) return;
@@ -1025,7 +1026,7 @@
     }
   }
   return { RushGame, endlessRush, dayKey, dayName, visitFor, VISIT_EVERY, VISIT_HP, tempoFor, fireDelayFor, descentFor, SUN_REACH, LULLABY, GIFT_EVERY, SHOT_POWERS,
-    LINK_TOUCH, LINK_GAP, LINK_DEPTH, LINK_REFUND, linkable, touching,
+    LINK_TOUCH, LINK_GAP, LINK_DEPTH, LINK_REFUND, CHAIN_REFUND, linkable, touching,
     COMBO_WINDOW, SUN_FULL, FIRST_FILL, SUPER_TIME, SUPER_DELAY, PIERCE, CLOSE_BAND, TRICKS, POD, POD_GAP, POD_REGROW, REFUND, GLANCE, KEEP, HELD, AIM_KEEP, bossMotion,
     SHELL_GAP, shellGap, shellOpen };
 });

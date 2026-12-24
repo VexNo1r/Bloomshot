@@ -118,7 +118,7 @@
   // back unless all three bloom within regrow seconds). Levels 2-5 add foes ([name, x, y, opts]: the new pieces of
   // foes.js, added beside the clusters) and vents ([x, y, first s, every s, count]: Moon Jelly vents).
   var LEVELS = [
-    lv(1, 'meadow', 'Sunny Meadow', 'Learn the ropes', 1.55, [
+    lv(1, 'meadow', 'Sunny Meadow', 'Learn the ropes', 1.65, [
       { f: 'duo', s: 'tri', d: 9, then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Drag up, let go. Crowns bloom the buds they touch.' },
       { f: 'row', s: 'tri', d: 9.5, then: [{ f: 'top2', s: 'line', t: 7 }] },
       { f: 'vee', s: 'tri', d: 10, hp: 1, then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'Ringed buds take two hits.' },
@@ -130,7 +130,7 @@
       { f: 'quad', s: 'kite', d: 12, hp: 3, sway: 12, petal: [210, 360, 135], then: [{ f: 'top2', s: 'tri6', t: 7, hp: 2, sway: 14 }, { f: 'top2', s: 'line', t: 13, hp: 3 }] },
       { f: 'escort', s: 'hex', d: 7, boss: { name: 'Old Sunny', r: 24, type: 'gold', sway: 50, x: 210, y: 104 }, then: [{ f: 'topsides', s: 'tri6', t: 9, hp: 1 }, { f: 'topsides', s: 'line', t: 18, hp: 2 }], hint: 'Big bloom! Hit it six times.' }
     ]),
-    lv(2, 'roots', 'Root Tunnels', 'Bank around rocks', 1.4, [
+    lv(2, 'roots', 'Root Tunnels', 'Bank around rocks', 1.72, [
       { f: 'duo', s: 'tri', d: 10, rocks: [[150, 330, 50, 0], [270, 330, 50, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'Rocks! Bounce your shots around them.' },
       { f: 'row', s: 'tri', d: 10.5, hp: 1, rocks: [[106, 298, 74, -22], [314, 298, 74, 22]], petal: [210, 372, 45], then: [{ f: 'top2', s: 'line', t: 6, hp: 1 }], foes: [['rolypoly', 136, 222], ['rolypoly', 284, 222]], hint: 'Bump a rolypoly and it bowls into the rest!' },
       { f: 'quad', s: 'kite', d: 10.5, hp: 2, rocks: [[210, 296, 60, 0], [86, 352, 44, 90]], then: [{ f: 'top2', s: 'tri6', t: 7, hp: 2 }, { f: 'top2', s: 'hex', t: 13 }] },
@@ -143,7 +143,7 @@
       { f: 'escort', s: 'hex', d: 7.5, hp: 1, rocks: [[150, 304, 44, -25], [270, 304, 44, 25]], boss: { name: 'Rootknot', r: 24, type: 'coral', sway: 56, x: 210, y: 104 }, then: [{ f: 'topsides', s: 'hex', t: 8, hp: 2 }, { f: 'topsides', s: 'tri6', t: 16, hp: 2 }], hint: 'Big bloom! Eight hits.' }
     ]),
     // Cups arrive in small patches, with exposed crowns and puffcaps between them.
-    lv(3, 'grotto', 'Mushroom Grotto', 'Cups and puffcaps', 1.32, [
+    lv(3, 'grotto', 'Mushroom Grotto', 'Cups and puffcaps', 1.92, [
       { f: 'quad', s: 'kite', d: 11, puffs: [[210, 158]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1, puffs: [[175, 104]] }], hint: 'Pop a puffcap to bloom everything near it.' },
       { f: 'row', s: 'tri', d: 11.5, cup: [0, 2], then: [{ f: 'top2', s: 'tri6', t: 6, cup: [0, 1] }], hint: 'Cups block shots from below. Hit the crowns!' },
       { f: 'vee', s: 'tri', d: 11.5, cup: [0, 2], puffs: [[210, 100], [210, 210]], then: [{ f: 'top2', s: 'line', t: 7, hp: 2, cup: [0] }], hint: 'Bank around cups, or pop a nearby puffcap.' },
@@ -151,11 +151,11 @@
       { f: 'cols', s: 'tri', d: 12, hp: 1, cup: [2], cupAll: [0], puffs: [[96, 150], [324, 150]], rocks: [[96, 300, 50, 0], [324, 300, 50, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0] }, { f: 'top2', s: 'hex', t: 12, cup: [0] }], hint: 'Fully cupped? Bank above or pop the puffcap.' },
       { f: 'stairs', s: 'kite', d: 12.5, hp: 2, fast: [0, 2], puffs: [[124, 196], [296, 140]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, fast: [0, 1] }, { f: 'top2', s: 'line', t: 12, cup: [0, 1], puffs: [[210, 104]] }], foes: [['inkcap', 150, 252], ['inkcap', 300, 262], ['fibcap', 240, 110]], hint: 'Inkcaps drip! Drops gobble your seeds.' },
       { f: 'diamond', s: 'kite', d: 12.5, hp: 2, sway: 18, cup: [0, 3], rocks: [[210, 300, 60, 0]], petal: [210, 384, 45], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0], sway: 14 }, { f: 'top2', s: 'tri6', t: 12, cupAll: [0], puffs: [[140, 114], [260, 116]] }], foes: [['rolypoly', 110, 240], ['rolypoly', 310, 240]] },
-      { f: 'zigzag', s: 'tri', d: 13, hp: 3, cup: [2], cupAll: [0], puffs: [[140, 112], [280, 112]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'tri6', t: 12, hp: 3, fast: [0, 1] }], foes: [['inkcap', 210, 240]] },
-      { f: 'quad', s: 'kite', d: 13.5, hp: 2, cup: [0, 1, 3], puffs: [[150, 158], [270, 158]], rocks: [[210, 322, 50, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 3, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp: 2, cupAll: [0], puffs: [[165, 116]] }], foes: [['fibcap', 150, 214], ['fibcap', 270, 214], ['inkcap', 210, 262]] },
+      { f: 'zigzag', s: 'tri', d: 13, hp: 2, cup: [2], cupAll: [0], puffs: [[140, 112], [280, 112]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'tri6', t: 12, hp: 2, fast: [0, 1] }], foes: [['inkcap', 210, 240]] },
+      { f: 'quad', s: 'kite', d: 13.5, hp: 1, cup: [0, 1, 3], puffs: [[150, 158], [270, 158]], rocks: [[210, 322, 50, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp: 2, cupAll: [0], puffs: [[165, 116]] }], foes: [['fibcap', 150, 214], ['fibcap', 270, 214], ['inkcap', 210, 262]] },
       { f: 'escort', s: 'hex', d: 8, hp: 2, cup: [0, 1], puffs: [[146, 140], [274, 140]], rocks: [[150, 312, 40, 0], [270, 312, 40, 0]], boss: { name: 'Mother Morel', r: 25, type: 'lilac', sway: 56, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, cup: [0, 1] }, { f: 'topsides', s: 'tri6', t: 16, hp: 2, puffs: [[210, 66]] }], hint: 'Big bloom! Puffcaps hurt it too.' }
     ]),
-    lv(4, 'crystal', 'Crystal Caves', 'Everything at once', 1.15, [
+    lv(4, 'crystal', 'Crystal Caves', 'Everything at once', 1.1, [
       { f: 'quad', s: 'kite', d: 12.5, hp: 2, rocks: [[210, 312, 56, 0, 92, 0.25]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'line', t: 12, hp: 3 }], hint: 'Moving crystals. Time your shots.' },
       { f: 'row', s: 'tri', d: 13, hp3: 2, cup: [0, 2], then: [{ f: 'top2', s: 'tri6', t: 6, hp3: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp: 2 }], hint: 'Double rings take three hits.' },
       { f: 'vee', s: 'tri', d: 13, hp: 2, sway: 16, rocks: [[120, 322, 44, 0, 50, 0.3], [300, 322, 44, 0, 50, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 3, sway: 14 }, { f: 'top2', s: 'hex', t: 12, hp: 2 }], foes: [['chroma', 110, 250, { type: 'sky' }], ['chroma', 210, 250, { type: 'gold' }], ['chroma', 310, 250, { type: 'poppy' }]], hint: 'Crystals open only for a seed of their color.' },
@@ -167,7 +167,7 @@
       { f: 'quad', s: 'kite', d: 15, hp: 2, hp3: 1, sway: 10, cup: [0, 1], cupAll: [3], puffs: [[210, 158]], rocks: [[210, 322, 50, 0, 90, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, hp3: 1, cup: [0, 1], sway: 12 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1, cupAll: [0], fast: [0, 1], puffs: [[120, 116], [280, 114]] }], foes: [['fibcap', 150, 158], ['fibcap', 270, 158], ['chroma', 150, 262, { type: 'sky' }], ['bat', 270, 262]] },
       { f: 'escort', s: 'hex', d: 8.5, hp: 2, cup: [0, 1], puffs: [[150, 138], [270, 138]], rocks: [[210, 304, 60, 0, 100, 0.3]], boss: { name: 'Crystal Heart', r: 26, type: 'coral', sway: 60, x: 210, y: 98 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, hp3: 1, cup: [0, 1] }, { f: 'topsides', s: 'hex', t: 16, hp3: 2, fast: [0, 1] }, { f: 'topsides', s: 'tri6', t: 24, hp: 3, puffs: [[210, 66]] }], hint: 'Crystal heart! Twelve hits.' }
     ]),
-    lv(5, 'lake', 'Glowworm Lake', 'Ride the currents', 2.15, [
+    lv(5, 'lake', 'Glowworm Lake', 'Ride the currents', 2.6, [
       { f: 'duo', s: 'tri', d: 10.5, currents: [[210, 330, 330, 60, 0, 4]], then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Currents bend shots. Follow the aim line.' },
       { f: 'row', s: 'tri', d: 11, hp: 1, currents: [[118, 320, 170, 60, 180, 4.5], [302, 320, 170, 60, 0, 4.5]], then: [{ f: 'top2', s: 'line', t: 6, hp: 1 }], vents: [[110, 400, 2, 4, 2], [310, 400, 4, 4, 2]], hint: 'Moon jellies rise. Hit them when they glide!' },
       { f: 'vee', s: 'tri', d: 11.5, hp: 1, cup: [0, 2], currents: [[210, 262, 340, 48, 180, 6]], then: [{ f: 'top2', s: 'tri6', t: 7, cup: [0, 1] }], foes: [['glowworm', 304, 206, { dir: -1 }]], hint: 'Glowworms! Hit the glowing head.' },
@@ -176,11 +176,11 @@
       { f: 'cols', s: 'stack', d: 12, hp: 2, currents: [[210, 380, 330, 50, 0, 5], [210, 286, 330, 50, 180, 5]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, fast: [0, 1] }], hint: 'Two currents, two ways. Plan the S-bend.', vents: [[90, 332, 1.5, 4.5, 2], [330, 332, 3.75, 4.5, 2]] },
       { f: 'ring', s: 'kite', d: 12.5, hp: 1, cupAll: [0], cup: [3], currents: [[58, 300, 280, 36, -90, 5], [362, 300, 280, 36, -90, 5]], then: [{ f: 'topsides', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, cupAll: [0] }], hint: 'Ride the side streams up and over.', foes: [['glowworm', 250, 171, { dir: -1 }]] },
       { f: 'zigzag', s: 'tri', d: 12, hp: 2, hp3: 1, sway: 14, currents: [[140, 350, 200, 56, -30, 4.5], [290, 258, 200, 56, -150, 4.5]], then: [{ f: 'top2', s: 'line', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1, sway: 12 }], foes: [['glowworm', 150, 236, { dir: 1 }]], vents: [[320, 404, 3, 5, 2]] },
-      { f: 'quad', s: 'kite', d: 12.5, hp: 2, hp3: 1, cup: [0, 1, 2, 3], puffs: [[150, 158], [270, 158]], currents: [[210, 262, 340, 44, 180, 6], [210, 372, 330, 50, 0, 4]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 2 }], foes: [['glowworm', 180, 70, { dir: 1 }], ['bat', 268, 206]], vents: [[310, 332, 3, 5, 2]] },
+      { f: 'quad', s: 'kite', d: 12.5, hp: 2, cup: [0, 1, 2, 3], puffs: [[150, 158], [270, 158]], currents: [[210, 262, 340, 44, 180, 6], [210, 372, 330, 50, 0, 4]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 2 }], foes: [['glowworm', 180, 70, { dir: 1 }], ['bat', 268, 206]], vents: [[310, 332, 3, 5, 2]] },
       { f: 'escort', s: 'hex', d: 8, hp: 2, cup: [0, 1], currents: [[210, 352, 330, 56, 0, 4.5]], boss: { name: 'Lantern Lily', r: 26, type: 'lilac', sway: 56, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, cup: [0, 1] }, { f: 'topsides', s: 'line', t: 16, hp: 2 }], hint: 'Big bloom! Thirteen hits.' }
     ]),
     // Batch 2: the Amberkeeper debuts in W2 (back in W5, W8, W9) among Rolypoly, Peekaboo Mole and Echo Bat rows.
-    lv(6, 'fossil', 'Fossil Beds', 'Turning shells', 1.72, [
+    lv(6, 'fossil', 'Fossil Beds', 'Turning shells', 1.45, [
       { f: 'duo', s: 'tri', d: 10.5, shell: [0, 1], then: [{ f: 'top2', s: 'tri6', t: 6, shell: [0] }], hint: 'Shells turn. Shoot through the opening.' },
       { f: 'row', s: 'tri', d: 11, hp: 1, shell: [0, 2], rocks: [[150, 318, 52, 0], [270, 318, 52, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, shell: [0, 1] }], foes: [['amberkeeper', 210, 200]], hint: 'Amber seals buds! Break the trilobite to free them.' },
       { f: 'quad', s: 'kite', d: 11.5, shell: [0, 1, 2, 3], then: [{ f: 'top2', s: 'tri6', t: 7, hp: 1 }], hint: 'Crowns in shells. Wait for the gap.' },
@@ -192,7 +192,7 @@
       { f: 'stairs', s: 'tri', d: 13.5, hp: 2, shell: [0, 1, 2], rocks: [[150, 330, 44, 30], [270, 330, 44, -30]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, shell: [0, 1] }, { f: 'top2', s: 'hex', t: 12, hp3: 2 }], foes: [['amberkeeper', 150, 200], ['bat', 330, 140]] },
       { f: 'escort', s: 'hex', d: 8.5, hp: 2, shell: [0, 1], cup: [0, 1], boss: { name: 'Ammonite Queen', r: 26, type: 'gold', sway: 56, x: 210, y: 100, shell: 1.1 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, shell: [0, 1] }, { f: 'topsides', s: 'hex', t: 16, hp: 2 }], hint: 'A shelled big bloom! Aim for the gap.' }
     ]),
-    lv(7, 'ember', 'Ember Hollows', 'Tunnels', 2.1, [ // batch 2: the Whizzbang debuts in W5; Fibcap, Amberkeeper, Glowworm and Echo Bat mix in
+    lv(7, 'ember', 'Ember Hollows', 'Tunnels', 2.17, [ // batch 2: the Whizzbang debuts in W5; Fibcap, Amberkeeper, Glowworm and Echo Bat mix in
       { f: 'quad', s: 'kite', d: 10.5, rocks: [[210, 300, 160, 0]], gates: [[80, 404, 350, 296, -125]], then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Tunnels! Shoot in one, out the other.' },
       { f: 'row', s: 'tri', d: 11, cupAll: [0, 1, 2], gates: [[100, 404, 56, 92, 30], [320, 404, 364, 92, 150]], then: [{ f: 'top2', s: 'tri6', t: 7, cup: [0, 1] }], hint: 'All cupped? Tunnel in from above.', foes: [['fibcap', 210, 228]] },
       { f: 'row', s: 'stack', d: 11.5, hp: 1, rocks: [[210, 292, 290, 0]], gates: [[150, 392, 64, 236, -62], [270, 392, 356, 236, -118]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 1 }], hint: 'Walled off? Take the tunnels around.', foes: [['amberkeeper', 205, 214]] },
@@ -204,20 +204,20 @@
       { f: 'quad', s: 'kite', d: 13, hp: 2, cupAll: [0, 1], cup: [2, 3], puffs: [[210, 158]], rocks: [[210, 300, 60, 0, 90, 0.3]], gates: [[100, 404, 56, 70, 35], [320, 404, 364, 70, 145]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'tri6', t: 12, hp3: 1 }], foes: [['whizzbang', 210, 262, { sway: 28 }]] },
       { f: 'escort', s: 'hex', d: 8.5, hp: 2, cupAll: [0, 1], rocks: [[210, 300, 120, 0]], gates: [[100, 404, 56, 120, 60], [320, 404, 364, 120, 120]], boss: { name: 'Ember Rose', r: 26, type: 'coral', sway: 58, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, cup: [0, 1] }, { f: 'topsides', s: 'hex', t: 16, hp: 2 }], hint: 'Big bloom! Fifteen hits.' }
     ]),
-    lv(8, 'geode', 'Geode Mine', 'Geodes and gems', 2.0, [
+    lv(8, 'geode', 'Geode Mine', 'Geodes and gems', 1.97, [
       // Batch 2 foe rows: the Lodestone debuts in W3 (with its hint) and returns in W8 and W9; Chroma, Mole, Rolypoly, one Whizzbang mix in.
       { f: 'duo', s: 'tri', d: 10.5, geodes: [[210, 150, 2, 3]], then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Geodes crack into gems. Catch them!' },
       { f: 'row', s: 'kite', d: 11, hp: 1, geodes: [[120, 210, 2, 2], [300, 210, 2, 2]], rocks: [[210, 318, 60, 0, 90, 0.28]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'Mine carts roll by. Time your shots.', foes: [['rolypoly', 210, 200], ['chroma', 60, 236, { type: 'sky' }]] },
       { f: 'vee', s: 'tri', d: 11.5, hp: 1, cup: [0, 2], geodes: [[210, 252, 3, 3]], then: [{ f: 'top2', s: 'line', t: 6, hp: 1 }, { f: 'top2', s: 'tri6', t: 12, geodes: [[158, 100, 2, 2]] }], foes: [['lodestone', 112, 240], ['chroma', 318, 236, { type: 'poppy' }]], hint: 'Lodestones tug seeds! Curl one onto the moss.' },
       { f: 'quad', s: 'kite', d: 12, hp: 2, geodes: [[150, 158, 2, 3], [270, 158, 2, 3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }, { f: 'top2', s: 'line', t: 12, hp: 2 }], foes: [['mole', 210, 276], ['chroma', 330, 262, { type: 'sky' }]] },
-      { f: 'row', s: 'stack', d: 12.5, hp: 1, cup: [0, 1, 2], geodes: [[102, 236, 2, 2], [318, 236, 2, 2]], rocks: [[210, 320, 56, 0, 100, 0.3]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 1 }, { f: 'top2', s: 'tri6', t: 12, hp: 2, cup: [0, 1] }], foes: [['chroma', 150, 268, { type: 'gold' }], ['chroma', 270, 268, { type: 'lilac' }]] },
+      { f: 'row', s: 'stack', d: 11.5, hp: 1, cup: [0, 2], geodes: [[102, 236, 2, 2], [318, 236, 2, 2]], rocks: [[210, 320, 56, 0, 100, 0.3]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 1 }, { f: 'top2', s: 'tri6', t: 12, hp: 2, cup: [0, 1] }], foes: [['chroma', 150, 268, { type: 'gold' }], ['chroma', 270, 268, { type: 'lilac' }]] },
       { f: 'ring', s: 'kite', d: 12.5, hp: 2, hp3: 1, geodes: [[210, 171, 3, 3]], rocks: [[120, 330, 50, 0, 60, 0.35], [300, 330, 50, 0, 60, 0.35]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1 }], hint: 'Crack the big geode before it sinks.', foes: [['whizzbang', 150, 262, { sway: 26 }], ['rolypoly', 270, 262]] },
-      { f: 'zigzag', s: 'tri', d: 13, hp: 2, fast: [0], geodes: [[105, 240, 2, 3], [315, 240, 2, 3]], rocks: [[210, 330, 70, 0, 100, 0.32]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'hex', t: 12, hp: 2, fast: [0, 1] }], foes: [['chroma', 150, 268, { type: 'sky' }]] },
+      { f: 'zigzag', s: 'tri', d: 13, hp: 1, fast: [0], geodes: [[105, 240, 2, 3], [315, 240, 2, 3]], rocks: [[210, 330, 70, 0, 100, 0.32]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'hex', t: 12, hp: 2, fast: [0, 1] }], foes: [['chroma', 150, 268, { type: 'sky' }]] },
       { f: 'cols', s: 'stack', d: 13, hp: 2, cupAll: [1], cup: [0, 2], geodes: [[153, 150, 2, 2], [267, 150, 2, 2]], gates: [[210, 404, 210, 58, 90]], petal: [110, 384, 45], then: [{ f: 'topsides', s: 'hex', t: 6, hp: 2 }, { f: 'topsides', s: 'tri6', t: 12, hp: 2, cup: [0, 1] }], hint: 'Up the shaft, down onto the cups.', foes: [['lodestone', 153, 236], ['chroma', 267, 236, { type: 'lilac' }]] },
-      { f: 'quad', s: 'kite', d: 13.5, hp: 2, hp3: 1, shell: [0, 3], cup: [0, 1], puffs: [[150, 220], [270, 220]], geodes: [[150, 158, 3, 3], [270, 158, 3, 3]], rocks: [[210, 312, 60, 0, 100, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 1 }], hint: 'Pop the puffcaps before the geodes sink.', foes: [['lodestone', 210, 266]] },
+      { f: 'quad', s: 'kite', d: 13.5, hp: 2, hp3: 1, shell: [0, 3], cup: [0, 1], puffs: [[150, 220], [270, 220]], geodes: [[150, 158, 3, 3], [270, 158, 3, 3]], rocks: [[210, 312, 60, 0, 100, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 1 }], hint: 'Pop the puffcaps before the geodes sink.', foes: [['lodestone', 210, 256]] },
       { f: 'escort', s: 'hex', d: 8.5, hp: 2, cup: [0, 1], geodes: [[120, 260, 2, 3], [300, 260, 2, 3]], rocks: [[210, 330, 60, 0, 100, 0.3]], boss: { name: 'Geode King', r: 26, type: 'coral', sway: 58, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, geodes: [[210, 92, 2, 2]] }, { f: 'topsides', s: 'hex', t: 16, hp: 2, cup: [0, 1] }], hint: 'Big bloom! Sixteen hits.' }
     ]),
-    lv(9, 'briar', 'Briar Vault', 'Briars grow back', 2.65, [
+    lv(9, 'briar', 'Briar Vault', 'Briars grow back', 2.85, [
       { f: 'duo', s: 'tri', d: 10.5, briar: [0, 1], regrow: 5, then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Briars regrow. Bloom all three fast!' },
       { f: 'row', s: 'kite', d: 11, briar: [0, 1, 2], regrow: 4.5, puffs: [[70, 178], [210, 178], [350, 178]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], foes: [['fibcap', 210, 232]], hint: 'A puffcap blooms a whole briar patch.' },
       { f: 'vee', s: 'tri', d: 11.5, hp: 1, briar: [0, 2], cup: [0, 2], regrow: 4.5, then: [{ f: 'top2', s: 'tri6', t: 6, briar: [0, 1] }], foes: [['sweetheart', 210, 250]], hint: 'Sweethearts bloom together. Hit both fast!' },
@@ -227,9 +227,9 @@
       { f: 'zigzag', s: 'kite', d: 13, hp: 1, briar: [0, 1, 2], regrow: 4, gates: [[96, 404, 360, 250, -150], [324, 404, 60, 250, -30]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, briar: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp: 1 }], foes: [['sweetheart', 210, 262]] },
       { f: 'cols', s: 'tri', d: 13, hp: 1, briar: [0, 1, 2], cup: [0, 2], regrow: 5, currents: [[210, 330, 330, 56, 0, 4]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 14, hp: 2, briar: [0, 1], foes: [['sweetheart', 175, 115]] }], foes: [['inkcap', 210, 264]] },
       { f: 'quad', s: 'kite', d: 13.5, hp: 2, briar: [0, 1, 2, 3], regrow: 4.5, puffs: [[150, 158], [270, 158]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1, briar: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 1 }], foes: [['sweetheart', 210, 262], ['fibcap', 90, 272]] },
-      { f: 'escort', s: 'hex', d: 8.5, hp: 1, briar: [0], regrow: 4, boss: { name: 'Thornmother', r: 26, type: 'lilac', sway: 58, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 1, briar: [0, 1] }, { f: 'topsides', s: 'line', t: 16, hp: 2 }], hint: 'Big bloom! Seventeen hits.' }
+      { f: 'escort', s: 'hex', d: 7.9, hp: 1, briar: [0], regrow: 4, boss: { name: 'Thornmother', r: 26, type: 'lilac', sway: 58, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 1, briar: [0, 1] }, { f: 'topsides', s: 'line', t: 16, hp: 2 }], hint: 'Big bloom! Seventeen hits.' }
     ]),
-    lv(10, 'core', 'Starseed Core', 'The final test', 2.2, [
+    lv(10, 'core', 'Starseed Core', 'The final test', 1.74, [
       { f: 'quad', s: 'kite', d: 11, hp: 1, shell: [0, 1], currents: [[210, 330, 330, 56, 0, 4]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'The last level. Everything you learned.' },
       { f: 'row', s: 'tri', d: 11.5, hp: 1, cupAll: [0, 2], cup: [1], gates: [[100, 404, 56, 92, 30], [320, 404, 364, 92, 150]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0] }], foes: [['wishstar', 210, 248]], hint: 'Wishing stars! Bloom them in order, 1 to 4.' },
       { f: 'vee', s: 'tri', d: 12, hp: 1, briar: [0, 2], cup: [0, 2], geodes: [[210, 252, 2, 3]], then: [{ f: 'top2', s: 'line', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, briar: [0] }], foes: [['chroma', 104, 216, { type: 'sky' }]], vents: [[210, 404, 3, 5, 2]] },

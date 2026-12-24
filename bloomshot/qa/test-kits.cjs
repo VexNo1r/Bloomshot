@@ -1648,9 +1648,9 @@ test('Level 6 sounds and buzzes each beat once: no two cues of one tick strike t
     const s = g.bossState; EMBER_KIT.burned(g, s, { x: x0, y: y0 });
     const c = s.parts.filter(p => p.bossPart === 'cinder').pop(); c.side = 0; c.x0 = x0; c.y0 = y0; return c;
   }
-  test('Ember Rose: 100 health with moods at 67 and 34, three moods, her familiar dive first, and every word fits', () => {
+  test('Ember Rose: 78 health with moods at 52 and 26, three moods, her familiar dive first, and every word fits', () => {
     const { s, b } = emberArena();
-    assert.equal(b.maxHp, 100); assert.deepEqual(s.tierAt, [67, 34]); assert.deepEqual(EMBER_KIT.moods, ['Flickering', 'Dancing', 'Blazing']);
+    assert.equal(b.maxHp, 78); assert.deepEqual(s.tierAt, [52, 26]); assert.deepEqual(EMBER_KIT.moods, ['Flickering', 'Dancing', 'Blazing']);
     assert.equal(EMBER_KIT.moves[0][0], 'ember', 'tier 0 opens on the legacy dive the pinned tests expect');
     for (const text of [...Object.values(EMBER_KIT.text), ...EMBER_KIT.stageText.filter(Boolean)]) assert(text.length <= 52, text);
     const tip = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8').match(/'(Too hot for tunnels![^']*)'/);
@@ -1877,10 +1877,10 @@ function geodeMove(g, tier, turn) {
 const geodeActs = (events, move) => events.filter(e => e.type === 'bossAbility' && (!move || e.move === move)).map(e => e.act);
 // Breaks a plate with credited seeds (it takes GEODE.plateHp[tier] hits).
 function breakPlate(g, plate) { for (let k = 0; k < 4 && !plate.bloomed; k++) hit(g, plate); assert(plate.bloomed); g.drainEvents(); }
-test('Geode King: 104 health (no more than the finale), Proud, Grumbly and Magnetic, opening on his old toss; words fit', () => {
+test('Geode King: 88 health (no more than the finale), Proud, Grumbly and Magnetic, opening on his old toss; words fit', () => {
   const g = arena(8), s = g.bossState, k = Bosses.kits.geode;
-  assert.equal(Bosses.health.geode, 104); assert.equal(s.boss.maxHp, 104); assert(Bosses.health.geode <= Depths.bosses.at(-1).hp);
-  assert.deepEqual(s.tierAt, [70, 35]); assert.deepEqual(k.moods, ['Proud', 'Grumbly', 'Magnetic']);
+  assert.equal(Bosses.health.geode, 88); assert.equal(s.boss.maxHp, 88); assert(Bosses.health.geode <= Depths.bosses.at(-1).hp);
+  assert.deepEqual(s.tierAt, [59, 30]); assert.deepEqual(k.moods, ['Proud', 'Grumbly', 'Magnetic']);
   assert.equal(k.moves[0][0], 'geode', 'tier 0 opens on the legacy move'); assert.equal(k.moves[1][0], 'lob'); assert.equal(k.moves[2][0], 'magnet');
   for (const text of [...Object.values(k.text), ...k.stageText.filter(Boolean)]) assert(text.length <= 52, text);
   assert.equal(platesOf(s).length, 4);
@@ -2064,9 +2064,9 @@ test('The good bot beats the Geode King', () => {
   const docked = s => s.carried.filter(p => p.carried && p.carried.reel && !p.bloomed);
   const knots = s => s.parts.filter(p => p.bossPart === 'lasso' && !p.bloomed && !p.closed);
 
-  test('Thornmother has 100 health, turns Smitten at 67 and Wild at 34, and every word fits a phone', () => {
+  test('Thornmother has 85 health, turns Smitten at 57 and Wild at 29, and every word fits a phone', () => {
     const g = arena(9), s = g.bossState, k = K();
-    assert.equal(Bosses.health.briar, 100); assert.equal(s.boss.maxHp, 100); assert.deepEqual(s.tierAt, [67, 34]);
+    assert.equal(Bosses.health.briar, 85); assert.equal(s.boss.maxHp, 85); assert.deepEqual(s.tierAt, [57, 29]);
     assert(Bosses.health.core >= Bosses.health.briar, 'the Starseed keeps the largest health');
     assert.deepEqual(k.moods, ['Prickly', 'Smitten', 'Wild']); assert.deepEqual(k.stageText, [null, 'Thornmother is in love!', 'Thornmother is running wild!']);
     assert.deepEqual(k.moves, [['briar', 'reel'], ['sweet', 'briar', 'reel'], ['lasso', 'briar', 'sweet', 'reel']]);
@@ -2240,10 +2240,10 @@ test('The good bot beats the Geode King', () => {
   const coreActs = (events, move, act) => events.filter(e => e.type === 'bossAbility' && e.kind === 'core' && e.move === move && e.act === act);
   const crits = (events, via) => events.filter(e => e.type === 'bossCritical' && e.kind === 'core' && (!via || e.via === via));
 
-  test('The Starseed: Wishful, Dazzling and Radiant at 200 health (134 and 67), each mood opening on its new move, in her own words', () => {
+  test('The Starseed: Wishful, Dazzling and Radiant at 145 health (97 and 49), each mood opening on its new move, in her own words', () => {
     const g = arena(10), s = g.bossState;
-    assert.equal(Bosses.health.core, 200); assert.equal(s.boss.maxHp, 200); assert.deepEqual(s.tierAt, [134, 67]);
-    assert.equal(Math.max(...Object.values(Bosses.health)), 200, 'still the largest health of all ten');
+    assert.equal(Bosses.health.core, 145); assert.equal(s.boss.maxHp, 145); assert.deepEqual(s.tierAt, [97, 49]);
+    assert.equal(Math.max(...Object.values(Bosses.health)), 145, 'still the largest health of all ten');
     assert.deepEqual(K.moods, ['Wishful', 'Dazzling', 'Radiant']);
     assert.deepEqual(K.stageText, [null, 'The Starseed is dazzling!', 'The Starseed is radiant!']);
     assert.deepEqual(K.moves, [['satellites', 'swirl', 'portal', 'waltz', 'glass'], ['dome', 'pearl', 'rocket', 'gem', 'lasso'], ['starfall', 'dome', 'rocket', 'lasso', 'starfall', 'gem', 'pearl']]);
@@ -2368,9 +2368,9 @@ test('The good bot beats the Geode King', () => {
     const fallen = g.buds.filter(p => p.fallenStar); assert.equal(fallen.length, 2); assert(fallen.every(p => p.hp === 2 && p.bossSummon));
   });
   test('The Starseed: her old Supernova is kept once, at 15% health in her last mood, and every seed on her lands double after', () => {
-    const g = arena(10), s = g.bossState, b = s.boss; s.tier = 2; s.phase = 1; b.hp = 27; s.next = s.age;
+    const g = arena(10), s = g.bossState, b = s.boss; s.tier = 2; s.phase = 1; b.hp = Math.floor(b.maxHp * .135); const at = b.hp; s.next = s.age;
     g.step(1 / 120); assert.equal(s.warning.move, 'supernova'); while (s.warning) g.step(1 / 120);
-    assert.equal(s.mode, 'supernova'); assert.equal(s.phase, 2); hit(g, b); assert.equal(b.hp, 25);
+    assert.equal(s.mode, 'supernova'); assert.equal(s.phase, 2); hit(g, b); assert.equal(b.hp, at - 2);
     s.next = s.age; g.step(1 / 120); assert.notEqual(s.warning.move, 'supernova', 'only once');
   });
   test('The Starseed: each mood change floats her up (at most 160 px of her drift) over 1.2 s', () => {

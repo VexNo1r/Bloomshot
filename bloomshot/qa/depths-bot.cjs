@@ -59,7 +59,7 @@ function prepareTrace(game) {
   return { state: { bumpers: game.bumpers, buds: predicted, gates: game.gates || [] }, moving, targets, priorities, rich, currents: game.currents || [], fields };
 }
 function trace(game, angle, bounces = 3, prepared = prepareTrace(game)) {
-  const p = { x: game.launcher.x, y: game.launcher.y, gateCooldown: 0, gateHops: 0 }, dt = TRACE_DT;
+  const p = { x: game.launcher.x, y: game.launcher.y, gateCooldown: 0, gateHops: 0 }, dt = TRACE_DT, allowed = bounces;
   let vx = Math.cos(angle) * game.speed, vy = Math.sin(angle) * game.speed;
   const { state, moving, currents, fields } = prepared, bent = { vx: 0, vy: 0 };
   for (let step = 0; step < TRACE_STEPS; step++) {
@@ -81,7 +81,7 @@ function trace(game, angle, bounces = 3, prepared = prepareTrace(game)) {
         const time = step * dt + sub * h + h - remaining + duration * hit.t;
         p.gateCooldown = Math.max(0, p.gateCooldown - duration * hit.t);
         remaining -= duration * hit.t;
-        if (hit.kind === 'bud') return { bud: { ...hit.item }, nx: hit.nx, ny: hit.ny, time, gateHops: p.gateHops, ring: Boolean(p.ring), mirror: p.mirrorAt != null && time - p.mirrorAt <= 1.2 };
+        if (hit.kind === 'bud') return { bud: { ...hit.item }, nx: hit.nx, ny: hit.ny, time, gateHops: p.gateHops, walls: allowed - bounces, ring: Boolean(p.ring), mirror: p.mirrorAt != null && time - p.mirrorAt <= 1.2 };
         if (hit.kind === 'gate') {
           const transfer = Engine.gateTransfer(state.gates, hit.item, vx, vy);
           if (!transfer) return null;
@@ -169,7 +169,8 @@ function value(game, hit, timing, prepared) {
   let links = 0;
   if (prepared && prepared.colorAware && (bud.hp || 1) <= 1 && linkable(bud)) {
     if (!prepared.cascades) prepared.cascades = new Map();
-    links = cascade(game, bud, true, prepared.cascades) * 22;
+    // A banked shot's landing spot is less sure, so the cascade it promises counts for less with each bank.
+    links = cascade(game, bud, true, prepared.cascades) * 22 / (1 + 2 * (hit.walls || 0));
   }
   return links + danger * 100 + Math.max(0, Math.min(95, tactical)) * .6 + safety + opportunity + (bud.relay ? 30 : 0) + (bud.puff ? 45 : 0) + (bud.boss ? 25 : 0) + (bud.regrowAt ? 40 : 0) + (bud.gem ? 15 : 0) + foe - hit.time * 20;
 }
