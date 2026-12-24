@@ -20,7 +20,7 @@
     stack: [[0, 23], [0, 0], [0, -23]]
   };
   function bud(game, id, group, x, y, type, extra) {
-    return Object.assign({ id, group, x, y, baseX: x, startY: y, r: 11, type, relay: false, hp: 1, maxHp: 1, shield: false,
+    return Object.assign({ id, group, x, y, baseX: x, startY: y, r: 13.5, type, relay: false, hp: 1, maxHp: 1, shield: false,
       fall: 1, sway: 0, swayW: 0, swayPhase: 0, hitAt: -100, bloomed: false, bloomAt: -100, spawnAt: game.time }, extra || {});
   }
   function bunch(game, tag, x, y, shape, type, extra) {
@@ -40,8 +40,8 @@
       works: s => s.bloom > 0, retry: 0, show: 1.1, done: 'Bloom! Hit flowers before they reach the line.' },
     { id: 'bloom', title: 'Bloom a bunch',
       setup: game => [...bunch(game, 't2-a', 136, 168, 'crown', 'gold'), ...bunch(game, 't2-b', 284, 168, 'crown', 'lilac')],
-      prompts: [{ text: 'Hit a flower with a crown. Its whole bunch blooms!', target: 'board', finger: [136, 194], allow: ['fire'], until: (g, s) => s.launch > 0 }],
-      works: s => s.crown > 0, retry: 0, show: 1.3, done: 'The crown bloomed its whole bunch!' }
+      prompts: [{ text: 'Hit a flower with a crown. The buds it touches bloom!', target: 'board', finger: [136, 194], allow: ['fire'], until: (g, s) => s.launch > 0 }],
+      works: s => s.crown > 0, retry: 0, show: 1.3, done: 'The crown bloomed the buds round it!' }
   ];
   // Counted per attempt: launches, petal turns, splits, sunburst openings, blooms among this step's flowers, and
   // powerups fired.

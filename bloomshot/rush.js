@@ -108,7 +108,7 @@
         const hp = (gi * 3 + bi + wave) % 6 < layeredSixths ? 2 : 1;
         buds.push({ id: 'rush-' + wave + '-' + gi + '-' + bi,
           group: 'rush-' + wave + '-' + gi, x: wave % 2 ? rawX : 420 - rawX,
-          y: anchor[1] + offset[1], r: 11, type: PALETTES[(gi + wave - 1) % PALETTES.length],
+          y: anchor[1] + offset[1], r: 13.5, type: PALETTES[(gi + wave - 1) % PALETTES.length],
           relay: bi === 0, hp, maxHp: hp, hitAt: -100, bloomed: false, bloomAt: -100 });
       });
     });
@@ -117,16 +117,16 @@
 
   // Meadow Rush's daily board and visitors. Endless Rush only: a level run (a plan) and a run made without `endless`
   // (the tests, the bots, the tutorial) never read any of this and deal waveBuds as before.
-  //  - The board: each local day (YYYY-MM-DD) picks every wave's layout, cluster shape, colors, mirroring and the leaf's
-  //    lean from the level kit's layouts (depths.js formations), the same for everyone that day. Wave sizes follow the
-  //    old board (4 clusters on wave 1, 6 on waves 2-3, then 5 and 6 with two or three more arriving from the top),
-  //    and the same share of ringed buds and seed speed. The board falls BOARD_PACE faster than the old one, which keeps the
+  //  - The board: each local day (YYYY-MM-DD) picks every wave's layout, bunch shape, colors, mirroring and the leaf's
+  //    lean from the level kit's layouts (depths.js formations), the same for everyone that day: two big bunches on
+  //    wave 1, four on waves 2-3, three on waves 4-5 and four after, with two small bunches arriving from the top from
+  //    wave 4, and the old board's share of ringed buds and seed speed. The board falls BOARD_PACE faster than the old one, which keeps the
   //    average practice bot reaching about the same wave (qa/rush-visit-measure.cjs board), so a day changes the shape, not the difficulty.
   //  - Visitors: from wave 5, every tenth wave counting from 5 (5, 15, 25...) brings the falling pieces of a cleared
   //    level (deepest cleared first, then the next one down the list), on that level's own layout for them, falling a
   //    little slower. Every tenth wave (10, 20, 30...) a cleared level's guardian visits in a lighter form: VISIT_HP of
   //    its health, its own escorts, no reinforcements, its own slower wave pace. Level 1 has no foes; its guardian visits.
-  const SMALL = ['square', 'diamond', 'cross', 'corners'], MID = ['wall', 'vee', 'arch', 'zigzag', 'stacks5'], BIG = ['grid', 'ring', 'columns'];
+  const SMALL = ['duo', 'duoHigh'], MID = ['row', 'vee', 'arch', 'zigzag', 'stairs', 'cols'], BIG = ['quad', 'diamond', 'ring'];
   const VISIT_EVERY = 10, FOE_PACE = .85, BOARD_PACE = 1.06;
   // Guardian health in a visit, as a share of its level fight, measured with the average practice bot (qa/rush-visit-measure.cjs).
   const VISIT_HP = { 1: .6, 2: .55, 3: .5, 4: .35, 5: .4, 6: .3, 7: .25, 8: .25, 9: .3, 10: .2 };
@@ -176,9 +176,10 @@
       const pool = wave === 1 ? SMALL : wave < 4 ? BIG : wave < 6 ? MID : BIG, name = pick(pool, 'f', wave);
       const mirror = roll('m', wave) < .5, shift = Math.floor(roll('c', wave) * PALETTES.length);
       const anchors = Depths.formations[name].map(([x, y]) => [mirror ? 420 - x : x, y]);
-      const shape = name === 'stacks5' && wave >= 4 ? 'stack' : roll('s', wave) < .3 && name !== 'columns' && name !== 'ring' ? 'line' : 'tri';
+      // Two big bunches open the run, then three, then four; the second shape is the rarer one (a band, a stack).
+      const other = roll('s', wave) < .3, shape = SMALL.includes(name) ? other ? 'line' : 'tri' : MID.includes(name) ? other ? 'stack' : 'tri' : other ? 'stack' : 'kite';
       const buds = Depths.build({ f: anchors, s: shape, hp: layered(wave) }, 'rush-' + wave, shift, wave);
-      const drops = wave >= 4 ? [{ at: 3, buds: Depths.build({ f: wave >= 6 ? Depths.formations.top3 : [[70, 66], [350, 66]], s: 'tri', hp: layered(wave) }, 'rush-' + wave + '-drop1', shift, wave + 1) }] : [];
+      const drops = wave >= 4 ? [{ at: 3, buds: Depths.build({ f: wave >= 6 ? Depths.formations.top2 : Depths.formations.topsides, s: 'tri6', hp: layered(wave) }, 'rush-' + wave + '-drop1', shift, wave + 1) }] : [];
       return { buds, drops, layout: name };
     }
     function wave(n) {
@@ -671,9 +672,14 @@
         if (Foes) Foes.sweep(this, 'boss');
         this.event('boss', { bud, gain, name: bud.name || null });
       }
-      if (bud.relay && !chain) {
-        this.buds.filter(other => other.group === bud.group && !other.bloomed && !this.pending.some(item => item.id === other.id))
-          .slice(0, 2).forEach((other, index) => this.pending.push(this._link(other.id, this.time + (index + 1) * 0.11, bud, 'relay')));
+      // A crown blooms its bunch-mates: in a packed bunch every mate touching it, in a small old three-bud bunch the
+      // other two. A crown that a colour link reached fires too, so a planned shot into the crown's patch can open a
+      // whole bunch; a crown reached by another chain (a relay, a puffcap, a guardian's sweep) does not.
+      if (bud.relay && (!chain || link && link.via === 'color')) {
+        const mates = this.buds.filter(other => other !== bud && other.group === bud.group && !other.bloomed && !this.pending.some(item => item.id === other.id));
+        const small = this.buds.filter(other => other.group === bud.group).length <= 3;
+        (small ? mates.slice(0, 2) : mates.filter(other => touching(bud, other)))
+          .forEach((other, index) => this.pending.push(this._link(other.id, this.time + (index + 1) * (small ? 0.11 : 0.07), bud, 'relay')));
       }
       if (!bud.boss) this._colorLinks(bud, link);
       if (!credit) return;

@@ -19,7 +19,7 @@
   // second: open about 2.8 s a turn, back within 3.9 s. Flowers she turns to stone open as wide as Level 6's shells
   // (depths.js SHELLS) and turn .9 a second, so they are never shut longer than 3.9 s either.
   const QUEEN_GAP = Math.acos(.25), QUEEN_SPIN = .95, FOSSIL_FLOWER_GAP = 1.40;
-  const flowerFields = ['r', 'shell', 'shellAngle', 'shellSpin', 'shellGap', 'briar', 'relay', 'bossFlameUntil'];
+  const flowerFields = ['r', 'shell', 'shellAngle', 'shellSpin', 'shellGap', 'briar', 'relay', 'bossFlameUntil', 'group'];
   // Guardian kits (the first five guardians): three tiers of moves, a mood per tier, and the hooks each kit uses. A guardian
   // without a kit plays exactly as before. Kits are defined at the end of this file, one block each.
   const KITS = Object.create(null), TIER_PACE = [1, .9, .8];
@@ -42,14 +42,14 @@
   }
   function flowerX(game, p) { return p.baseX + (p.sway ? Math.sin((game.time - game.waveStart) * p.swayW + p.swayPhase) * p.sway : 0); }
   function endFlowerEffect(game, s, record) {
-    const p = record.bud, effect = p.bossFlowerEffect;
+    const p = record.bud, effect = p.bossFlowerEffect, thornGroup = p.group;
     if (record.echo) game.buds = game.buds.filter(b => b !== p);
     else {
       for (const [key, saved] of Object.entries(record.saved)) { if (saved.had) p[key] = saved.value; else delete p[key]; }
       if (effect && effect.kind === 'crystal') p.x = clamp(flowerX(game, p), 22 + p.r, 398 - p.r);
       if (record.health && !p.bloomed) { p.maxHp = record.health.maxHp; p.hp = Math.min(p.hp, record.health.hp); }
       if (effect && effect.kind === 'briar') {
-        game.briarTimers?.delete(p.group); delete p.regrowAt; delete p.regrowSpan;
+        game.briarTimers?.delete(thornGroup); game.briarTimers?.delete(p.group); delete p.regrowAt; delete p.regrowSpan;
       }
     }
     delete p.bossFlowerEffect; s.flowerEffects.delete(p.id);
@@ -76,8 +76,22 @@
     if(kind==='geode')buds=buds.filter(p=>!s.flowerUsed.has(p.id) && p.hp<3);
     if(kind==='fossil')buds=buds.filter(p=>!p.shell);
     if(kind==='briar'){
-      const first=buds.find(p=>!p.briar && game.buds.filter(b=>b.group===p.group).length<=3 && game.buds.filter(b=>b.group===p.group).every(b=>!b.briar && safeFlower(game,b,TELEGRAPH)));
-      buds=first?buds.filter(p=>p.group===first.group):[];
+      // Thorns take three touching buds of one bunch (a bunch of three or fewer whole); they become their own patch.
+      const patchOf=p=>{
+        const mates=game.buds.filter(b=>b.group===p.group);
+        if(mates.some(b=>b.briar))return null;
+        const pool=mates.filter(b=>safeFlower(game,b,TELEGRAPH));
+        if(mates.length<=3)return pool.length===mates.length?mates:null;
+        const patch=[p];
+        while(patch.length<3){
+          const next=pool.filter(b=>!patch.includes(b)&&patch.some(q=>Math.hypot(q.x-b.x,q.y-b.y)<=q.r+b.r+8))
+            .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+          if(!next)return null;patch.push(next);
+        }
+        return patch;
+      };
+      let patch=null;for(const p of buds){if(p.briar||p.relay)continue;patch=patchOf(p);if(patch)break;}
+      buds=patch||[];
     }else buds=buds.slice(0,kind==='ember'?3:2);
     const targets=[];
     for(const p of buds){
@@ -119,7 +133,7 @@
       if(kind==='geode'){
         record.health={hp:p.hp,maxHp:p.maxHp};p.hp=Math.min(3,p.hp+1);p.maxHp=Math.max(p.maxHp,p.hp);s.flowerUsed.add(p.id);
       }
-      if(kind==='briar'){p.briar=true;p.relay=false;}
+      if(kind==='briar'){p.briar=true;p.relay=false;if(game.buds.some(b=>b.group===p.group&&!(w.flowerTargets||[]).some(t=>t.id===b.id)))p.group=p.group+'~thorn';}
       s.flowerEffects.set(p.id,record);
     }
     s.flowerWarning=null;
@@ -129,7 +143,7 @@
       const p=record.bud,e=p.bossFlowerEffect;if(!e){s.flowerEffects.delete(p.id);continue;}
       const wholeBriar=e.kind==='briar' && game.buds.some(b=>b.group===p.group&&!b.bloomed);
       if(!game.buds.includes(p) || p.bloomed&&!wholeBriar || p.y+p.r>=game.dangerY-100 || game.time>=e.until){
-        if(e.kind==='briar')for(const other of [...s.flowerEffects.values()]){if(other.bud.group===p.group)endFlowerEffect(game,s,other);}
+        if(e.kind==='briar'){const g=p.group;for(const other of [...s.flowerEffects.values()]){if(other.bud.group===g)endFlowerEffect(game,s,other);}}
         else endFlowerEffect(game,s,record);continue;
       }
       if(game.lullaby>0){e.until+=dt;e.at+=dt;if(e.kind==='ember')p.bossFlameUntil+=dt;}

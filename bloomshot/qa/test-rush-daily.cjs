@@ -118,8 +118,10 @@ test('The daily board: the same day deals the same board, another day a differen
   assert(days.some(other => [1, 2, 3, 4, 6].some(n => JSON.stringify(shape(other.wave(n))) !== JSON.stringify(shape(a.wave(n))))), 'another day changes the board');
   assert.equal(Rush.endlessRush({ day: 'today', cleared: [] }), null, 'not a day: no daily board (the old one is dealt)');
   assert.equal(Rush.dayName('nope'), '');
-  // The wave sizes follow the old board: 4 clusters of 3 on wave 1, 6 on waves 2 and 3.
-  assert.equal(a.wave(1).buds.length, 12); assert.equal(a.wave(2).buds.length, 18); assert.equal(a.wave(3).buds.length, 18);
+  // The wave sizes follow the levels' packed bunches: two big bunches on wave 1, three or four on waves 2 and 3.
+  const size = n => [a.wave(n).buds.length, new Set(a.wave(n).buds.map(bud => bud.group)).size];
+  const [n1, g1] = size(1); assert.equal(g1, 2); assert(n1 >= 16 && n1 <= 22, `wave 1 holds ${n1}`);
+  for (const n of [2, 3]) { const [count, groups] = size(n); assert(groups >= 3 && groups <= 4 && count >= 24 && count <= 36, `wave ${n} holds ${count} in ${groups}`); }
 });
 
 test('No cleared levels: no visitors, every wave is today\'s board', () => {

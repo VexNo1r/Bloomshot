@@ -149,12 +149,22 @@ test('Cups turn away shots from below, but a shot from above or a crown blooms t
   game.spawnBall({ x: cupped.x, y: cupped.y - 50, angle: Math.PI / 2 });
   advance(game, .2);
   assert.equal(cupped.bloomed, true, 'a shot from above lands');
-  const fresh = started(3, 2), crown = fresh.buds.find(b => b.relay);
-  fresh.strike(crown); advance(fresh, .4);
-  assert(fresh.buds.filter(b => b.group === crown.group).every(b => b.bloomed), 'the crown blooms its cupped buds');
+  const fresh = started(3, 2), crown = fresh.buds.find(b => b.relay && fresh.buds.some(m => m.group === b.group && m.shield && m !== b && Math.hypot(m.x - b.x, m.y - b.y) <= m.r + b.r + 6));
+  const mates = fresh.buds.filter(b => b !== crown && b.group === crown.group && Math.hypot(b.x - crown.x, b.y - crown.y) <= b.r + crown.r + 6);
+  mates.forEach(b => { b.hp = 1; b.maxHp = 1; });
+  fresh.strike(crown); advance(fresh, .6);
+  assert(mates.length >= 2 && mates.every(b => b.bloomed), 'the crown blooms the bunch-mates touching it, cups and all');
 });
 test('A puffcap blooms everything within reach and nothing past it', () => {
-  const game = started(3, 1), puff = game.buds.find(b => b.puff);
+  // Every bud gets its own colour here, so no colour link carries the bloom past the puff's reach.
+  let game = null, puff = null;
+  for (let n = 1; n <= 10 && !puff; n++) {
+    const g = started(3, n);
+    puff = g.buds.find(p => p.puff && g.buds.filter(b => b !== p && !b.puff && !b.foe && Math.hypot(b.x - p.x, b.y - p.y) <= Depths.puffReach).length >= 4) || null;
+    if (puff) game = g;
+  }
+  game.buds.forEach((b, i) => { if (!b.puff && !b.foe) b.type = 'only' + i; });
+  game.buds = game.buds.filter(b => !b.foe); game.drops = [];
   const near = game.buds.filter(b => b !== puff && Math.hypot(b.x - puff.x, b.y - puff.y) <= Depths.puffReach);
   const far = game.buds.filter(b => b !== puff && !near.includes(b));
   assert(near.length >= 4 && far.length >= 4);
@@ -254,8 +264,10 @@ test('A shell only lets a shot in through its opening, and a crown chain blooms 
   advance(game, .2);
   assert.equal(bud.bloomed, true, 'a shot through the opening lands');
   const fresh = started(6, 1), crown = fresh.buds.find(b => b.shell && b.relay);
-  fresh.strike(crown); advance(fresh, .4);
-  assert(fresh.buds.filter(b => b.group === crown.group).every(b => b.bloomed), 'the crown blooms its shelled cluster');
+  const mates = fresh.buds.filter(b => b !== crown && b.group === crown.group && Math.hypot(b.x - crown.x, b.y - crown.y) <= b.r + crown.r + 6);
+  mates.forEach(b => { b.hp = 1; b.maxHp = 1; });
+  fresh.strike(crown); advance(fresh, .6);
+  assert(mates.length >= 2 && mates.every(b => b.bloomed), 'the crown blooms the bunch-mates touching it, shells and all');
   const spun = started(6, 2), turning = spun.buds.find(b => b.shell), a0 = turning.shellAngle;
   advance(spun, 1); assert(Math.abs(turning.shellAngle - a0) > 1, 'shells keep turning');
 });
@@ -289,7 +301,9 @@ test('A geode cracks into gems that must bloom before the wave clears, unless a 
 test('Briars grow back unless the whole patch blooms in time', () => {
   const game = started(9, 1), patch = game.buds.filter(b => b.briar && b.group === game.buds.find(x => x.briar).group);
   game.drops = [];
-  assert.equal(patch.length, 3); assert(patch.every(b => !b.relay));
+  // Each its own colour, so no colour link joins in: this is the briar rule alone (qa/test-links.cjs has links on briars).
+  patch.forEach((b, i) => { b.type = 'only' + i; b.hp = b.maxHp = 1; });
+  assert(patch.length >= 6); assert(patch.every(b => !b.relay));
   game.strike(patch[0]); game.strike(patch[1]);
   assert(patch.every(b => b.regrowAt > game.time));
   advance(game, 4.9); assert(patch[0].bloomed && patch[1].bloomed, 'still waiting');

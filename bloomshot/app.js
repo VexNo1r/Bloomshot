@@ -43,7 +43,7 @@
   // qa/test-guide.cjs checks that every foes.js family and every guardian has an entry here, and that each level and
   // wave is where the piece really debuts.
   const GUIDE = [
-    { id: 'crown', level: 1, wave: 1, name: 'Crowned flower', does: 'The bud with a crown leads its whole bunch.', line: 'Hit the crown and its whole bunch blooms with it.', take: 'relay' },
+    { id: 'crown', level: 1, wave: 1, name: 'Crowned flower', does: 'The bud with a crown leads its bunch.', line: 'Hit the crown and the buds touching it bloom too.', take: 'relay' },
     { id: 'gift', level: 1, wave: 2, name: 'Gift bubble', does: 'A bubble with a free powerup floats down.', line: 'Shoot the bubble to keep the free powerup inside.', take: 'gift' },
     { id: 'rings', level: 1, wave: 3, name: 'Ringed bud', does: 'Rings show it needs more than one hit.', line: 'Each ring takes one hit. Keep hitting until it opens.', take: 'rings' },
     { id: 'boss-sunny', level: 1, kind: 'guardian', does: 'A sleepy sun. His snooze makes your aim line nap.', line: 'Pop his bubble for double hits, and pop the sleepy Z he blows.' },
@@ -3496,7 +3496,7 @@
           if (tier >= 6) milestoneRings(event.bud, tier - 5);
         }
         if (event.combo % 3 === 1) haptic('tick');
-        $('game-hint').textContent = game.bossWarning?.text || (isKoi() ? 'Ride it!' : isMoon() ? 'Nice path!' : isRush() ? isDepth() ? game.splitReady ? 'Split is ready!' : depthHint() : game.superBloom > 0 || game.splitReady ? rushHint() : 'Crowns bloom their whole bunch.' : game.guideCharge > 0 ? 'Drag to steer!' : 'Keep the chain going!');
+        $('game-hint').textContent = game.bossWarning?.text || (isKoi() ? 'Ride it!' : isMoon() ? 'Nice path!' : isRush() ? isDepth() ? game.splitReady ? 'Split is ready!' : depthHint() : game.superBloom > 0 || game.splitReady ? rushHint() : 'Crowns bloom the buds they touch.' : game.guideCharge > 0 ? 'Drag to steer!' : 'Keep the chain going!');
       } else if (event.type === 'gate') {
         burst({ x: event.entry.x, y: event.entry.y, type: 'lilac' }, 12);
         burst({ x: event.exit.x, y: event.exit.y, type: 'gold' }, 16);
@@ -4882,9 +4882,9 @@
     else if (entry.take === 'relay') spec.buds = group(bud => bud.relay);
     else if (entry.take === 'rings') spec.buds = base.buds.filter(bud => bud.maxHp > 1 && !bud.foe).slice(0, 1);
     // A cup's and a shell's bunch without its crowned bud, which has a picture of its own (Crowned flower).
-    else if (entry.take === 'cup') spec.buds = group(bud => bud.shield).filter(bud => !bud.relay);
+    else if (entry.take === 'cup') spec.buds = group(bud => bud.shield).filter(bud => bud.shield && !bud.relay).slice(0, 3);
     else if (entry.take === 'puff') spec.buds = base.buds.filter(bud => bud.puff).slice(0, 1);
-    else if (entry.take === 'shell') spec.buds = group(bud => bud.shell).filter(bud => !bud.relay);
+    else if (entry.take === 'shell') spec.buds = group(bud => bud.shell).filter(bud => bud.shell && !bud.relay).slice(0, 3);
     else if (entry.take === 'geode') spec.buds = base.buds.filter(bud => bud.geode).slice(0, 1);
     else if (entry.take === 'briar') spec.buds = group(bud => bud.briar);
     else if (entry.take === 'gift') spec.buds = [{ id: 'guide-gift', group: 'guide-gift', ...at(210, 220), r: 14, type: 'gold', gift: 'sunburst', relay: false, hp: 1, maxHp: 1, fall: 0, sway: 0, hitAt: -100, bloomed: false, bloomAt: -100 }];

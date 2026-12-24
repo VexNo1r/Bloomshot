@@ -124,9 +124,9 @@ test('A shot lands just inside the opening and glances just outside it, at every
     const gap = Depths.shells[id].gap;
     for (const [offset, lands] of [[gap - .04, true], [-(gap - .04), true], [gap + .04, false], [-(gap + .04), false]]) {
       const first = shelled(id).find(x => Depths.wave(id, x.n).buds.includes(x.bud) || Depths.wave(id, x.n).buds.some(b => b.id === x.bud.id)).n;
-      const game = started(id, first), bud = game.buds.find(b => b.shell && !b.relay && !b.boss);
+      const game = started(id, first), bud = game.buds.find(b => b.shell && !b.relay && !b.boss && !b.shield);
       assert(bud, `Level ${id} wave ${first} has a shell`);
-      game.buds = [bud]; game.drops = []; game.foes = []; bud.shellSpin = 0; bud.hp = 1; bud.fall = 0; bud.sway = 0;
+      game.buds = [bud]; game.drops = []; game.foes = []; game.foeWave = false; bud.shellSpin = 0; bud.hp = 1; bud.fall = 0; bud.sway = 0;
       // The seed comes straight up from below, so it touches the bud's underside (direction PI / 2).
       bud.shellAngle = Math.PI / 2 + offset;
       game.spawnBall({ x: bud.x, y: bud.y + 60, angle: -Math.PI / 2 });

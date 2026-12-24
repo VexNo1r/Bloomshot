@@ -39,12 +39,12 @@ test('He rears up at foe time 1.6 with threads to the two nearest buds on his ro
   const game = rhythm(level(6, 2)), keeper = foesOf(game, 'amberkeeper')[0];
   let events = toClock(game, 1.59); assert.deepEqual(foeKinds(events), [], 'nothing before 1.6 s');
   events = toClock(game, 1.61); const tell = events.find(e => e.kind === 'amberkeeper:tell');
-  assert(tell, 'the tell'); assert.deepEqual(tell.targets.map(t => t.id), ['d6-2-2-1', 'd6-2-2-2']);
-  assert.deepEqual(Foes.FOES.amberkeeper.amberPlan(game, keeper), { at: 1.6 + 1.3, from: 1.6, ids: ['d6-2-2-1', 'd6-2-2-2'] });
+  assert(tell, 'the tell'); assert.deepEqual(tell.targets.map(t => t.id), ['d6-2-1-0', 'd6-2-1-1']);
+  assert.deepEqual(Foes.FOES.amberkeeper.amberPlan(game, keeper), { at: 1.6 + 1.3, from: 1.6, ids: ['d6-2-1-0', 'd6-2-1-1'] });
   events = toClock(game, 2.89); assert(!beads(game).length, 'still open at 2.89 s');
   events = toClock(game, 2.91); assert.deepEqual(foeKinds(events), ['amberkeeper:seal']);
   const made = beads(game);
-  assert.deepEqual(made.map(b => [b.id, b.host, b.keeper, b.r, Boolean(b.inert)]), [['d6-2-foe0-amber0-0', 'd6-2-2-1', 'd6-2-foe0', 15, true], ['d6-2-foe0-amber0-1', 'd6-2-2-2', 'd6-2-foe0', 15, true]]);
+  assert.deepEqual(made.map(b => [b.id, b.host, b.keeper, b.r, Boolean(b.inert)]), [['d6-2-foe0-amber0-0', 'd6-2-1-0', 'd6-2-foe0', 17.5, true], ['d6-2-foe0-amber0-1', 'd6-2-1-1', 'd6-2-foe0', 17.5, true]]);
   for (const b of made) { const host = game.buds.find(h => h.id === b.host); assert.deepEqual([b.x, b.y, host.amberBy], [host.x, host.y, keeper.id]); }
   events = toClock(game, 8.09); assert(!events.some(e => e.kind === 'amberkeeper:tell'), 'the next tell waits 5.2 s');
   events = toClock(game, 8.11); const again = events.find(e => e.kind === 'amberkeeper:tell');
@@ -119,7 +119,7 @@ test('The bot: a keeper is worth 14 + 16 a bead or thread, a bead is never worth
   const game = level(6, 2), keeper = foesOf(game, 'amberkeeper')[0];
   assert.equal(Foes.value(game, { bud: keeper, nx: 0, ny: 1 }), 14); toClock(game, 1.7);
   assert.equal(Foes.value(game, { bud: keeper, nx: 0, ny: 1 }), 14 + 32, 'two threads');
-  const aim = game.buds.find(b => b.id === 'd6-2-2-1');
+  const aim = game.buds.find(b => b.id === 'd6-2-1-0');
   assert.equal(Foes.value(game, { bud: aim, nx: 0, ny: 1, time: .5 }), 0, 'lands before the seal');
   assert.equal(Foes.value(game, { bud: aim, nx: 0, ny: 1, time: 1.3 }), -200, 'lands after the seal');
   toClock(game, 2.91); assert.equal(Foes.value(game, { bud: beads(game)[0], nx: 0, ny: 1 }), -1);
@@ -141,6 +141,8 @@ test('A rolling rolypoly rolls through the amber: it bowls the sealed bud inside
   const bead = beads(game)[0], host = game.buds.find(b => b.id === bead.host), keeper = foesOf(game, 'amberkeeper')[0];
   const [roly] = Foes.make('rolypoly', ['rolypoly', host.x, host.y + 40, {}], 'roll-test', 0, 6, 2);
   game.buds = game.buds.filter(b => b === bead || b === host || b === keeper); Foes.place(game, roly);
+  // The keeper waits across the board, out of the roll's way, so his beads can only melt, not shatter with him.
+  keeper.x = keeper.baseX = host.x < 210 ? 360 : 60;
   touch(game, roly, 0, 1); const events = toClock(game, game.foeClock + 2);
   const bowls = events.filter(e => e.kind === 'rolypoly:bowl'), bloom = events.find(e => e.type === 'bloom' && e.bud === host);
   assert(bowls.length && bowls[0].target === host && !bowls.some(e => e.target === bead), 'the roll meets the bud, not its bead');

@@ -1662,7 +1662,7 @@ test('Super Bloom, trick shots and long chains reach the board, the hint line an
   assert(game.floaters.some(f => f.kind === 'wave' && f.text === 'Super Bloom!' && f.label === 'seeds fly through flowers'), 'the first one says what it does');
   game.superBloom = .001; app.frame();
   assert.equal(game.superBloom, 0); assert.equal(app.$('fever-banner').hidden, true);
-  assert.equal(app.$('game-hint').textContent, 'Drag up and let go. Crowns bloom their whole bunch.', 'the wave hint comes back');
+  assert.equal(app.$('game-hint').textContent, 'Drag up, let go. Crowns bloom the buds they touch.', 'the wave hint comes back');
   game.floaters = []; game._charge(48, { by: 1 }); app.frame();
   // Later ones leave the middle of the board to the flowers: the gold sky, the banner (straight away) and the hint say it.
   assert(!game.floaters.some(f => f.kind === 'wave' && f.text === 'Super Bloom!'), 'later ones keep the board clear');

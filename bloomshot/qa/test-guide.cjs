@@ -266,7 +266,8 @@ test('First contact is saved at a level start, a new wave, a drop, a foe arrivin
   app3.click('depth-map', { depth: '3' }); app3.frame();
   game = app3.game(); assert(!app3.saved().met.includes('cup'));
   // Reinforcements land at the top once there is room above the live buds, so these sit high.
-  const cupped = Depths.wave(3, 2).buds.filter(bud => bud.shield).map(bud => ({ ...bud, id: `qa-${bud.id}`, y: bud.y - 100, startY: bud.y - 100 }));
+  const top = Math.min(...game.buds.filter(bud => !bud.bloomed).map(bud => bud.y - bud.r));
+  const cupped = Depths.wave(3, 2).buds.filter(bud => bud.shield).map(bud => ({ ...bud, id: `qa-${bud.id}`, y: top - 14 - bud.r, startY: top - 14 - bud.r }));
   game.drops = [{ at: game.time, buds: cupped }]; game.started = true;
   for (let i = 0; i < 30 && !app3.saved().met.includes('cup'); i++) app3.frame();
   assert(app3.saved().met.includes('cup'), 'cups in a drop are met when it arrives');

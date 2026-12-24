@@ -234,7 +234,8 @@ test('A clean, untouched win earns all it can once: badges saved, 5 seeds each, 
   // The day's first finished run also adds the first bloom wreath flower (rh-streak), paid alongside.
   const wreath = saved.wreath && saved.wreath.flowers === 1 ? Garden.daily.wreathSeeds[0] : 0;
   assert.equal(wreath, Garden.daily.wreathSeeds[0], 'the first wreath flower of the day');
-  const run = Math.min(Garden.depths.capFor(3), Math.floor(120 / 10) + 9) + 8 + 4;
+  // The guardian's fall blooms what is left of its board, so the run's blooms are read back, not assumed.
+  const run = Math.min(Garden.depths.capFor(3), Math.floor(game.totalBlooms / 10) + 9) + 8 + 4;
   assert.equal(seeds(saved) - before, run + 15 + wreath, 'run, first clear, three badges and the wreath flower');
   assert.equal(app.$('reward-seeds').textContent, `+${run + 15} seeds`, 'the card counts them in (the wreath line shows its own gift)');
   const list = app.$('result-badges');
