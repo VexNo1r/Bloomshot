@@ -4,4 +4,4 @@ Generated files for playtesting only. Nothing here is merged anywhere, and no pu
 
 Each commit holds one `index.html`: the game from PR #31 with its styles, scripts, fonts and icons inlined into a single file, so a free file host serves one request instead of about seventy (githack answers bursts with 429 errors, which left the game unstyled or broken). Offline play is switched off in these builds; everything else is unchanged.
 
-Current build: game commit d8ed1291b5025bf7edd10ab02eda00cfd4480c94 (branch codex/launch-ready-assets).
+Current build: game commit 358b339cd4dfc4a3919c6ab5e51a57ebec724bd4 (branch codex/launch-ready-assets).

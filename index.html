@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <!-- Bloomshot playtest bundle of d8ed1291b5025bf7edd10ab02eda00cfd4480c94, built from bloomshot/ -->
+  <!-- Bloomshot playtest bundle of 358b339cd4dfc4a3919c6ab5e51a57ebec724bd4, built from bloomshot/ -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d7f0df">
@@ -568,18 +568,40 @@ body[data-view="worlds"] .section-title::before{background:#2f5bff}
 .depth-node .depth-card.locked .depth-badge{color:#8f8574;box-shadow:inset 0 0 0 2.5px #b7ac97,0 3px 0 #8f8574}
 .depth-node .depth-lock{width:40px;height:40px;margin:-20px 0 0 -20px}
 .depth-node[data-key="meadow"]{--lvl:#3ddc84;--lvl-deep:#16733c}
-.depth-node[data-key="roots"] .depth-card{--lvl:#e86a33;--lvl-deep:#8f3612}
-.depth-node[data-key="grotto"] .depth-card{--lvl:#d63af9;--lvl-deep:#7a0f96}
-.depth-node[data-key="crystal"] .depth-card{--lvl:#2f5bff;--lvl-deep:#1a32a8}
-.depth-node[data-key="lake"] .depth-card{--lvl:#00b8a4;--lvl-deep:#005a51}
-.depth-node[data-key="fossil"] .depth-card{--lvl:#f4a259;--lvl-deep:#87430c}
-.depth-node[data-key="ember"] .depth-card{--lvl:#e63946;--lvl-deep:#961624}
-.depth-node[data-key="geode"] .depth-card{--lvl:#8e44ff;--lvl-deep:#5418b3}
-.depth-node[data-key="briar"] .depth-card{--lvl:#ff3d7f;--lvl-deep:#a8104a}
-.depth-node[data-key="core"] .depth-card{--lvl:#5a2fd6;--lvl-deep:#2c0880}
+.depth-node[data-key="roots"] .depth-card,.depth-node[data-key="roots"] .depth-waves{--lvl:#e86a33;--lvl-deep:#8f3612}
+.depth-node[data-key="grotto"] .depth-card,.depth-node[data-key="grotto"] .depth-waves{--lvl:#d63af9;--lvl-deep:#7a0f96}
+.depth-node[data-key="crystal"] .depth-card,.depth-node[data-key="crystal"] .depth-waves{--lvl:#2f5bff;--lvl-deep:#1a32a8}
+.depth-node[data-key="lake"] .depth-card,.depth-node[data-key="lake"] .depth-waves{--lvl:#00b8a4;--lvl-deep:#005a51}
+.depth-node[data-key="fossil"] .depth-card,.depth-node[data-key="fossil"] .depth-waves{--lvl:#f4a259;--lvl-deep:#87430c}
+.depth-node[data-key="ember"] .depth-card,.depth-node[data-key="ember"] .depth-waves{--lvl:#e63946;--lvl-deep:#961624}
+.depth-node[data-key="geode"] .depth-card,.depth-node[data-key="geode"] .depth-waves{--lvl:#8e44ff;--lvl-deep:#5418b3}
+.depth-node[data-key="briar"] .depth-card,.depth-node[data-key="briar"] .depth-waves{--lvl:#ff3d7f;--lvl-deep:#a8104a}
+.depth-node[data-key="core"] .depth-card,.depth-node[data-key="core"] .depth-waves{--lvl:#5a2fd6;--lvl-deep:#2c0880}
 .depth-map>.depth-more{position:relative}
+/* The wave picker's round button beside an open level's card (once a wave past the first is reached). */
+.depth-node.has-waves{align-items:center;gap:8px}
+.depth-node.has-waves .depth-card{width:min(calc(100% - 58px),400px)}
+.depth-waves{--lvl:#3ddc84;--lvl-deep:#16733c;flex:0 0 50px;width:50px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 0 5px;border-radius:25px;background:#fff;color:var(--lvl-deep);
+  box-shadow:inset 0 0 0 3px var(--lvl),0 4px 0 var(--lvl-deep);transition:transform .15s var(--press)}
+.depth-waves:active{transform:translateY(2px);box-shadow:inset 0 0 0 3px var(--lvl),0 2px 0 var(--lvl-deep)}
+.depth-waves svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.depth-waves span{font:700 11.5px/1 var(--display)}
+.depth-node.has-waves[data-side="right"] .depth-waves{order:-1}
+.waves-dialog{width:min(400px,calc(100vw - 24px))}
+.waves-eyebrow{margin:0 0 10px;font:600 14px/1.35 var(--display);color:var(--ink)}
+.waves-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.wave-chip{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;border-radius:16px;background:#fff;color:var(--ink);
+  box-shadow:inset 0 0 0 2px var(--edge),0 3px 0 var(--edge-dark);transition:transform .15s var(--press)}
+.wave-chip strong{font:700 20px/1 var(--display)}
+.wave-cap{font-size:11.5px;line-height:1;letter-spacing:-.5px;color:var(--gold-ink)}
+.wave-chip.cap-3{background:var(--gold-soft);box-shadow:inset 0 0 0 3px var(--gold),0 3px 0 var(--gold-edge)}
+.wave-chip:not(.locked):active{transform:translateY(2px)}
+.wave-chip.locked{background:var(--cream-2);color:#6e6455;box-shadow:inset 0 0 0 2px var(--edge)}
+.wave-chip.locked .level-lock{width:11px;height:13px}
+.waves-note{margin-top:12px;font-size:13px;line-height:1.45;color:var(--ink-soft);text-align:center}
 @media(max-width:359px){
   .depth-node .depth-card{grid-template-columns:72px minmax(0,1fr);width:92%}
+  .depth-node.has-waves .depth-card{width:calc(100% - 56px)}
   .depth-node[data-side="right"] .depth-card{grid-template-columns:minmax(0,1fr) 72px}
   .depth-node .depth-window{width:72px;height:72px}
   .depth-node .depth-copy strong{font-size:16.5px}
@@ -1694,7 +1716,8 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     </div>
     <div id="result-offer" class="result-offer" hidden></div>
     <button id="next-btn" class="button-primary" type="button">Next garden</button>
-    <button id="checkpoint-btn" class="button-secondary" type="button" hidden>Try from wave 6</button>
+    <button id="checkpoint-btn" class="button-secondary" type="button" hidden>Try the boss</button>
+    <button id="waves-btn" class="button-secondary" type="button" hidden>Pick a wave</button>
     <button id="retry-btn" class="button-secondary" type="button">Play again</button>
     <button id="result-garden-btn" class="button-link" type="button">Back to the meadow</button>
   </dialog>
@@ -1735,6 +1758,13 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     <h3 class="style-head">Pod skins</h3>
     <div id="style-pods" class="style-grid" role="group" aria-label="Pod skins"></div>
     <p class="style-note">Unlocked by Bloom Rank as you play. Never sold, never random.</p>
+  </dialog>
+
+  <dialog id="waves-dialog" class="waves-dialog" aria-labelledby="waves-title" aria-describedby="waves-note">
+    <div class="dialog-heading"><h2 id="waves-title">Pick a wave</h2><button id="close-waves" class="close-button" type="button" aria-label="Close wave picker">×</button></div>
+    <p id="waves-eyebrow" class="dialog-copy waves-eyebrow">Level 1</p>
+    <div id="waves-grid" class="waves-grid" role="group" aria-label="Start from wave"></div>
+    <p id="waves-note" class="waves-note">Start from wave 1 or any wave you have reached. From wave 1 you can earn ★★★, from waves 2 to 5 up to ★★, from wave 6 on ★. Seeds and XP count the waves you play.</p>
   </dialog>
 
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
@@ -1802,7 +1832,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     <div class="dialog-heading"><h2 id="help-title">How to play</h2><button id="close-help" class="close-button" type="button" aria-label="Close how to play">×</button></div>
     <details id="levels-help" class="help-mode" open>
       <summary><span>Levels</span><small>Ten waves</small></summary>
-      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">4</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. The bar under your score warms from blue to gold as the chain grows. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">5</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">6</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Lose at wave 6 or later and you can try again from wave 6, free, for up to ★★. Lose to a guardian and you can try the boss on its own, free, for ★.</p></div></li><li><span class="help-number">7</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or levels.</p></div></li><li><span class="help-number">8</span><div><h3>Badges</h3><p>Each level has three badges: beat its guardian without losing a life on that wave, make a chain of 25, and clear it from wave 1 with no checkpoint restart.</p></div></li><li><span class="help-number">9</span><div><h3>Goals and the bloom wreath</h3><p>Three new goals sit at the top of the map each day, 4 seeds each. Finish any game on a day to add a flower to your bloom wreath. Missed days just wait. The seventh flower brings a free powerup.</p></div></li><li><span class="help-number">10</span><div><h3>Seeds</h3><p>Every level run pays seeds for its blooms, and deeper levels pay more. Grow your meadow with them. Once it is complete, the Hedge Garden opens with eight topiaries to trim.</p></div></li></ol>
+      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Ten waves</h3><p>Keep the flowers above the line. Wave 10 brings a big named flower: bloom it to clear the level and open the next one. Your pod holds 4 seeds. Hits win them back.</p></div></li><li><span class="help-number">2</span><div><h3>Color chains</h3><p>A bloom also blooms the flowers of its own color that touch it, and theirs in turn. Aim for the biggest patch, or a crown, to clear a whole bunch with one seed.</p></div></li><li><span class="help-number">3</span><div><h3>New pieces</h3><p>Each level brings new pieces and a guardian. Who's who, below, says how to beat each one.</p></div></li><li><span class="help-number">4</span><div><h3>Super Bloom</h3><p>Good shots fill the sun over your seed. When it is full, you get 6 seconds of golden seeds for double points.</p></div></li><li><span class="help-number">5</span><div><h3>Chains and tricks</h3><p>Quick blooms build a chain, and the &times;2 to &times;5 badge multiplies your points. The bar under your score warms from blue to gold as the chain grows. In Super Bloom the badge turns gold and doubles. Bank shots, rebounds and close calls pay a bonus.</p></div></li><li><span class="help-number">6</span><div><h3>Powerups</h3><p>Tap one above Split, then fire. Sunburst, Dandelion and Bee Line change your next shot. Lullaby stops the flowers falling for a moment. Shoot a gift bubble to keep the powerup inside.</p></div></li><li><span class="help-number">7</span><div><h3>Stars</h3><p>Finish with all three lives for ★★★. Pick a wave to start from any wave you have reached: from waves 2 to 5 for up to ★★, from wave 6 on for ★. Lose to a guardian and you can try the boss on its own, free, for ★.</p></div></li><li><span class="help-number">8</span><div><h3>Guardian Hall</h3><p>Beat a guardian and you can rematch it from the Levels map. Win for a bronze ribbon, keep all 3 lives for silver, and be quick too for gold. Ribbons never change your stars or levels.</p></div></li><li><span class="help-number">9</span><div><h3>Badges</h3><p>Each level has three badges: beat its guardian without losing a life on that wave, make a chain of 25, and clear it from wave 1.</p></div></li><li><span class="help-number">10</span><div><h3>Goals and the bloom wreath</h3><p>Three new goals sit at the top of the map each day, 4 seeds each. Finish any game on a day to add a flower to your bloom wreath. Missed days just wait. The seventh flower brings a free powerup.</p></div></li><li><span class="help-number">11</span><div><h3>Seeds</h3><p>Every level run pays seeds for its blooms, and deeper levels pay more. Grow your meadow with them. Once it is complete, the Hedge Garden opens with eight topiaries to trim.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your shots.</p>
       <p class="help-tip">Play opens on your home: Continue, Today's Rush, today's goals and your Bloom Rank. Every game earns XP, and new ranks unlock seed trails and pod skins to wear from Style.</p>
     </details>
@@ -1813,7 +1843,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     </details>
     <details id="rush-help" class="help-mode">
       <summary><span>Meadow Rush</span><small>Endless</small></summary>
-      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Aim and fire</h3><p>Drag up from the seed, then let go. Your pod holds 4 seeds, and every flower you hit wins seeds back.</p></div></li><li><span class="help-number">2</span><div><h3>Split</h3><p>Six direct hits charge Split. Tap it while a seed is flying for two more.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun. When it is full, you get 6 seconds of golden seeds for double points. Quick blooms raise the &times;N badge and warm the bar under your score, and Super Bloom doubles it.</p></div></li><li><span class="help-number">4</span><div><h3>Hold the line</h3><p>A crowned flower blooms its whole bunch. Each wave falls a little faster and scores a little more, up to double. A free gift floats down every other wave. Three clusters over the line ends the run.</p></div></li><li><span class="help-number">5</span><div><h3>Today's meadow</h3><p>The board changes every day<span class="rush-help-today">: today it is <strong id="rush-help-day">a new one</strong></span>. Clear levels and their foes visit on waves 5, 15 and 25, and a guardian drops in on waves 10, 20 and 30. Reach waves 10, 20 and 30 for a one-time seed gift.</p></div></li></ol>
+      <ol class="help-steps"><li><span class="help-number">1</span><div><h3>Aim and fire</h3><p>Drag up from the seed, then let go. Your pod holds 4 seeds, and every flower you hit wins seeds back.</p></div></li><li><span class="help-number">2</span><div><h3>Split</h3><p>Six direct hits charge Split. Tap it while a seed is flying for two more.</p></div></li><li><span class="help-number">3</span><div><h3>Super Bloom</h3><p>Good shots fill the sun. When it is full, you get 6 seconds of golden seeds for double points. Quick blooms raise the &times;N badge and warm the bar under your score, and Super Bloom doubles it.</p></div></li><li><span class="help-number">4</span><div><h3>Hold the line</h3><p>A crowned flower blooms the buds touching it, and touching flowers of one color bloom together. Each wave falls a little faster and scores a little more, up to double. A free gift floats down every other wave. Three clusters over the line ends the run.</p></div></li><li><span class="help-number">5</span><div><h3>Today's meadow</h3><p>The board changes every day<span class="rush-help-today">: today it is <strong id="rush-help-day">a new one</strong></span>. Clear levels and their foes visit on waves 5, 15 and 25, and a guardian drops in on waves 10, 20 and 30. Reach waves 10, 20 and 30 for a one-time seed gift.</p></div></li></ol>
       <p class="help-tip">Tap Turn petal to turn the petal and bend your next shots.</p>
     </details>
     <details id="campaign-help" class="help-mode">
@@ -5684,7 +5714,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // second: open about 2.8 s a turn, back within 3.9 s. Flowers she turns to stone open as wide as Level 6's shells
   // (depths.js SHELLS) and turn .9 a second, so they are never shut longer than 3.9 s either.
   const QUEEN_GAP = Math.acos(.25), QUEEN_SPIN = .95, FOSSIL_FLOWER_GAP = 1.40;
-  const flowerFields = ['r', 'shell', 'shellAngle', 'shellSpin', 'shellGap', 'briar', 'relay', 'bossFlameUntil'];
+  const flowerFields = ['r', 'shell', 'shellAngle', 'shellSpin', 'shellGap', 'briar', 'relay', 'bossFlameUntil', 'group'];
   // Guardian kits (the first five guardians): three tiers of moves, a mood per tier, and the hooks each kit uses. A guardian
   // without a kit plays exactly as before. Kits are defined at the end of this file, one block each.
   const KITS = Object.create(null), TIER_PACE = [1, .9, .8];
@@ -5707,14 +5737,14 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   }
   function flowerX(game, p) { return p.baseX + (p.sway ? Math.sin((game.time - game.waveStart) * p.swayW + p.swayPhase) * p.sway : 0); }
   function endFlowerEffect(game, s, record) {
-    const p = record.bud, effect = p.bossFlowerEffect;
+    const p = record.bud, effect = p.bossFlowerEffect, thornGroup = p.group;
     if (record.echo) game.buds = game.buds.filter(b => b !== p);
     else {
       for (const [key, saved] of Object.entries(record.saved)) { if (saved.had) p[key] = saved.value; else delete p[key]; }
       if (effect && effect.kind === 'crystal') p.x = clamp(flowerX(game, p), 22 + p.r, 398 - p.r);
       if (record.health && !p.bloomed) { p.maxHp = record.health.maxHp; p.hp = Math.min(p.hp, record.health.hp); }
       if (effect && effect.kind === 'briar') {
-        game.briarTimers?.delete(p.group); delete p.regrowAt; delete p.regrowSpan;
+        game.briarTimers?.delete(thornGroup); game.briarTimers?.delete(p.group); delete p.regrowAt; delete p.regrowSpan;
       }
     }
     delete p.bossFlowerEffect; s.flowerEffects.delete(p.id);
@@ -5741,8 +5771,23 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     if(kind==='geode')buds=buds.filter(p=>!s.flowerUsed.has(p.id) && p.hp<3);
     if(kind==='fossil')buds=buds.filter(p=>!p.shell);
     if(kind==='briar'){
-      const first=buds.find(p=>!p.briar && game.buds.filter(b=>b.group===p.group).length<=3 && game.buds.filter(b=>b.group===p.group).every(b=>!b.briar && safeFlower(game,b,TELEGRAPH)));
-      buds=first?buds.filter(p=>p.group===first.group):[];
+      // Thorns take three touching buds of one bunch (a bunch of three or fewer whole), its highest ones, so the patch has
+      // time to grow back before it nears the line; they become their own patch.
+      const patchOf=p=>{
+        const mates=game.buds.filter(b=>b.group===p.group);
+        if(mates.some(b=>b.briar))return null;
+        const pool=mates.filter(b=>safeFlower(game,b,TELEGRAPH));
+        if(mates.length<=3)return pool.length===mates.length?mates:null;
+        const patch=[p];
+        while(patch.length<3){
+          const next=pool.filter(b=>!patch.includes(b)&&patch.some(q=>Math.hypot(q.x-b.x,q.y-b.y)<=q.r+b.r+8))
+            .sort((a,b)=>a.y-b.y || Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+          if(!next)return null;patch.push(next);
+        }
+        return patch;
+      };
+      let patch=null;for(const p of buds){if(p.briar||p.relay)continue;patch=patchOf(p);if(patch)break;}
+      buds=patch||[];
     }else buds=buds.slice(0,kind==='ember'?3:2);
     const targets=[];
     for(const p of buds){
@@ -5784,7 +5829,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       if(kind==='geode'){
         record.health={hp:p.hp,maxHp:p.maxHp};p.hp=Math.min(3,p.hp+1);p.maxHp=Math.max(p.maxHp,p.hp);s.flowerUsed.add(p.id);
       }
-      if(kind==='briar'){p.briar=true;p.relay=false;}
+      if(kind==='briar'){p.briar=true;p.relay=false;if(game.buds.some(b=>b.group===p.group&&!(w.flowerTargets||[]).some(t=>t.id===b.id)))p.group=p.group+'~thorn';}
       s.flowerEffects.set(p.id,record);
     }
     s.flowerWarning=null;
@@ -5794,7 +5839,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       const p=record.bud,e=p.bossFlowerEffect;if(!e){s.flowerEffects.delete(p.id);continue;}
       const wholeBriar=e.kind==='briar' && game.buds.some(b=>b.group===p.group&&!b.bloomed);
       if(!game.buds.includes(p) || p.bloomed&&!wholeBriar || p.y+p.r>=game.dangerY-100 || game.time>=e.until){
-        if(e.kind==='briar')for(const other of [...s.flowerEffects.values()]){if(other.bud.group===p.group)endFlowerEffect(game,s,other);}
+        if(e.kind==='briar'){const g=p.group;for(const other of [...s.flowerEffects.values()]){if(other.bud.group===g)endFlowerEffect(game,s,other);}}
         else endFlowerEffect(game,s,record);continue;
       }
       if(game.lullaby>0){e.until+=dt;e.at+=dt;if(e.kind==='ember')p.bossFlameUntil+=dt;}
@@ -6771,7 +6816,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     });
   }
   kit('puff', {
-    hp: 62,
+    hp: 78,
     moods: ['Graceful', 'Tricky', 'Stormy'],
     stageText: [null, 'Mother Morel gets tricky!', 'Mother Morel brings the rain!'],
     text: { waltz: 'Spore waltz! Pop her dancing cap.', fakeout: 'Which cap is real? Find the spots!', ink: 'Ink rain! Mind the drips.',
@@ -7501,7 +7546,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     return { x: clamp(sx + EMBER.cinderSway * Math.sin(EMBER.cinderW * v), 22 + p.r, 398 - p.r), y: sy + EMBER.cinderFall * v };
   }
   kit('ember', {
-    hp: 100,
+    hp: 78,
     moods: ['Flickering', 'Dancing', 'Blazing'],
     stageText: [null, 'Ember Rose wants to dance!', 'Ember Rose is blazing!'],
     text: { rings: 'Fire rings! Shoot through to reach her.', stomp: 'Clack, clack, clack... STOMP!', barrage: 'Whizzbangs! Light one under her.' },
@@ -7669,7 +7714,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   //     ends fly into him and each glues a broken plate back (pop them during the tell). Two gems lob at once from now on.
   // Lobs, timers, the field, pyrite falls and burrs all run on the kit clock (a Lullaby holds them); every choice comes
   // from the board, s.cycle and hash01.
-  const GEODE = { hp: 104, lift: 24, deep: 150, liftT: .8, gemR: 10, gemFall: .85, tossT: .9, tossH: 46, toss: [[0, -16], [-20, 14], [20, 14], [0, 40]],
+  const GEODE = { hp: 88, lift: 24, deep: 150, liftT: .8, gemR: 10, gemFall: .85, tossT: .9, tossH: 46, toss: [[0, -16], [-20, 14], [20, 14], [0, 40]],
     pyrites: [1, 1, 2], tossN: [3, 4, 4], lobT: 2.2, lobH: 72, lobR: 10, shoulders: [[150, 404], [270, 404]], burrLen: 30, burrLife: 6,
     catchPay: 300, knockPay: 150, plateHp: [2, 3, 3], regrow: [8, 0, 0], magR: 100, magW: 34, magJaw: 1.3, magSpin: 1.6, magLife: 6, magCrit: 3, magCurl: .5, gemPull: 140, magRest: .4, pause: [null, 4.75, 4.25] };
   // A grumpier king moves sooner (seconds between moves, after the tier pace; tier 0 keeps his old 7.25 s).
@@ -7896,7 +7941,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     if (l && by) { thornLift(s, THORN.lasso.yank); game.event('bossAbility', { kind: s.kind, move: 'lasso', act: 'untie', x: by.x, y: by.y, side: l.side }); }
   }
   kit('briar', {
-    hp: 100,
+    hp: 85,
     moods: ['Prickly', 'Smitten', 'Wild'],
     stageText: [null, 'Thornmother is in love!', 'Thornmother is running wild!'],
     text: { reel: 'Bramble reel! Snip the flowers off her vines.', sweet: 'Sweethearts! Hit both together to win her heart.', lasso: 'Vine lasso! Shoot the pink bow to untie it.' },
@@ -8095,7 +8140,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // line, miss it and a two-hit fallen star lands. Her old Supernova is kept as the finisher (once, at 15% health).
   // Everything she adds runs on the kit clock in closed form, so a Lullaby holds it and the bot's forecast is the board.
   const STAR = {
-    hp: 200, fall: 4.5, lift: 160, liftT: 1.2, nova: .15, lendR: 12, life: 5, maxLent: 2,
+    hp: 145, fall: 4.5, lift: 160, liftT: 1.2, nova: .15, lendR: 12, life: 5, maxLent: 2,
     pause: { swirl: 6.5, portal: 6.5, waltz: 6.5, glass: 6.5, dome: 7, pearl: 6.5, rocket: 6.5, gem: 6.5, lasso: 6.5, starfall: 6.5, supernova: 5 },
     swirl: { x: 210, y: 305, R: 42, spin: 1.3 },
     portal: { y: 84, r: 16, drop: 34, spit: [1.6, 3.2], close: 4.4 },
@@ -8546,44 +8591,67 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // The level campaign: ten levels of ten waves, heading underground one layer per level. Levels 1 to 4
   // are free. Every wave is authored: its layout, its pace and the one or two things that make it tricky.
   var TOTAL = 10, WAVES = 10, FREE = 4;
-  // A level lost on this wave or deeper can be tried again from this wave, free and as often as wanted, for at most two stars.
+  // A level can start again from wave 1 or any wave already reached (the wave picker). A clear from wave 1 can earn three
+  // stars, from waves 2 to 5 two, and from this wave on one (the same as Try the boss).
   var CHECKPOINT = 6;
   var LEFT = 34, RIGHT = 386, PUFF_REACH = 74, LAUNCHER = { x: 210, y: 498 };
   // Levels 5 to 10 unlock together with one purchase; the store owns the price and the entitlement check.
   var PRODUCT = 'bloomshot.levels.full', ENTITLEMENT = 'levels_full';
 
-  // Cluster centers for each layout, in board coordinates (420 x 560, danger line at 448). The top* layouts
-  // are for drops: reinforcements that arrive at the top once there is room for them.
+  // Cluster centres for each layout, in board coordinates (420 x 560, danger line at 448). Clusters are big packed
+  // bunches (SHAPES), so a layout holds two to four of them. The top* layouts are for drops: reinforcements that arrive
+  // at the top once there is room for them, three rows at most.
   var FORMATIONS = {
-    square: [[116, 112], [304, 112], [116, 210], [304, 210]],
-    wall: [[70, 128], [140, 128], [210, 128], [280, 128], [350, 128]],
-    vee: [[70, 96], [140, 134], [210, 172], [280, 134], [350, 96]],
-    arch: [[70, 190], [140, 146], [210, 110], [280, 146], [350, 190]],
-    grid: [[90, 110], [210, 110], [330, 110], [90, 205], [210, 205], [330, 205]],
-    diamond: [[210, 92], [118, 152], [302, 152], [210, 212]],
-    stairs: [[70, 96], [140, 130], [210, 164], [280, 198], [350, 232]],
-    zigzag: [[70, 104], [140, 172], [210, 104], [280, 172], [350, 104]],
-    ring: [[210, 96], [310, 134], [310, 208], [210, 246], [110, 208], [110, 134]],
-    columns: [[96, 100], [96, 192], [210, 132], [210, 224], [324, 100], [324, 192]],
-    stacks: [[80, 140], [163, 140], [247, 140], [330, 140]],
-    stacks5: [[66, 140], [138, 140], [210, 140], [282, 140], [354, 140]],
-    top5: [[70, 66], [140, 66], [210, 66], [280, 66], [350, 66]],
-    top4: [[92, 66], [171, 66], [249, 66], [328, 66]],
-    top3: [[105, 66], [210, 66], [315, 66]],
-    topsides: [[70, 66], [140, 66], [280, 66], [350, 66]],
-    topvee: [[70, 62], [140, 80], [210, 98], [280, 80], [350, 62]],
-    topstacks: [[80, 70], [163, 70], [247, 70], [330, 70]],
-    trio: [[100, 120], [210, 150], [320, 120]],
-    cross: [[210, 92], [104, 160], [316, 160], [210, 228]],
-    corners: [[86, 100], [334, 100], [86, 220], [334, 220]]
+    duo: [[118, 150], [302, 150]],
+    duoHigh: [[118, 112], [302, 112]],
+    row: [[86, 140], [210, 140], [334, 140]],
+    vee: [[86, 104], [210, 172], [334, 104]],
+    arch: [[86, 188], [210, 112], [334, 188]],
+    zigzag: [[86, 112], [210, 196], [334, 112]],
+    stairs: [[86, 102], [210, 162], [334, 222]],
+    quad: [[112, 104], [308, 104], [112, 222], [308, 222]],
+    diamond: [[210, 96], [100, 174], [320, 174], [210, 246]],
+    ring: [[210, 92], [94, 172], [326, 172], [210, 246]],
+    cols: [[90, 130], [210, 188], [330, 130]],
+    escort: [[96, 206], [324, 206]],
+    escort4: [[90, 186], [330, 186], [168, 262], [252, 262]],
+    top1: [[210, 72]],
+    top2: [[118, 72], [302, 72]],
+    top3: [[86, 72], [210, 72], [334, 72]],
+    topsides: [[100, 72], [320, 72]]
   };
-  // Three buds a cluster. The first is the crowned relay: a direct hit on it blooms the other two.
-  var SHAPES = {
-    tri: function (gi, wave) { return (wave + gi) % 3 === 0 ? [[0, 17], [-18, -13], [18, -13]] : [[0, -17], [-18, 13], [18, 13]]; },
-    line: function () { return [[0, 0], [-23, 0], [23, 0]]; },
-    // The crown sits on top, so a stack has to be cracked from the bottom or reached around.
-    stack: function () { return [[0, -23], [0, 0], [0, 23]]; }
+  // Packed bunches on a hex lattice: buds R across, centres D apart side to side and H between rows, so neighbours
+  // touch (centres within r + r + TOUCH, rush.js colour links) and nothing overlaps. Each shape lists its cells with
+  // the crowned relay first: a direct hit on the crown blooms the bunch-mates touching it. 'tri' points up with its
+  // crown on top, or down (every third cluster, and any cupped one) with its crown at the bottom; 'stack' keeps its
+  // crown on top, so it is opened from below or reached around, and 'kite' is a stack upside down with its crown at
+  // the bottom; 'tri6' and 'hex' are the small drop and briar bunches.
+  var R = 13.5, D = 30, H = 26;
+  function rows(list) { var out = []; list.forEach(function (row) { row[1].forEach(function (x) { out.push([x, row[0]]); }); }); return out; }
+  var CELLS = {
+    tri: rows([[-39, [0]], [-13, [-15, 15]], [13, [-30, 0, 30]], [39, [-45, -15, 15, 45]]]),
+    line: rows([[13, [0, -30, 30, -60, 60]], [-13, [-45, -15, 15, 45]]]),
+    block: rows([[26, [-15, 15, -45, 45]], [0, [-30, 0, 30]], [-26, [-45, -15, 15, 45]]]),
+    stack: rows([[-39, [0]], [-13, [-15, 15]], [13, [-30, 0, 30]], [39, [-15, 15]]]),
+    kite: rows([[39, [0]], [13, [-15, 15]], [-13, [-30, 0, 30]], [-39, [-15, 15]]]),
+    hex: rows([[26, [-15, 15]], [0, [-30, 0, 30]], [-26, [-15, 15]]]),
+    tri6: rows([[-26, [0]], [0, [-15, 15]], [26, [-30, 0, 30]]])
   };
+  var SHAPES = {};
+  Object.keys(CELLS).forEach(function (name) {
+    SHAPES[name] = function (gi, wave, down) {
+      var cells = CELLS[name].map(function (c) { return [c[0], c[1]]; });
+      // Pointing down: the bunch is flipped top to bottom (its crown with it).
+      if ((name === 'tri' || name === 'tri6') && (down || (wave + gi) % 3 === 0)) cells = cells.map(function (c) { return [c[0], -c[1]]; });
+      return cells;
+    };
+  });
+  // Half the width and height a shape covers, bud edges included, for the layout checks and sway room.
+  function extent(cells) {
+    var w = 0, h = 0;
+    cells.forEach(function (c) { w = Math.max(w, Math.abs(c[0])); h = Math.max(h, Math.abs(c[1])); });
+    return { w: w + R, h: h + R };
+  }
   var TYPES = ['gold', 'coral', 'lilac', 'sky', 'poppy'];
 
   // One recognisable guardian per layer. The fall speed is independent of its level's regular flowers,
@@ -8630,128 +8698,128 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // back unless all three bloom within regrow seconds). Levels 2-5 add foes ([name, x, y, opts]: the new pieces of
   // foes.js, added beside the clusters) and vents ([x, y, first s, every s, count]: Moon Jelly vents).
   var LEVELS = [
-    lv(1, 'meadow', 'Sunny Meadow', 'Learn the ropes', 1.55, [
-      { f: 'square', s: 'tri', d: 9, then: [{ t: 6, f: 'top3', s: 'tri' }], hint: 'Drag up and let go. Crowns bloom their whole bunch.' },
-      { f: 'wall', s: 'tri', d: 9.5, then: [{ t: 7, f: 'top4', s: 'line' }] },
-      { f: 'vee', s: 'tri', d: 10, hp: 1, then: [{ t: 6, f: 'top5', s: 'tri', hp: 1 }], hint: 'Ringed buds take two hits.' },
-      { f: 'grid', s: 'tri', d: 10, hp: 2, then: [{ t: 7, f: 'topvee', s: 'tri', hp: 1 }] },
-      { f: 'arch', s: 'line', d: 10.5, sway: 14, then: [{ t: 6, f: 'top4', s: 'tri', sway: 12 }, { t: 12, f: 'top3', s: 'tri', hp: 2 }], hint: 'These ones sway. Lead your shot.' },
-      { f: 'diamond', s: ['tri', 'line', 'line', 'tri'], d: 11, hp: 2, fast: [3], then: [{ t: 6, f: 'top5', s: 'tri', fast: [0, 4] }], hint: 'Fast ones first!' },
-      { f: 'zigzag', s: 'tri', d: 11, hp: 2, sway: 16, then: [{ t: 6, f: 'top4', s: 'line', hp: 2 }, { t: 12, f: 'topvee', s: 'tri', sway: 12 }] },
-      { f: 'stairs', s: 'line', d: 11.5, hp: 2, fast: [0, 4], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'top4', s: 'tri', fast: [1, 2] }] },
-      { f: 'grid', s: 'tri', d: 12, hp: 3, sway: 12, petal: [210, 360, 135], then: [{ t: 7, f: 'topvee', s: 'tri', hp: 2, sway: 14 }, { t: 13, f: 'top5', s: 'line', hp: 3 }] },
-      { f: [[80, 178], [340, 178], [118, 248], [302, 248]], s: 'tri', d: 7, boss: { name: 'Old Sunny', hp: 6, r: 24, type: 'gold', sway: 50, x: 210, y: 104 }, then: [{ t: 9, f: 'topsides', s: 'tri', hp: 1 }, { t: 18, f: 'topsides', s: 'line', hp: 2 }], hint: 'Big bloom! Hit it six times.' }
+    lv(1, 'meadow', 'Sunny Meadow', 'Learn the ropes', 1.65, [
+      { f: 'duo', s: 'tri', d: 9, then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Drag up, let go. Crowns bloom the buds they touch.' },
+      { f: 'row', s: 'tri', d: 9.5, then: [{ f: 'top2', s: 'line', t: 7 }] },
+      { f: 'vee', s: 'tri', d: 10, hp: 1, then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'Ringed buds take two hits.' },
+      { f: 'quad', s: 'kite', d: 10, hp: 2, then: [{ f: 'top2', s: 'tri6', t: 7, hp: 1 }] },
+      { f: 'arch', s: 'kite', d: 10.5, sway: 14, then: [{ f: 'top2', s: 'tri6', t: 6, sway: 12 }, { f: 'top2', s: 'tri6', t: 12, hp: 2 }], hint: 'These ones sway. Lead your shot.' },
+      { f: 'diamond', s: 'kite', d: 11, hp: 2, fast: [3], then: [{ f: 'top2', s: 'tri6', t: 6, fast: [0, 1] }], hint: 'Fast ones first!' },
+      { f: 'zigzag', s: 'tri', d: 11, hp: 2, sway: 16, then: [{ f: 'top2', s: 'line', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, sway: 12 }] },
+      { f: 'stairs', s: 'kite', d: 11.5, hp: 2, fast: [0, 2], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, fast: [0, 1] }] },
+      { f: 'quad', s: 'kite', d: 12, hp: 3, sway: 12, petal: [210, 360, 135], then: [{ f: 'top2', s: 'tri6', t: 7, hp: 2, sway: 14 }, { f: 'top2', s: 'line', t: 13, hp: 3 }] },
+      { f: 'escort', s: 'hex', d: 7, boss: { name: 'Old Sunny', r: 24, type: 'gold', sway: 50, x: 210, y: 104 }, then: [{ f: 'topsides', s: 'tri6', t: 9, hp: 1 }, { f: 'topsides', s: 'line', t: 18, hp: 2 }], hint: 'Big bloom! Hit it six times.' }
     ]),
-    lv(2, 'roots', 'Root Tunnels', 'Bank around rocks', 1.4, [
-      { f: 'square', s: 'tri', d: 10, rocks: [[150, 330, 50, 0], [270, 330, 50, 0]], then: [{ t: 6, f: 'top4', s: 'tri', hp: 1 }], hint: 'Rocks! Bounce your shots around them.' },
-      { f: 'wall', s: 'tri', d: 10.5, hp: 1, rocks: [[106, 298, 74, -22], [314, 298, 74, 22]], petal: [210, 372, 45], then: [{ t: 6, f: 'top5', s: 'line', hp: 1 }], foes: [['rolypoly', 136, 222], ['rolypoly', 284, 222]], hint: 'Bump a rolypoly and it bowls into the rest!' },
-      { f: 'grid', s: 'tri', d: 10.5, hp: 2, rocks: [[210, 296, 60, 0], [86, 352, 44, 90]], then: [{ t: 7, f: 'top4', s: 'tri', hp: 2 }, { t: 13, f: 'top3', s: 'stack' }] },
-      { f: 'stacks', s: 'stack', d: 11, hp: 1, rocks: [[124, 318, 46, 30], [296, 318, 46, -30]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 1 }], hint: 'Crowns on top. Crack them from below or go around.' },
-      { f: 'vee', s: 'tri', d: 11.5, hp: 2, sway: 14, rocks: [[210, 290, 84, 0]], petal: [210, 380, 135], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'topvee', s: 'line', sway: 14 }], foes: [['mole', 310, 268], ['rolypoly', 84, 200]], hint: 'Moles pop up! Watch which hill rumbles.' },
-      { f: 'zigzag', s: 'tri', d: 11.5, hp: 2, rocks: [[92, 332, 110, 36], [328, 332, 110, -36]], petal: [210, 384, 45], then: [{ t: 6, f: 'top4', s: 'stack', hp: 2 }, { t: 12, f: 'top5', s: 'tri', fast: [2] }] },
-      { f: 'ring', s: 'tri', d: 12, hp: 2, fast: [3], rocks: [[210, 172, 40, 0], [210, 330, 50, 90]], petal: [150, 380, 45], then: [{ t: 6, f: 'topsides', s: 'tri', hp: 2 }, { t: 12, f: 'top3', s: 'stack', hp: 2, fast: [1] }], foes: [['mole', 110, 280]] },
-      { f: 'columns', s: 'stack', d: 12.5, hp: 3, sway: 16, rocks: [[150, 300, 40, 0], [270, 300, 40, 0]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 2 }, { t: 12, f: 'top5', s: 'tri', hp: 3, sway: 12 }], foes: [['rolypoly', 153, 262], ['rolypoly', 267, 262]] },
-      { f: 'grid', s: ['tri', 'stack', 'tri', 'stack', 'tri', 'stack'], d: 13, hp: 3, fast: [1], rocks: [[110, 322, 46, 0], [210, 292, 46, 0], [310, 322, 46, 0]], petal: [210, 384, 135], then: [{ t: 6, f: 'topvee', s: 'tri', hp: 3 }, { t: 12, f: 'topstacks', s: 'stack', hp: 2, fast: [0, 3] }], foes: [['mole', 280, 262]] },
-      { f: [[70, 182], [350, 182], [140, 236], [280, 236]], s: ['stack', 'stack', 'tri', 'tri'], d: 7.5, hp: 1, rocks: [[150, 304, 44, -25], [270, 304, 44, 25]], boss: { name: 'Rootknot', hp: 8, r: 24, type: 'coral', sway: 56, x: 210, y: 104 }, then: [{ t: 8, f: 'topsides', s: 'stack', hp: 2 }, { t: 16, f: 'topsides', s: 'tri', hp: 2 }], hint: 'Big bloom! Eight hits.' }
+    lv(2, 'roots', 'Root Tunnels', 'Bank around rocks', 1.72, [
+      { f: 'duo', s: 'tri', d: 10, rocks: [[150, 330, 50, 0], [270, 330, 50, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'Rocks! Bounce your shots around them.' },
+      { f: 'row', s: 'tri', d: 10.5, hp: 1, rocks: [[106, 298, 74, -22], [314, 298, 74, 22]], petal: [210, 372, 45], then: [{ f: 'top2', s: 'line', t: 6, hp: 1 }], foes: [['rolypoly', 136, 222], ['rolypoly', 284, 222]], hint: 'Bump a rolypoly and it bowls into the rest!' },
+      { f: 'quad', s: 'kite', d: 10.5, hp: 2, rocks: [[210, 296, 60, 0], [86, 352, 44, 90]], then: [{ f: 'top2', s: 'tri6', t: 7, hp: 2 }, { f: 'top2', s: 'hex', t: 13 }] },
+      { f: 'row', s: 'stack', d: 11, hp: 1, rocks: [[124, 318, 46, 30], [296, 318, 46, -30]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 1 }], hint: 'Crowns on top. Crack them from below or go around.' },
+      { f: 'vee', s: 'tri', d: 11.5, hp: 2, sway: 14, rocks: [[210, 290, 84, 0]], petal: [210, 380, 135], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'line', t: 12, sway: 14 }], foes: [['mole', 310, 268], ['rolypoly', 84, 200]], hint: 'Moles pop up! Watch which hill rumbles.' },
+      { f: 'zigzag', s: 'tri', d: 11.5, hp: 2, rocks: [[92, 332, 110, 36], [328, 332, 110, -36]], petal: [210, 384, 45], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, fast: [0] }] },
+      { f: 'ring', s: 'kite', d: 12, hp: 2, fast: [3], rocks: [[210, 172, 40, 0], [210, 330, 50, 90]], petal: [150, 380, 45], then: [{ f: 'topsides', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'hex', t: 12, hp: 2, fast: [0] }], foes: [['mole', 110, 280]] },
+      { f: 'cols', s: 'stack', d: 12.5, hp: 3, sway: 16, rocks: [[150, 300, 40, 0], [270, 300, 40, 0]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp: 3, sway: 12 }], foes: [['rolypoly', 153, 262], ['rolypoly', 267, 262]] },
+      { f: 'quad', s: ['kite', 'kite', 'stack', 'kite'], d: 13, hp: 3, fast: [0], rocks: [[110, 322, 46, 0], [210, 292, 46, 0], [310, 322, 46, 0]], petal: [210, 384, 135], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 3 }, { f: 'top2', s: 'hex', t: 12, hp: 2, fast: [0, 1] }], foes: [['mole', 280, 262]] },
+      { f: 'escort', s: 'hex', d: 7.5, hp: 1, rocks: [[150, 304, 44, -25], [270, 304, 44, 25]], boss: { name: 'Rootknot', r: 24, type: 'coral', sway: 56, x: 210, y: 104 }, then: [{ f: 'topsides', s: 'hex', t: 8, hp: 2 }, { f: 'topsides', s: 'tri6', t: 16, hp: 2 }], hint: 'Big bloom! Eight hits.' }
     ]),
     // Cups arrive in small patches, with exposed crowns and puffcaps between them.
-    lv(3, 'grotto', 'Mushroom Grotto', 'Cups and puffcaps', 1.32, [
-      { f: 'grid', s: 'tri', d: 11, puffs: [[210, 158]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 1, puffs: [[175, 104]] }], hint: 'Pop a puffcap to bloom everything near it.' },
-      { f: 'wall', s: 'tri', d: 11.5, cup: [1, 3], then: [{ t: 6, f: 'top4', s: 'tri', cup: [1, 2] }], hint: 'Cups block shots from below. Hit the crowns!' },
-      { f: 'vee', s: 'tri', d: 11.5, cup: [1, 3], puffs: [[210, 100], [210, 210]], then: [{ t: 7, f: 'top5', s: 'line', hp: 2, cup: [2] }], hint: 'Bank around cups, or pop a nearby puffcap.' },
-      { f: 'ring', s: 'tri', d: 12, hp: 2, sway: 14, puffs: [[156, 181], [264, 181]], then: [{ t: 6, f: 'top4', s: 'tri', hp: 2, cup: [1, 2] }, { t: 12, f: 'top5', s: 'tri', puffs: [[210, 112]] }], foes: [['fibcap', 232, 146], ['fibcap', 232, 196]], hint: "Striped caps are fibcaps. Don't shoot them!" },
-      { f: 'columns', s: 'tri', d: 12, hp: 1, cup: [1, 5], cupAll: [0], puffs: [[96,150],[324,150]], rocks: [[96, 300, 50, 0], [324, 300, 50, 0]], then: [{ t: 6, f: 'topvee', s: 'tri', hp: 2, cup: [2] }, { t: 12, f: 'top3', s: 'stack', cup: [1] }], hint: 'Fully cupped? Bank above or pop the puffcap.' },
-      { f: 'stairs', s: 'line', d: 12.5, hp: 2, fast: [0, 4], puffs: [[124, 196], [296, 140]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, fast: [1, 3] }, { t: 12, f: 'top4', s: 'line', cup: [1, 2], puffs: [[210, 104]] }], foes: [['inkcap', 150, 252], ['inkcap', 300, 262], ['fibcap', 240, 110]], hint: 'Inkcaps drip! Drops gobble your seeds.' },
-      { f: 'diamond', s: 'tri', d: 12.5, hp: 2, sway: 18, cup: [0, 3], rocks: [[210, 300, 60, 0]], petal: [210, 384, 45], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, cup: [2], sway: 14 }, { t: 12, f: 'topvee', s: 'tri', cupAll: [2], puffs: [[140, 114], [260, 116]] }], foes: [['rolypoly', 110, 240], ['rolypoly', 310, 240]] },
-      { f: 'zigzag', s: 'tri', d: 13, hp: 3, cup: [1, 3], cupAll: [0], puffs: [[140, 112], [280, 112]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 2, cup: [0, 3] }, { t: 12, f: 'top5', s: 'tri', hp: 3, fast: [0, 4] }], foes: [['inkcap', 210, 240]] },
-      { f: 'grid', s: 'tri', d: 13.5, hp: 2, cup: [0, 2, 4], puffs: [[150, 158], [270, 158]], rocks: [[210, 322, 50, 0]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 3, cup: [1, 3] }, { t: 12, f: 'topvee', s: 'line', hp: 2, cupAll: [2], puffs: [[165, 116]] }], foes: [['fibcap', 150, 214], ['fibcap', 270, 214], ['inkcap', 210, 262]] },
-      { f: [[78, 176], [342, 176]], s: 'tri', d: 8, hp: 2, cup: [0, 1], puffs: [[146, 140], [274, 140]], rocks: [[150, 312, 40, 0], [270, 312, 40, 0]], boss: { name: 'Mother Morel', hp: 9, r: 25, type: 'lilac', sway: 56, x: 210, y: 100 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 2, cup: [0, 1, 2, 3] }, { t: 16, f: 'topsides', s: 'tri', hp: 2, puffs: [[210, 66]] }], hint: 'Big bloom! Puffcaps hurt it too.' }
+    lv(3, 'grotto', 'Mushroom Grotto', 'Cups and puffcaps', 1.92, [
+      { f: 'quad', s: 'kite', d: 11, puffs: [[210, 158]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1, puffs: [[175, 104]] }], hint: 'Pop a puffcap to bloom everything near it.' },
+      { f: 'row', s: 'tri', d: 11.5, cup: [0, 2], then: [{ f: 'top2', s: 'tri6', t: 6, cup: [0, 1] }], hint: 'Cups block shots from below. Hit the crowns!' },
+      { f: 'vee', s: 'tri', d: 11.5, cup: [0, 2], puffs: [[210, 100], [210, 210]], then: [{ f: 'top2', s: 'line', t: 7, hp: 2, cup: [0] }], hint: 'Bank around cups, or pop a nearby puffcap.' },
+      { f: 'ring', s: 'kite', d: 12, hp: 2, sway: 14, puffs: [[156, 181], [264, 181]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'tri6', t: 12, puffs: [[210, 112]] }], foes: [['fibcap', 232, 146], ['fibcap', 232, 196]], hint: "Striped caps are fibcaps. Don't shoot them!" },
+      { f: 'cols', s: 'tri', d: 12, hp: 1, cup: [2], cupAll: [0], puffs: [[96, 150], [324, 150]], rocks: [[96, 300, 50, 0], [324, 300, 50, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0] }, { f: 'top2', s: 'hex', t: 12, cup: [0] }], hint: 'Fully cupped? Bank above or pop the puffcap.' },
+      { f: 'stairs', s: 'kite', d: 12.5, hp: 2, fast: [0, 2], puffs: [[124, 196], [296, 140]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, fast: [0, 1] }, { f: 'top2', s: 'line', t: 12, cup: [0, 1], puffs: [[210, 104]] }], foes: [['inkcap', 150, 252], ['inkcap', 300, 262], ['fibcap', 240, 110]], hint: 'Inkcaps drip! Drops gobble your seeds.' },
+      { f: 'diamond', s: 'kite', d: 12.5, hp: 2, sway: 18, cup: [0, 3], rocks: [[210, 300, 60, 0]], petal: [210, 384, 45], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0], sway: 14 }, { f: 'top2', s: 'tri6', t: 12, cupAll: [0], puffs: [[140, 114], [260, 116]] }], foes: [['rolypoly', 110, 240], ['rolypoly', 310, 240]] },
+      { f: 'zigzag', s: 'tri', d: 13, hp: 2, cup: [2], cupAll: [0], puffs: [[140, 112], [280, 112]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'tri6', t: 12, hp: 2, fast: [0, 1] }], foes: [['inkcap', 210, 240]] },
+      { f: 'quad', s: 'kite', d: 13.5, hp: 1, cup: [0, 1, 3], puffs: [[150, 158], [270, 158]], rocks: [[210, 322, 50, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp: 2, cupAll: [0], puffs: [[165, 116]] }], foes: [['fibcap', 150, 214], ['fibcap', 270, 214], ['inkcap', 210, 262]] },
+      { f: 'escort', s: 'hex', d: 8, hp: 2, cup: [0, 1], puffs: [[146, 140], [274, 140]], rocks: [[150, 312, 40, 0], [270, 312, 40, 0]], boss: { name: 'Mother Morel', r: 25, type: 'lilac', sway: 56, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, cup: [0, 1] }, { f: 'topsides', s: 'tri6', t: 16, hp: 2, puffs: [[210, 66]] }], hint: 'Big bloom! Puffcaps hurt it too.' }
     ]),
-    lv(4, 'crystal', 'Crystal Caves', 'Everything at once', 1.15, [
-      { f: 'grid', s: 'tri', d: 12.5, hp: 2, rocks: [[210, 312, 56, 0, 92, .25]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'top4', s: 'line', hp: 3 }], hint: 'Moving crystals. Time your shots.' },
-      { f: 'wall', s: 'tri', d: 13, hp3: 2, cup: [0, 4], then: [{ t: 6, f: 'top5', s: 'tri', hp3: 2, cup: [1, 3] }, { t: 12, f: 'topvee', s: 'line', hp: 2 }], hint: 'Double rings take three hits.' },
-      { f: 'vee', s: 'tri', d: 13, hp: 2, sway: 16, rocks: [[120, 322, 44, 0, 50, .3], [300, 322, 44, 0, 50, .3]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 3, sway: 14 }, { t: 12, f: 'topstacks', s: 'stack', hp: 2 }], foes: [['chroma', 110, 250, { type: 'sky' }], ['chroma', 210, 250, { type: 'gold' }], ['chroma', 310, 250, { type: 'poppy' }]], hint: 'Crystals open only for a seed of their color.' },
-      { f: 'stacks5', s: 'stack', d: 13.5, hp: 1, cup: [0, 1, 2, 3, 4], puffs: [[174, 214], [246, 214]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, cup: [0, 2, 4] }, { t: 14, f: 'topstacks', s: 'stack', hp3: 1, cup: [0, 1, 2, 3] }], foes: [['bat', 110, 236], ['bat', 310, 236]], hint: 'Bats swoop! Catch one mid-air for a bonus.' },
-      { f: 'ring', s: 'tri', d: 13.5, hp: 2, hp3: 1, fast: [2, 3], rocks: [[210, 171, 46, 90]], then: [{ t: 6, f: 'topvee', s: 'tri', hp: 2, fast: [0, 4] }, { t: 12, f: 'top5', s: 'line', hp3: 2 }], foes: [['fibcap', 110, 262], ['chroma', 368, 262, { type: 'lilac' }]] },
-      { f: 'columns', s: 'tri', d: 14, hp: 3, sway: 16, rocks: [[150, 300, 40, 30], [270, 300, 40, -30], [210, 352, 40, 0, 70, .35]], petal: [210, 400, 45], then: [{ t: 6, f: 'top5', s: 'tri', hp: 3, sway: 16 }, { t: 12, f: 'top4', s: 'stack', hp: 2, fast: [1, 2] }], foes: [['mole', 90, 262, { up: 1.2 }], ['bat', 324, 250]] },
-      { f: 'zigzag', s: 'tri', d: 14, hp: 1, cup: [0, 2, 4], cupAll: [1, 3], puffs: [[105, 140], [245, 140]], rocks: [[210, 302, 60, 0, 80, .3]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, cupAll: [0, 4], puffs: [[140, 112], [280, 112]] }, { t: 12, f: 'topvee', s: 'tri', hp3: 2, cup: [1, 2, 3] }], foes: [['inkcap', 210, 206], ['chroma', 340, 240, { type: 'coral' }]] },
-      { f: 'stairs', s: 'line', d: 14.5, hp: 2, hp3: 2, fast: [0, 2, 4], sway: 18, then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, hp3: 1, fast: [1, 3], sway: 14 }, { t: 12, f: 'topstacks', s: 'stack', hp3: 2, fast: [0, 3] }], foes: [['bat', 140, 220], ['bat', 320, 140]] },
-      { f: 'grid', s: 'tri', d: 15, hp: 2, hp3: 1, sway: 10, cup: [0, 2], cupAll: [4], puffs: [[210, 158]], rocks: [[210, 322, 50, 0, 90, .3]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, hp3: 1, cup: [0, 2, 4], sway: 12 }, { t: 12, f: 'topvee', s: 'tri', hp3: 1, cupAll: [2], fast: [0, 4], puffs: [[120, 116], [280, 114]] }], foes: [['fibcap', 150, 158], ['fibcap', 270, 158], ['chroma', 150, 262, { type: 'sky' }], ['bat', 270, 262]] },
-      { f: [[76, 192], [344, 192], [140, 252], [280, 252]], s: 'tri', d: 8.5, hp: 2, cup: [0, 1, 2, 3], puffs: [[150, 138], [270, 138]], rocks: [[210, 304, 60, 0, 100, .3]], boss: { name: 'Crystal Heart', hp: 12, r: 26, type: 'coral', sway: 60, x: 210, y: 98 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 2, hp3: 1, cup: [0, 1, 2, 3] }, { t: 16, f: 'topsides', s: 'stack', hp3: 2, fast: [0, 3] }, { t: 24, f: 'topsides', s: 'tri', hp: 3, puffs: [[210, 66]] }], hint: 'Crystal heart! Twelve hits.' }
+    lv(4, 'crystal', 'Crystal Caves', 'Everything at once', 1.1, [
+      { f: 'quad', s: 'kite', d: 12.5, hp: 2, rocks: [[210, 312, 56, 0, 92, 0.25]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'line', t: 12, hp: 3 }], hint: 'Moving crystals. Time your shots.' },
+      { f: 'row', s: 'tri', d: 13, hp3: 2, cup: [0, 2], then: [{ f: 'top2', s: 'tri6', t: 6, hp3: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp: 2 }], hint: 'Double rings take three hits.' },
+      { f: 'vee', s: 'tri', d: 13, hp: 2, sway: 16, rocks: [[120, 322, 44, 0, 50, 0.3], [300, 322, 44, 0, 50, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 3, sway: 14 }, { f: 'top2', s: 'hex', t: 12, hp: 2 }], foes: [['chroma', 110, 250, { type: 'sky' }], ['chroma', 210, 250, { type: 'gold' }], ['chroma', 310, 250, { type: 'poppy' }]], hint: 'Crystals open only for a seed of their color.' },
+      { f: 'row', s: 'stack', d: 13.5, hp: 1, cup: [0, 1, 2], puffs: [[174, 214], [246, 214]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'hex', t: 14, hp3: 1, cup: [0, 1] }], foes: [['bat', 110, 236], ['bat', 310, 236]], hint: 'Bats swoop! Catch one mid-air for a bonus.' },
+      { f: 'ring', s: 'kite', d: 13.5, hp: 2, hp3: 1, fast: [2, 3], rocks: [[210, 171, 46, 90]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, fast: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 2 }], foes: [['fibcap', 110, 262], ['chroma', 368, 262, { type: 'lilac' }]] },
+      { f: 'cols', s: 'tri', d: 14, hp: 3, sway: 16, rocks: [[150, 300, 40, 30], [270, 300, 40, -30], [210, 352, 40, 0, 70, 0.35]], petal: [210, 400, 45], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 3, sway: 16 }, { f: 'top2', s: 'hex', t: 12, hp: 2, fast: [0, 1] }], foes: [['mole', 90, 262, { up: 1.2 }], ['bat', 324, 250]] },
+      { f: 'zigzag', s: 'tri', d: 14, hp: 1, cup: [1], cupAll: [0, 2], puffs: [[105, 140], [245, 140]], rocks: [[210, 302, 60, 0, 80, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cupAll: [0, 1], puffs: [[140, 112], [280, 112]] }, { f: 'top2', s: 'tri6', t: 12, hp3: 2, cup: [0, 1] }], foes: [['inkcap', 210, 206], ['chroma', 340, 240, { type: 'coral' }]] },
+      { f: 'stairs', s: 'kite', d: 14.5, hp: 2, hp3: 2, fast: [0, 1, 2], sway: 18, then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, hp3: 1, fast: [0, 1], sway: 14 }, { f: 'top2', s: 'hex', t: 12, hp3: 2, fast: [0, 1] }], foes: [['bat', 140, 220], ['bat', 320, 140]] },
+      { f: 'quad', s: 'kite', d: 15, hp: 2, hp3: 1, sway: 10, cup: [0, 1], cupAll: [3], puffs: [[210, 158]], rocks: [[210, 322, 50, 0, 90, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, hp3: 1, cup: [0, 1], sway: 12 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1, cupAll: [0], fast: [0, 1], puffs: [[120, 116], [280, 114]] }], foes: [['fibcap', 150, 158], ['fibcap', 270, 158], ['chroma', 150, 262, { type: 'sky' }], ['bat', 270, 262]] },
+      { f: 'escort', s: 'hex', d: 8.5, hp: 2, cup: [0, 1], puffs: [[150, 138], [270, 138]], rocks: [[210, 304, 60, 0, 100, 0.3]], boss: { name: 'Crystal Heart', r: 26, type: 'coral', sway: 60, x: 210, y: 98 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, hp3: 1, cup: [0, 1] }, { f: 'topsides', s: 'hex', t: 16, hp3: 2, fast: [0, 1] }, { f: 'topsides', s: 'tri6', t: 24, hp: 3, puffs: [[210, 66]] }], hint: 'Crystal heart! Twelve hits.' }
     ]),
-    lv(5, 'lake', 'Glowworm Lake', 'Ride the currents', 2.15, [
-      { f: 'square', s: 'tri', d: 10.5, currents: [[210, 330, 330, 60, 0, 4]], then: [{ t: 6, f: 'top3', s: 'tri' }], hint: 'Currents bend shots. Follow the aim line.' },
-      { f: 'wall', s: 'tri', d: 11, hp: 1, currents: [[118, 320, 170, 60, 180, 4.5], [302, 320, 170, 60, 0, 4.5]], then: [{ t: 6, f: 'top4', s: 'line', hp: 1 }], vents: [[110, 400, 2, 4, 2], [310, 400, 4, 4, 2]], hint: 'Moon jellies rise. Hit them when they glide!' },
-      { f: 'vee', s: 'tri', d: 11.5, hp: 1, cup: [0, 1, 3], currents: [[210, 262, 340, 48, 180, 6]], then: [{ t: 7, f: 'top5', s: 'tri', cup: [1, 3] }], foes: [['glowworm', 304, 206, { dir: -1 }]], hint: 'Glowworms! Hit the glowing head.' },
-      { f: 'arch', s: 'line', d: 11.5, hp: 2, sway: 12, currents: [[112, 360, 160, 56, -55, 4], [308, 360, 160, 56, -125, 4]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 1 }, { t: 12, f: 'topvee', s: 'tri', hp: 2 }], foes: [['glowworm', 250, 250, { dir: -1 }]] },
-      { f: 'grid', s: 'tri', d: 12, hp: 2, puffs: [[210, 158]], currents: [[210, 296, 80, 130, 90, 6]], then: [{ t: 6, f: 'top4', s: 'tri', hp: 2, puffs: [[210, 104]] }], hint: 'Falling water pushes shots aside.', foes: [['fibcap', 150, 150], ['fibcap', 270, 150]] },
-      { f: 'columns', s: 'stack', d: 12, hp: 2, currents: [[210, 380, 330, 50, 0, 5], [210, 286, 330, 50, 180, 5]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 2 }, { t: 12, f: 'top5', s: 'tri', fast: [1, 3] }], hint: 'Two currents, two ways. Plan the S-bend.', vents: [[90, 332, 1.5, 4.5, 2], [330, 332, 3.75, 4.5, 2]] },
-      { f: 'ring', s: 'tri', d: 12.5, hp: 1, cupAll: [0], cup: [3], currents: [[58, 300, 280, 36, -90, 5], [362, 300, 280, 36, -90, 5]], then: [{ t: 6, f: 'topsides', s: 'tri', hp: 2 }, { t: 12, f: 'top3', s: 'tri', cupAll: [1] }], hint: 'Ride the side streams up and over.', foes: [['glowworm', 250, 171, { dir: -1 }]] },
-      { f: 'zigzag', s: 'tri', d: 12, hp: 2, hp3: 1, sway: 14, currents: [[140, 350, 200, 56, -30, 4.5], [290, 258, 200, 56, -150, 4.5]], then: [{ t: 6, f: 'top5', s: 'line', hp: 2 }, { t: 12, f: 'topvee', s: 'tri', hp3: 1, sway: 12 }], foes: [['glowworm', 150, 236, { dir: 1 }]], vents: [[320, 404, 3, 5, 2]] },
-      { f: 'grid', s: ['tri', 'line', 'tri', 'line', 'tri', 'line'], d: 12.5, hp: 2, hp3: 1, cup: [0, 2, 3, 5], puffs: [[150, 158], [270, 158]], currents: [[210, 262, 340, 44, 180, 6], [210, 372, 330, 50, 0, 4]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, cup: [1, 3] }, { t: 12, f: 'topvee', s: 'line', hp3: 2 }], foes: [['glowworm', 180, 70, { dir: 1 }], ['bat', 268, 206]], vents: [[310, 332, 3, 5, 2]] },
-      { f: [[76, 192], [344, 192], [140, 250], [280, 250]], s: 'tri', d: 8, hp: 2, cup: [2, 3], currents: [[210, 352, 330, 56, 0, 4.5]], boss: { name: 'Lantern Lily', hp: 13, r: 26, type: 'lilac', sway: 56, x: 210, y: 100 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 2, cup: [0, 1, 2, 3] }, { t: 16, f: 'topsides', s: 'line', hp: 2 }], hint: 'Big bloom! Thirteen hits.' }
+    lv(5, 'lake', 'Glowworm Lake', 'Ride the currents', 2.6, [
+      { f: 'duo', s: 'tri', d: 10.5, currents: [[210, 330, 330, 60, 0, 4]], then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Currents bend shots. Follow the aim line.' },
+      { f: 'row', s: 'tri', d: 11, hp: 1, currents: [[118, 320, 170, 60, 180, 4.5], [302, 320, 170, 60, 0, 4.5]], then: [{ f: 'top2', s: 'line', t: 6, hp: 1 }], vents: [[110, 400, 2, 4, 2], [310, 400, 4, 4, 2]], hint: 'Moon jellies rise. Hit them when they glide!' },
+      { f: 'vee', s: 'tri', d: 11.5, hp: 1, cup: [0, 2], currents: [[210, 262, 340, 48, 180, 6]], then: [{ f: 'top2', s: 'tri6', t: 7, cup: [0, 1] }], foes: [['glowworm', 304, 206, { dir: -1 }]], hint: 'Glowworms! Hit the glowing head.' },
+      { f: 'arch', s: 'kite', d: 11.5, hp: 2, sway: 12, currents: [[112, 360, 160, 56, -55, 4], [308, 360, 160, 56, -125, 4]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }, { f: 'top2', s: 'tri6', t: 12, hp: 2 }], foes: [['glowworm', 250, 250, { dir: -1 }]] },
+      { f: 'quad', s: 'kite', d: 12, hp: 2, puffs: [[210, 158]], currents: [[210, 296, 80, 130, 90, 6]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, puffs: [[210, 104]] }], hint: 'Falling water pushes shots aside.', foes: [['fibcap', 150, 150], ['fibcap', 270, 150]] },
+      { f: 'cols', s: 'stack', d: 12, hp: 2, currents: [[210, 380, 330, 50, 0, 5], [210, 286, 330, 50, 180, 5]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, fast: [0, 1] }], hint: 'Two currents, two ways. Plan the S-bend.', vents: [[90, 332, 1.5, 4.5, 2], [330, 332, 3.75, 4.5, 2]] },
+      { f: 'ring', s: 'kite', d: 12.5, hp: 1, cupAll: [0], cup: [3], currents: [[58, 300, 280, 36, -90, 5], [362, 300, 280, 36, -90, 5]], then: [{ f: 'topsides', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, cupAll: [0] }], hint: 'Ride the side streams up and over.', foes: [['glowworm', 250, 171, { dir: -1 }]] },
+      { f: 'zigzag', s: 'tri', d: 12, hp: 2, hp3: 1, sway: 14, currents: [[140, 350, 200, 56, -30, 4.5], [290, 258, 200, 56, -150, 4.5]], then: [{ f: 'top2', s: 'line', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1, sway: 12 }], foes: [['glowworm', 150, 236, { dir: 1 }]], vents: [[320, 404, 3, 5, 2]] },
+      { f: 'quad', s: 'kite', d: 12.5, hp: 2, cup: [0, 1, 2, 3], puffs: [[150, 158], [270, 158]], currents: [[210, 262, 340, 44, 180, 6], [210, 372, 330, 50, 0, 4]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 2 }], foes: [['glowworm', 180, 70, { dir: 1 }], ['bat', 268, 206]], vents: [[310, 332, 3, 5, 2]] },
+      { f: 'escort', s: 'hex', d: 8, hp: 2, cup: [0, 1], currents: [[210, 352, 330, 56, 0, 4.5]], boss: { name: 'Lantern Lily', r: 26, type: 'lilac', sway: 56, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, cup: [0, 1] }, { f: 'topsides', s: 'line', t: 16, hp: 2 }], hint: 'Big bloom! Thirteen hits.' }
     ]),
     // Batch 2: the Amberkeeper debuts in W2 (back in W5, W8, W9) among Rolypoly, Peekaboo Mole and Echo Bat rows.
-    lv(6, 'fossil', 'Fossil Beds', 'Turning shells', 1.72, [
-      { f: 'square', s: 'tri', d: 10.5, shell: [0, 3], then: [{ t: 6, f: 'top3', s: 'tri', shell: [1] }], hint: 'Shells turn. Shoot through the opening.' },
-      { f: 'wall', s: 'tri', d: 11, hp: 1, shell: [1, 3], rocks: [[150, 318, 52, 0], [270, 318, 52, 0]], then: [{ t: 6, f: 'top4', s: 'tri', shell: [1, 2] }], foes: [['amberkeeper', 210, 200]], hint: 'Amber seals buds! Break the trilobite to free them.' },
-      { f: 'corners', s: 'tri', d: 11.5, shell: [0, 1, 2, 3], then: [{ t: 7, f: 'top4', s: 'tri', hp: 1 }], hint: 'Crowns in shells. Wait for the gap.' },
-      { f: 'diamond', s: 'tri', d: 12, hp: 2, shell: [0, 3], cup: [1, 2], then: [{ t: 6, f: 'top5', s: 'tri', hp: 1, shell: [0, 4] }, { t: 12, f: 'top3', s: 'stack', cup: [1] }], foes: [['rolypoly', 210, 150]] },
-      { f: 'ring', s: 'tri', d: 12, hp: 2, shell: [0, 2, 4], puffs: [[210, 171]], then: [{ t: 6, f: 'top4', s: 'tri', hp: 2, shell: [1, 2] }], foes: [['amberkeeper', 160, 172]], hint: 'Puffcaps bloom shelled buds too.' },
-      { f: 'grid', s: 'tri', d: 12.5, hp: 2, shell: [0, 1, 2, 3, 4, 5], rocks: [[110, 322, 46, 0], [310, 322, 46, 0]], then: [{ t: 6, f: 'topvee', s: 'tri', hp: 2 }, { t: 12, f: 'top4', s: 'tri', shell: [0, 3] }], foes: [['bat', 150, 158], ['bat', 270, 158]] },
-      { f: 'zigzag', s: 'tri', d: 13, hp: 2, sway: 14, shell: [0, 2, 4], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, shell: [1, 3] }, { t: 12, f: 'topvee', s: 'line', hp3: 1, sway: 12 }], foes: [['mole', 210, 268]] },
-      { f: 'columns', s: 'tri', d: 13, hp: 2, hp3: 1, fast: [2, 3], shell: [0, 1, 4, 5], rocks: [[210, 300, 60, 0, 70, .3]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 2 }, { t: 12, f: 'top5', s: 'tri', fast: [0, 4], shell: [2] }], foes: [['amberkeeper', 150, 250], ['rolypoly', 270, 262]] },
-      { f: 'stairs', s: 'tri', d: 13.5, hp: 2, shell: [0, 1, 2, 3, 4], rocks: [[150, 330, 44, 30], [270, 330, 44, -30]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, shell: [0, 2, 4] }, { t: 12, f: 'topstacks', s: 'stack', hp3: 2 }], foes: [['amberkeeper', 150, 200], ['bat', 330, 140]] },
-      { f: [[76, 192], [344, 192], [140, 252], [280, 252]], s: 'tri', d: 8.5, hp: 2, shell: [0, 1], cup: [2, 3], boss: { name: 'Ammonite Queen', hp: 14, r: 26, type: 'gold', sway: 56, x: 210, y: 100, shell: 1.1 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 2, shell: [0, 3] }, { t: 16, f: 'topsides', s: 'stack', hp: 2 }], hint: 'A shelled big bloom! Aim for the gap.' }
+    lv(6, 'fossil', 'Fossil Beds', 'Turning shells', 1.45, [
+      { f: 'duo', s: 'tri', d: 10.5, shell: [0, 1], then: [{ f: 'top2', s: 'tri6', t: 6, shell: [0] }], hint: 'Shells turn. Shoot through the opening.' },
+      { f: 'row', s: 'tri', d: 11, hp: 1, shell: [0, 2], rocks: [[150, 318, 52, 0], [270, 318, 52, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, shell: [0, 1] }], foes: [['amberkeeper', 210, 200]], hint: 'Amber seals buds! Break the trilobite to free them.' },
+      { f: 'quad', s: 'kite', d: 11.5, shell: [0, 1, 2, 3], then: [{ f: 'top2', s: 'tri6', t: 7, hp: 1 }], hint: 'Crowns in shells. Wait for the gap.' },
+      { f: 'diamond', s: 'kite', d: 12, hp: 2, shell: [0, 3], cup: [1, 2], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1, shell: [0, 1] }, { f: 'top2', s: 'hex', t: 12, cup: [0] }], foes: [['rolypoly', 210, 150]] },
+      { f: 'ring', s: 'kite', d: 12, hp: 2, shell: [0, 1, 2], puffs: [[210, 171]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, shell: [0, 1] }], foes: [['amberkeeper', 160, 172]], hint: 'Puffcaps bloom shelled buds too.' },
+      { f: 'quad', s: 'kite', d: 12.5, hp: 2, shell: [0, 1, 2, 3], rocks: [[110, 322, 46, 0], [310, 322, 46, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, shell: [0, 1] }], foes: [['bat', 150, 158], ['bat', 270, 158]] },
+      { f: 'zigzag', s: 'tri', d: 13, hp: 2, sway: 14, shell: [0, 1, 2], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, shell: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 1, sway: 12 }], foes: [['mole', 210, 268]] },
+      { f: 'cols', s: 'tri', d: 12.5, hp: 2, hp3: 1, fast: [1], shell: [0, 2], rocks: [[210, 300, 60, 0, 70, 0.3]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, fast: [0, 1], shell: [0] }], foes: [['amberkeeper', 150, 250], ['rolypoly', 270, 262]] },
+      { f: 'stairs', s: 'tri', d: 13.5, hp: 2, shell: [0, 1, 2], rocks: [[150, 330, 44, 30], [270, 330, 44, -30]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, shell: [0, 1] }, { f: 'top2', s: 'hex', t: 12, hp3: 2 }], foes: [['amberkeeper', 150, 200], ['bat', 330, 140]] },
+      { f: 'escort', s: 'hex', d: 8.5, hp: 2, shell: [0, 1], cup: [0, 1], boss: { name: 'Ammonite Queen', r: 26, type: 'gold', sway: 56, x: 210, y: 100, shell: 1.1 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, shell: [0, 1] }, { f: 'topsides', s: 'hex', t: 16, hp: 2 }], hint: 'A shelled big bloom! Aim for the gap.' }
     ]),
-    lv(7, 'ember', 'Ember Hollows', 'Tunnels', 2.1, [ // batch 2: the Whizzbang debuts in W5; Fibcap, Amberkeeper, Glowworm and Echo Bat mix in
-      { f: 'grid', s: 'tri', d: 10.5, rocks: [[210, 300, 160, 0]], gates: [[80, 404, 350, 296, -125]], then: [{ t: 6, f: 'top3', s: 'tri' }], hint: 'Tunnels! Shoot in one, out the other.' },
-      { f: [[110, 150], [210, 150], [310, 150]], s: 'tri', d: 11, cupAll: [0, 1, 2], gates: [[100, 404, 56, 92, 30], [320, 404, 364, 92, 150]], then: [{ t: 7, f: 'top3', s: 'tri', cup: [0, 1, 2] }], hint: 'All cupped? Tunnel in from above.', foes: [['fibcap', 210, 228]] },
-      { f: 'stacks', s: 'stack', d: 11.5, hp: 1, rocks: [[210, 292, 290, 0]], gates: [[150, 392, 64, 236, -62], [270, 392, 356, 236, -118]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 1 }], hint: 'Walled off? Take the tunnels around.', foes: [['amberkeeper', 205, 214]] },
-      { f: 'ring', s: 'tri', d: 12, hp: 2, cupAll: [3], cup: [0], gates: [[300, 404, 210, 171, 90]], petal: [130, 380, 45], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'topvee', s: 'tri', cup: [2] }], hint: 'This tunnel drops shots into the ring.', foes: [['glowworm', 300, 286, { dir: -1 }]] },
-      { f: 'zigzag', s: 'tri', d: 12.5, hp: 2, fast: [1, 3], gates: [[96, 404, 360, 250, -150], [324, 404, 60, 250, -30]], then: [{ t: 6, f: 'top5', s: 'line', hp: 2 }, { t: 12, f: 'top4', s: 'tri', fast: [0, 3], foes: [['whizzbang', 210, 110, { sway: 28 }]] }], foes: [['whizzbang', 140, 250, { sway: 28 }], ['whizzbang', 280, 250, { sway: 28 }]], hint: 'Light a whizzbang under a crowd. Whoosh, bang!' },
-      { f: 'columns', s: 'stack', d: 12.5, hp: 2, cupAll: [2], cup: [0, 4], rocks: [[150, 300, 44, 0], [270, 300, 44, 0]], gates: [[210, 404, 210, 58, 90]], petal: [110, 384, 45], then: [{ t: 6, f: 'topsides', s: 'stack', hp: 2 }, { t: 12, f: 'topsides', s: 'tri', hp: 2, cup: [0, 3] }], hint: 'Up the chimney, down on top of them.', foes: [['whizzbang', 210, 280, { sway: 24 }], ['fibcap', 150, 236]] },
-      { f: 'grid', s: 'tri', d: 13, hp: 2, hp3: 1, cup: [0, 1, 2], puffs: [[150, 158], [270, 158]], rocks: [[210, 300, 200, 0]], gates: [[150, 360, 62, 248, -45], [270, 360, 358, 248, -135]], petal: [330, 410, 45], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'topvee', s: 'tri', hp3: 1, cup: [1, 3] }], foes: [['glowworm', 200, 262, { dir: -1 }]] },
-      { f: 'diamond', s: ['tri', 'stack', 'stack', 'tri'], d: 13, hp: 2, hp3: 1, fast: [3], cupAll: [0], rocks: [[210, 312, 60, 0, 90, .3]], gates: [[64, 404, 356, 140, 180], [356, 404, 64, 140, 0]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'topstacks', s: 'stack', hp: 2 }], foes: [['whizzbang', 210, 270, { sway: 30 }], ['bat', 302, 236]] },
-      { f: 'grid', s: 'tri', d: 13, hp: 2, cupAll: [0, 2], cup: [1, 3, 4, 5], puffs: [[210, 158]], rocks: [[210, 300, 60, 0, 90, .3]], gates: [[100, 404, 56, 70, 35], [320, 404, 364, 70, 145]], then: [{ t: 6, f: 'top3', s: 'tri', hp: 2, cup: [0, 2] }, { t: 12, f: 'top3', s: 'tri', hp3: 1 }], foes: [['whizzbang', 210, 262, { sway: 28 }]] },
-      { f: [[80, 190], [340, 190]], s: 'tri', d: 8.5, hp: 2, cupAll: [0, 1], rocks: [[210, 300, 120, 0]], gates: [[100, 404, 56, 120, 60], [320, 404, 364, 120, 120]], boss: { name: 'Ember Rose', hp: 15, r: 26, type: 'coral', sway: 58, x: 210, y: 100 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 2, cup: [0, 3] }, { t: 16, f: 'topsides', s: 'stack', hp: 2 }], hint: 'Big bloom! Fifteen hits.' }
+    lv(7, 'ember', 'Ember Hollows', 'Tunnels', 2.25, [ // batch 2: the Whizzbang debuts in W5; Fibcap, Amberkeeper, Glowworm and Echo Bat mix in
+      { f: 'quad', s: 'kite', d: 10.5, rocks: [[210, 300, 160, 0]], gates: [[80, 404, 350, 296, -125]], then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Tunnels! Shoot in one, out the other.' },
+      { f: 'row', s: 'tri', d: 11, cupAll: [0, 1, 2], gates: [[100, 404, 56, 92, 30], [320, 404, 364, 92, 150]], then: [{ f: 'top2', s: 'tri6', t: 7, cup: [0, 1] }], hint: 'All cupped? Tunnel in from above.', foes: [['fibcap', 210, 228]] },
+      { f: 'row', s: 'stack', d: 11.5, hp: 1, rocks: [[210, 292, 290, 0]], gates: [[150, 392, 64, 236, -62], [270, 392, 356, 236, -118]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 1 }], hint: 'Walled off? Take the tunnels around.', foes: [['amberkeeper', 205, 214]] },
+      { f: 'ring', s: 'kite', d: 12, hp: 2, cupAll: [3], cup: [0], gates: [[300, 404, 210, 171, 90]], petal: [130, 380, 45], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, cup: [0] }], hint: 'This tunnel drops shots into the ring.', foes: [['glowworm', 300, 286, { dir: -1 }]] },
+      { f: 'zigzag', s: 'tri', d: 12.5, hp: 2, fast: [0, 2], gates: [[96, 404, 360, 250, -150], [324, 404, 60, 250, -30]], then: [{ f: 'top2', s: 'line', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, fast: [0, 1], foes: [['whizzbang', 210, 110, { sway: 28 }]] }], foes: [['whizzbang', 140, 250, { sway: 28 }], ['whizzbang', 280, 250, { sway: 28 }]], hint: 'Light a whizzbang under a crowd. Whoosh, bang!' },
+      { f: 'cols', s: 'stack', d: 12.5, hp: 2, cupAll: [1], rocks: [[150, 300, 44, 0], [270, 300, 44, 0]], gates: [[210, 404, 210, 58, 90]], petal: [110, 384, 45], then: [{ f: 'topsides', s: 'hex', t: 6, hp: 2 }, { f: 'topsides', s: 'tri6', t: 12, hp: 2, cup: [0, 1] }], hint: 'Up the chimney, down on top of them.', foes: [['whizzbang', 210, 280, { sway: 24 }], ['fibcap', 150, 236]] },
+      { f: 'quad', s: 'kite', d: 13, hp: 2, hp3: 1, cup: [0, 1], puffs: [[150, 158], [270, 158]], rocks: [[210, 300, 200, 0]], gates: [[150, 360, 62, 248, -45], [270, 360, 358, 248, -135]], petal: [330, 410, 45], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1, cup: [0, 1] }], foes: [['glowworm', 200, 262, { dir: -1 }]] },
+      { f: 'diamond', s: ['kite', 'stack', 'stack', 'kite'], d: 13, hp: 2, hp3: 1, fast: [3], cupAll: [0], rocks: [[210, 312, 60, 0, 90, 0.3]], gates: [[64, 404, 356, 140, 180], [356, 404, 64, 140, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'hex', t: 12, hp: 2 }], foes: [['whizzbang', 210, 270, { sway: 30 }], ['bat', 302, 236]] },
+      { f: 'quad', s: 'kite', d: 13, hp: 2, cupAll: [0, 1], cup: [2, 3], puffs: [[210, 158]], rocks: [[210, 300, 60, 0, 90, 0.3]], gates: [[100, 404, 56, 70, 35], [320, 404, 364, 70, 145]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'tri6', t: 12, hp3: 1 }], foes: [['whizzbang', 210, 262, { sway: 28 }]] },
+      { f: 'escort', s: 'hex', d: 8.5, hp: 2, cupAll: [0, 1], rocks: [[210, 300, 120, 0]], gates: [[100, 404, 56, 120, 60], [320, 404, 364, 120, 120]], boss: { name: 'Ember Rose', r: 26, type: 'coral', sway: 58, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, cup: [0, 1] }, { f: 'topsides', s: 'hex', t: 16, hp: 2 }], hint: 'Big bloom! Fifteen hits.' }
     ]),
-    lv(8, 'geode', 'Geode Mine', 'Geodes and gems', 2.0, [
+    lv(8, 'geode', 'Geode Mine', 'Geodes and gems', 1.97, [
       // Batch 2 foe rows: the Lodestone debuts in W3 (with its hint) and returns in W8 and W9; Chroma, Mole, Rolypoly, one Whizzbang mix in.
-      { f: 'square', s: 'tri', d: 10.5, geodes: [[210, 150, 2, 3]], then: [{ t: 6, f: 'top3', s: 'tri' }], hint: 'Geodes crack into gems. Catch them!' },
-      { f: 'wall', s: 'line', d: 11, hp: 1, geodes: [[120, 210, 2, 2], [300, 210, 2, 2]], rocks: [[210, 318, 60, 0, 90, .28]], then: [{ t: 6, f: 'top4', s: 'tri', hp: 1 }], hint: 'Mine carts roll by. Time your shots.', foes: [['rolypoly', 210, 200], ['chroma', 60, 236, { type: 'sky' }]] },
-      { f: 'vee', s: 'tri', d: 11.5, hp: 1, cup: [1, 3], geodes: [[210, 252, 3, 3]], then: [{ t: 6, f: 'top5', s: 'line', hp: 1 }, { t: 12, f: 'top3', s: 'tri', geodes: [[158, 100, 2, 2]] }], foes: [['lodestone', 112, 240], ['chroma', 318, 236, { type: 'poppy' }]], hint: 'Lodestones tug seeds! Curl one onto the moss.' },
-      { f: 'grid', s: 'tri', d: 12, hp: 2, geodes: [[150, 158, 2, 3], [270, 158, 2, 3]], then: [{ t: 6, f: 'topvee', s: 'tri', hp: 1 }, { t: 12, f: 'top4', s: 'line', hp: 2 }], foes: [['mole', 210, 276], ['chroma', 330, 262, { type: 'sky' }]] },
-      { f: 'stacks5', s: 'stack', d: 12.5, hp: 1, cup: [0, 2, 4], geodes: [[102, 236, 2, 2], [318, 236, 2, 2]], rocks: [[210, 320, 56, 0, 100, .3]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 1 }, { t: 12, f: 'top5', s: 'tri', hp: 2, cup: [1, 3] }], foes: [['chroma', 150, 268, { type: 'gold' }], ['chroma', 270, 268, { type: 'lilac' }]] },
-      { f: 'ring', s: 'tri', d: 12.5, hp: 2, hp3: 1, geodes: [[210, 171, 3, 3]], rocks: [[120, 330, 50, 0, 60, .35], [300, 330, 50, 0, 60, .35]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'topvee', s: 'tri', hp3: 1 }], hint: 'Crack the big geode before it sinks.', foes: [['whizzbang', 150, 262, { sway: 26 }], ['rolypoly', 270, 262]] },
-      { f: 'zigzag', s: 'tri', d: 13, hp: 2, fast: [1], geodes: [[105, 240, 2, 3], [315, 240, 2, 3]], rocks: [[210, 330, 70, 0, 100, .32]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'top4', s: 'stack', hp: 2, fast: [1, 2] }], foes: [['chroma', 150, 268, { type: 'sky' }]] },
-      { f: 'columns', s: 'stack', d: 13, hp: 2, cupAll: [2], cup: [0, 4], geodes: [[153, 150, 2, 2], [267, 150, 2, 2]], gates: [[210, 404, 210, 58, 90]], petal: [110, 384, 45], then: [{ t: 6, f: 'topsides', s: 'stack', hp: 2 }, { t: 12, f: 'topsides', s: 'tri', hp: 2, cup: [0, 3] }], hint: 'Up the shaft, down onto the cups.', foes: [['lodestone', 153, 236], ['chroma', 267, 236, { type: 'lilac' }]] },
-      { f: 'grid', s: 'tri', d: 13.5, hp: 2, hp3: 1, shell: [1, 4], cup: [0, 2], puffs: [[150, 220], [270, 220]], geodes: [[150, 158, 3, 3], [270, 158, 3, 3]], rocks: [[210, 312, 60, 0, 100, .3]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, cup: [0, 4] }, { t: 12, f: 'top4', s: 'line', hp3: 1 }], hint: 'Pop the puffcaps before the geodes sink.', foes: [['lodestone', 210, 266]] },
-      { f: [[76, 186], [344, 186]], s: 'tri', d: 8.5, hp: 2, cup: [0, 1], geodes: [[120, 260, 2, 3], [300, 260, 2, 3]], rocks: [[210, 330, 60, 0, 100, .3]], boss: { name: 'Geode King', hp: 16, r: 26, type: 'coral', sway: 58, x: 210, y: 100 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 2, geodes: [[210, 92, 2, 2]] }, { t: 16, f: 'topsides', s: 'stack', hp: 2, cup: [0, 3] }], hint: 'Big bloom! Sixteen hits.' }
+      { f: 'duo', s: 'tri', d: 10.5, geodes: [[210, 150, 2, 3]], then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Geodes crack into gems. Catch them!' },
+      { f: 'row', s: 'kite', d: 11, hp: 1, geodes: [[120, 210, 2, 2], [300, 210, 2, 2]], rocks: [[210, 318, 60, 0, 90, 0.28]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'Mine carts roll by. Time your shots.', foes: [['rolypoly', 210, 200], ['chroma', 60, 236, { type: 'sky' }]] },
+      { f: 'vee', s: 'tri', d: 11.5, hp: 1, cup: [0, 2], geodes: [[210, 252, 3, 3]], then: [{ f: 'top2', s: 'line', t: 6, hp: 1 }, { f: 'top2', s: 'tri6', t: 12, geodes: [[158, 100, 2, 2]] }], foes: [['lodestone', 112, 240], ['chroma', 318, 236, { type: 'poppy' }]], hint: 'Lodestones tug seeds! Curl one onto the moss.' },
+      { f: 'quad', s: 'kite', d: 12, hp: 2, geodes: [[150, 158, 2, 3], [270, 158, 2, 3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }, { f: 'top2', s: 'line', t: 12, hp: 2 }], foes: [['mole', 210, 276], ['chroma', 330, 262, { type: 'sky' }]] },
+      { f: 'row', s: 'stack', d: 11.5, hp: 1, cup: [0, 2], geodes: [[102, 222, 2, 2], [318, 222, 2, 2]], rocks: [[210, 320, 56, 0, 100, 0.3]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 1 }, { f: 'top2', s: 'tri6', t: 12, hp: 2, cup: [0, 1] }], foes: [['chroma', 150, 268, { type: 'gold' }], ['chroma', 270, 268, { type: 'lilac' }]] },
+      { f: 'ring', s: 'kite', d: 12.5, hp: 2, hp3: 1, geodes: [[210, 171, 3, 3]], rocks: [[120, 330, 50, 0, 60, 0.35], [300, 330, 50, 0, 60, 0.35]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1 }], hint: 'Crack the big geode before it sinks.', foes: [['whizzbang', 150, 262, { sway: 26 }], ['rolypoly', 270, 262]] },
+      { f: 'zigzag', s: 'tri', d: 12.5, hp: 2, fast: [0], geodes: [[105, 226, 2, 3], [315, 226, 2, 3]], rocks: [[210, 330, 70, 0, 100, 0.32]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'hex', t: 12, hp: 2, fast: [0, 1] }], foes: [['chroma', 150, 268, { type: 'sky' }]] },
+      { f: 'cols', s: 'stack', d: 13, hp: 2, cupAll: [1], cup: [0, 2], geodes: [[153, 150, 2, 2], [267, 150, 2, 2]], gates: [[210, 404, 210, 58, 90]], petal: [110, 384, 45], then: [{ f: 'topsides', s: 'hex', t: 6, hp: 2 }, { f: 'topsides', s: 'tri6', t: 12, hp: 2, cup: [0, 1] }], hint: 'Up the shaft, down onto the cups.', foes: [['lodestone', 153, 236], ['chroma', 267, 236, { type: 'lilac' }]] },
+      { f: 'quad', s: 'kite', d: 13.5, hp: 2, hp3: 1, shell: [0, 3], cup: [0, 1], puffs: [[150, 220], [270, 220]], geodes: [[150, 158, 3, 3], [270, 158, 3, 3]], rocks: [[210, 312, 60, 0, 100, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 1 }], hint: 'Pop the puffcaps before the geodes sink.', foes: [['lodestone', 210, 256]] },
+      { f: 'escort', s: 'hex', d: 8.5, hp: 2, cup: [0, 1], geodes: [[120, 260, 2, 3], [300, 260, 2, 3]], rocks: [[210, 330, 60, 0, 100, 0.3]], boss: { name: 'Geode King', r: 26, type: 'coral', sway: 58, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, geodes: [[210, 92, 2, 2]] }, { f: 'topsides', s: 'hex', t: 16, hp: 2, cup: [0, 1] }], hint: 'Big bloom! Sixteen hits.' }
     ]),
-    lv(9, 'briar', 'Briar Vault', 'Briars grow back', 2.65, [
-      { f: 'square', s: 'tri', d: 10.5, briar: [0, 1], regrow: 5, then: [{ t: 6, f: 'top3', s: 'tri' }], hint: 'Briars regrow. Bloom all three fast!' },
-      { f: 'wall', s: 'line', d: 11, briar: [0, 2, 4], regrow: 4.5, puffs: [[70, 178], [210, 178], [350, 178]], then: [{ t: 6, f: 'top4', s: 'tri', hp: 1 }], foes: [['fibcap', 210, 232]], hint: 'A puffcap blooms a whole briar patch.' },
-      { f: 'vee', s: 'tri', d: 11.5, hp: 1, briar: [1, 3], cup: [0, 4], regrow: 4.5, then: [{ t: 6, f: 'top5', s: 'tri', briar: [1, 3] }], foes: [['sweetheart', 210, 250]], hint: 'Sweethearts bloom together. Hit both fast!' },
-      { f: 'grid', s: 'tri', d: 12, hp: 1, briar: [0, 2, 3, 5], regrow: 4, rocks: [[210, 300, 64, 0]], then: [{ t: 6, f: 'topvee', s: 'tri', hp: 1, briar: [0, 4] }, { t: 12, f: 'top3', s: 'stack' }], foes: [['mole', 90, 280]], hint: 'Crack ringed briars first, then bloom.' },
-      { f: 'stacks', s: 'stack', d: 12, briar: [0, 1, 2, 3], regrow: 5, then: [{ t: 6, f: 'topstacks', s: 'stack', briar: [1, 2] }], foes: [['sweetheart', 205, 222, { dx: 52, dy: 24 }]], hint: 'Stacked briars. Fire fast, bottom up.' },
-      { f: 'ring', s: 'tri', d: 12.5, hp: 2, briar: [0, 2, 4], puffs: [[210, 171]], regrow: 4, then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, briar: [2] }, { t: 12, f: 'topvee', s: 'line' }], foes: [['lodestone', 348, 101], ['fibcap', 300, 272]] },
-      { f: 'zigzag', s: 'line', d: 13, hp: 1, briar: [0, 1, 2, 3, 4], regrow: 4, gates: [[96, 404, 360, 250, -150], [324, 404, 60, 250, -30]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2, briar: [0, 4] }, { t: 12, f: 'top4', s: 'line', hp: 1 }], foes: [['sweetheart', 210, 262]] },
-      { f: 'columns', s: 'tri', d: 13, hp: 1, briar: [1, 3, 5], cup: [0, 4], regrow: 5, currents: [[210, 330, 330, 56, 0, 4]], then: [{ t: 6, f: 'topstacks', s: 'stack', hp: 2 }, { t: 14, f: 'top5', s: 'tri', hp: 2, briar: [1, 3], foes: [['sweetheart', 175, 115]] }], foes: [['inkcap', 210, 264]] },
-      { f: 'grid', s: 'tri', d: 13.5, hp: 2, briar: [0, 1, 2, 3, 4, 5], regrow: 4.5, puffs: [[150, 158], [270, 158]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 1, briar: [0, 2, 4] }, { t: 12, f: 'topvee', s: 'line', hp3: 1 }], foes: [['sweetheart', 210, 262], ['fibcap', 90, 272]] },
-      { f: [[80, 190], [340, 190]], s: 'tri', d: 8.5, hp: 1, briar: [0], regrow: 4, boss: { name: 'Thornmother', hp: 17, r: 26, type: 'lilac', sway: 58, x: 210, y: 100 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 1, briar: [0, 3] }, { t: 16, f: 'topsides', s: 'line', hp: 2 }], hint: 'Big bloom! Seventeen hits.' }
+    lv(9, 'briar', 'Briar Vault', 'Briars grow back', 2.85, [
+      { f: 'duo', s: 'tri', d: 10.5, briar: [0, 1], regrow: 5, then: [{ f: 'top2', s: 'tri6', t: 6 }], hint: 'Briars regrow. Bloom all three fast!' },
+      { f: 'row', s: 'kite', d: 11, briar: [0, 1, 2], regrow: 4.5, puffs: [[70, 178], [210, 178], [350, 178]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], foes: [['fibcap', 210, 232]], hint: 'A puffcap blooms a whole briar patch.' },
+      { f: 'vee', s: 'tri', d: 11.5, hp: 1, briar: [0, 2], cup: [0, 2], regrow: 4.5, then: [{ f: 'top2', s: 'tri6', t: 6, briar: [0, 1] }], foes: [['sweetheart', 210, 250]], hint: 'Sweethearts bloom together. Hit both fast!' },
+      { f: 'quad', s: 'kite', d: 10.8, hp: 1, briar: [0, 1, 2, 3], regrow: 4, rocks: [[210, 300, 64, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1, briar: [0, 1] }, { f: 'top2', s: 'hex', t: 12 }], foes: [['mole', 210, 165]], hint: 'Crack ringed briars first, then bloom.' },
+      { f: 'row', s: 'stack', d: 12, briar: [0, 1, 2], regrow: 5, then: [{ f: 'top2', s: 'hex', t: 6, briar: [0, 1] }], foes: [['sweetheart', 205, 222, { dx: 52, dy: 24 }]], hint: 'Stacked briars. Fire fast, bottom up.' },
+      { f: 'ring', s: 'kite', d: 12.5, hp: 2, briar: [0, 1, 2], puffs: [[210, 171]], regrow: 4, then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, briar: [0] }, { f: 'top2', s: 'line', t: 12 }], foes: [['lodestone', 348, 101], ['fibcap', 300, 272]] },
+      { f: 'zigzag', s: 'kite', d: 13, hp: 1, briar: [0, 1, 2], regrow: 4, gates: [[96, 404, 360, 250, -150], [324, 404, 60, 250, -30]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, briar: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp: 1 }], foes: [['sweetheart', 210, 262]] },
+      { f: 'cols', s: 'tri', d: 12.5, hp: 1, briar: [0, 1, 2], cup: [0, 2], regrow: 5, currents: [[210, 330, 330, 56, 0, 4]], then: [{ f: 'top2', s: 'hex', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 14, hp: 2, briar: [0, 1], foes: [['sweetheart', 175, 115]] }], foes: [['inkcap', 210, 240]] },
+      { f: 'quad', s: 'kite', d: 13.5, hp: 2, briar: [0, 1, 2, 3], regrow: 4.5, puffs: [[150, 158], [270, 158]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1, briar: [0, 1] }, { f: 'top2', s: 'line', t: 12, hp3: 1 }], foes: [['sweetheart', 210, 262], ['fibcap', 90, 272]] },
+      { f: 'escort', s: 'hex', d: 7.9, hp: 1, briar: [0], regrow: 4, boss: { name: 'Thornmother', r: 26, type: 'lilac', sway: 58, x: 210, y: 100 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 1, briar: [0, 1] }, { f: 'topsides', s: 'line', t: 16, hp: 2 }], hint: 'Big bloom! Seventeen hits.' }
     ]),
-    lv(10, 'core', 'Starseed Core', 'The final test', 2.2, [
-      { f: 'grid', s: 'tri', d: 11, hp: 1, shell: [0, 2], currents: [[210, 330, 330, 56, 0, 4]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 1 }], hint: 'The last level. Everything you learned.' },
-      { f: [[110, 150], [210, 150], [310, 150]], s: 'tri', d: 11.5, hp: 1, cupAll: [0, 2], cup: [1], gates: [[100, 404, 56, 92, 30], [320, 404, 364, 92, 150]], then: [{ t: 6, f: 'top3', s: 'tri', hp: 2, cup: [1] }], foes: [['wishstar', 210, 248]], hint: 'Wishing stars! Bloom them in order, 1 to 4.' },
-      { f: 'vee', s: 'tri', d: 12, hp: 1, briar: [1, 3], cup: [0, 4], geodes: [[210, 252, 2, 3]], then: [{ t: 6, f: 'top5', s: 'line', hp: 2 }, { t: 12, f: 'top3', s: 'tri', briar: [1] }], foes: [['chroma', 104, 216, { type: 'sky' }]], vents: [[210, 404, 3, 5, 2]] },
-      { f: 'ring', s: 'tri', d: 12, hp: 1, shell: [1, 4], puffs: [[210, 171]], currents: [[58, 300, 280, 36, -90, 5], [362, 300, 280, 36, -90, 5]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'topvee', s: 'tri', hp: 2, shell: [2] }], foes: [['glowworm', 250, 60, { dir: -1 }], ['bat', 264, 178]] },
-      { f: 'zigzag', s: 'tri', d: 12.5, hp: 3, briar: [0, 2, 4], regrow: 4.5, gates: [[96, 404, 360, 250, -150], [324, 404, 60, 250, -30]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'top4', s: 'tri', hp: 2, briar: [1, 2] }], foes: [['sweetheart', 210, 262], ['amberkeeper', 84, 210]] },
-      { f: 'grid', s: 'tri', d: 12.5, hp: 2, shell: [0, 1, 2], geodes: [[150, 158, 2, 2], [270, 158, 2, 2]], rocks: [[210, 312, 60, 0, 90, .3]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 12, f: 'topvee', s: 'tri', hp3: 1 }], foes: [['whizzbang', 210, 262, { sway: 26 }]], vents: [[100, 400, 2.5, 5, 2]] },
-      { f: 'columns', s: 'tri', d: 13, hp: 2, briar: [1, 5], cup: [0, 2, 4], currents: [[210, 290, 330, 44, 180, 6]], then: [{ t: 6, f: 'topsides', s: 'tri', hp: 2, cup: [0, 3] }, { t: 12, f: 'top5', s: 'tri', hp: 2, briar: [2] }], foes: [['wishstar', 156, 166, { spin: -1 }], ['lodestone', 284, 130]] },
-      { f: 'diamond', s: ['tri', 'stack', 'stack', 'tri'], d: 13, hp: 2, shell: [0, 3], geodes: [[210, 152, 2, 3]], gates: [[64, 404, 356, 140, 180], [356, 404, 64, 140, 0]], then: [{ t: 6, f: 'top5', s: 'tri', hp: 2 }, { t: 14, f: 'topstacks', s: 'stack', hp: 2 }], foes: [['sweetheart', 210, 262], ['bat', 300, 208], ['chroma', 64, 244, { type: 'poppy' }]] },
-      { f: 'grid', s: 'tri', d: 13.5, hp: 2, cupAll: [1], shell: [0, 2], briar: [3, 5], puffs: [[150, 158], [270, 158]], gates: [[210, 404, 210, 58, 90]], currents: [[58, 340, 200, 36, -90, 5], [362, 340, 200, 36, -90, 5]], petal: [110, 384, 45], then: [{ t: 6, f: 'topsides', s: 'tri', hp: 2, shell: [1, 2] }, { t: 12, f: 'topsides', s: 'tri', hp: 2, briar: [0, 3] }], foes: [['wishstar', 271, 253, { spin: -1 }], ['glowworm', 184, 70, { dir: 1 }]], vents: [[160, 340, 3, 5, 2]] },
-      { f: [[76, 196], [344, 196], [150, 256], [270, 256]], s: 'tri', d: 8.5, hp: 2, cup: [0, 1], briar: [2, 3], currents: [[210, 352, 330, 50, 180, 4]], boss: { name: 'The Starseed', hp: 18, r: 27, type: 'gold', sway: 60, x: 210, y: 100, shell: 1.1 }, then: [{ t: 8, f: 'topsides', s: 'tri', hp: 2, shell: [1, 2] }, { t: 16, f: 'topsides', s: 'line', hp3: 1, geodes: [[210, 90, 2, 3]] }, { t: 24, f: 'topsides', s: 'tri', hp: 2, briar: [0, 3] }], hint: 'The Starseed! Hit it through its shell.' }
+    lv(10, 'core', 'Starseed Core', 'The final test', 1.74, [
+      { f: 'quad', s: 'kite', d: 11, hp: 1, shell: [0, 1], currents: [[210, 330, 330, 56, 0, 4]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 1 }], hint: 'The last level. Everything you learned.' },
+      { f: 'row', s: 'tri', d: 11.5, hp: 1, cupAll: [0, 2], cup: [1], gates: [[100, 404, 56, 92, 30], [320, 404, 364, 92, 150]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2, cup: [0] }], foes: [['wishstar', 210, 248]], hint: 'Wishing stars! Bloom them in order, 1 to 4.' },
+      { f: 'vee', s: 'tri', d: 12, hp: 1, briar: [0, 2], cup: [0, 2], geodes: [[210, 252, 2, 3]], then: [{ f: 'top2', s: 'line', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, briar: [0] }], foes: [['chroma', 104, 216, { type: 'sky' }]], vents: [[210, 404, 3, 5, 2]] },
+      { f: 'ring', s: 'kite', d: 12, hp: 1, shell: [1, 2], puffs: [[210, 171]], currents: [[58, 300, 280, 36, -90, 5], [362, 300, 280, 36, -90, 5]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp: 2, shell: [0] }], foes: [['glowworm', 250, 60, { dir: -1 }], ['bat', 264, 178]] },
+      { f: 'zigzag', s: 'tri', d: 12.5, hp: 3, briar: [0, 1, 2], regrow: 4.5, gates: [[96, 404, 360, 250, -150], [324, 404, 60, 250, -30]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp: 2, briar: [0, 1] }], foes: [['sweetheart', 210, 262], ['amberkeeper', 84, 210]] },
+      { f: 'quad', s: 'kite', d: 12.5, hp: 2, shell: [0, 1], geodes: [[150, 158, 2, 2], [270, 158, 2, 2]], rocks: [[210, 312, 60, 0, 90, 0.3]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'tri6', t: 12, hp3: 1 }], foes: [['whizzbang', 210, 262, { sway: 26 }]], vents: [[100, 400, 2.5, 5, 2]] },
+      { f: 'cols', s: 'tri', d: 13, hp: 2, briar: [0, 2], cup: [0, 1, 2], currents: [[210, 290, 330, 44, 180, 6]], then: [{ f: 'topsides', s: 'tri6', t: 6, hp: 2, cup: [0, 1] }, { f: 'top2', s: 'tri6', t: 12, hp: 2, briar: [0] }], foes: [['wishstar', 156, 166, { spin: -1 }], ['lodestone', 284, 130]] },
+      { f: 'diamond', s: ['kite', 'stack', 'stack', 'kite'], d: 13, hp: 2, shell: [0, 3], geodes: [[210, 152, 2, 3]], gates: [[64, 404, 356, 140, 180], [356, 404, 64, 140, 0]], then: [{ f: 'top2', s: 'tri6', t: 6, hp: 2 }, { f: 'top2', s: 'hex', t: 14, hp: 2 }], foes: [['sweetheart', 210, 262], ['bat', 300, 208], ['chroma', 64, 244, { type: 'poppy' }]] },
+      { f: 'quad', s: 'kite', d: 13, hp: 2, cupAll: [0], shell: [0, 1], briar: [2, 3], puffs: [[150, 158], [270, 158]], gates: [[210, 404, 210, 58, 90]], currents: [[58, 340, 200, 36, -90, 5], [362, 340, 200, 36, -90, 5]], petal: [110, 384, 45], then: [{ f: 'topsides', s: 'tri6', t: 6, hp: 2, shell: [0, 1] }, { f: 'topsides', s: 'tri6', t: 12, hp: 2, briar: [0, 1] }], foes: [['wishstar', 271, 253, { spin: -1 }], ['glowworm', 184, 70, { dir: 1 }]], vents: [[160, 340, 3, 5, 2]] },
+      { f: 'escort', s: 'hex', d: 8.5, hp: 2, cup: [0, 1], briar: [0, 1], currents: [[210, 352, 330, 50, 180, 4]], boss: { name: 'The Starseed', r: 27, type: 'gold', sway: 60, x: 210, y: 100, shell: 1.1 }, then: [{ f: 'topsides', s: 'tri6', t: 8, hp: 2, shell: [0, 1] }, { f: 'topsides', s: 'line', t: 16, hp3: 1, geodes: [[210, 90, 2, 3]] }, { f: 'topsides', s: 'tri6', t: 24, hp: 2, briar: [0, 1] }], hint: 'The Starseed! Hit it through its shell.' }
     ])
   ];
 
@@ -8764,63 +8832,140 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   function list(value, length) { return Array.isArray(value) ? value : Array.from({ length: length }, function () { return value; }); }
   function has(listValue, index) { return Array.isArray(listValue) && listValue.indexOf(index) >= 0; }
 
-  // Turns one group spec (the wave itself or a drop) into fresh, plain bud objects.
-  function group(spec, tag, levelId, number) {
+  // Colours inside a bunch come in touching patches, so a well-placed shot sets off a colour link cascade (rush.js).
+  // Patches take sizes from PATCHES in turn and three colours of the bunch's own; a patch never touches another patch
+  // of its colour, so every patch is exactly one cascade. All of it is a fixed function of the level, wave and cluster.
+  var PATCHES = [3, 4, 2, 5, 3, 2, 4, 3];
+  function paint(cells, base, seed) {
+    var n = cells.length, near = [], colour = [], i, j;
+    for (i = 0; i < n; i++) { near.push([]); colour.push(null); }
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) if (Math.hypot(cells[i][0] - cells[j][0], cells[i][1] - cells[j][1]) <= D + 1) { near[i].push(j); near[j].push(i); }
+    var own = [TYPES[base % 5], TYPES[(base + 2) % 5], TYPES[(base + 4) % 5]], p = 0;
+    for (i = 0; i < n; i++) {
+      if (colour[i]) continue;
+      var size = PATCHES[(seed + p) % PATCHES.length], patch = [i], k = 0;
+      colour[i] = 'x';
+      while (k < patch.length && patch.length < size) {
+        near[patch[k]].forEach(function (m) { if (!colour[m] && patch.length < size) { colour[m] = 'x'; patch.push(m); } });
+        k++;
+      }
+      var used = {};
+      patch.forEach(function (m) { near[m].forEach(function (o) { if (colour[o] && colour[o] !== 'x') used[colour[o]] = true; }); });
+      var pick = null;
+      for (k = 0; k < 3 && !pick; k++) { var c = own[(p + k) % 3]; if (!used[c]) pick = c; }
+      for (k = 0; k < 5 && !pick; k++) if (!used[TYPES[(base + k) % 5]]) pick = TYPES[(base + k) % 5];
+      patch.forEach(function (m) { colour[m] = pick || own[0]; });
+      p++;
+    }
+    return colour;
+  }
+  function segmentGap(px, py, rock) {
+    var ux = Math.cos(rock.angle), uy = Math.sin(rock.angle), half = rock.length / 2;
+    var t = Math.max(-half, Math.min(half, (px - rock.x) * ux + (py - rock.y) * uy));
+    return Math.hypot(px - rock.x - ux * t, py - rock.y - uy * t);
+  }
+  function inLane(lane, x, y, pad) {
+    var dx = x - lane.x, dy = y - lane.y, c = Math.cos(lane.angle), s = Math.sin(lane.angle);
+    return Math.abs(dx * c + dy * s) <= lane.length / 2 + pad && Math.abs(-dx * s + dy * c) <= lane.width / 2 + pad;
+  }
+  // Is a bud at (x, y) clear of the wave's fixed pieces? A bunch is carved around them, so every authored foe, puffcap,
+  // geode, rock, current, tunnel and the guardian's path keeps its place and the flowers fill in round it.
+  function clearSpot(x, y, room) {
+    if (!room) return true;
+    var i;
+    for (i = 0; i < room.pieces.length; i++) { var q = room.pieces[i]; if (Math.hypot(q.x - x, q.y - y) < (q.r || 11) + R + 6) return false; }
+    for (i = 0; i < room.rocks.length; i++) if (!room.rocks[i].slide && segmentGap(x, y, room.rocks[i]) <= R + 6 + 5.5 + 2) return false;
+    for (i = 0; i < room.currents.length; i++) if (inLane(room.currents[i], x, y, R + 2)) return false;
+    for (i = 0; i < room.gates.length; i++) if (Math.hypot(room.gates[i].x - x, room.gates[i].y - y) < room.gates[i].r + R + 4) return false;
+    if (room.boss && Math.abs(y - room.boss.y) < room.boss.r + R + 22 && Math.abs(x - room.boss.x) < room.boss.sway + room.boss.r + R + 8) return false;
+    return true;
+  }
+  // Turns one group spec (the wave itself or a drop) into fresh, plain bud objects. room, when given, holds the wave's
+  // fixed pieces for clearSpot.
+  function group(spec, tag, levelId, number, room) {
     var anchors = typeof spec.f === 'string' ? FORMATIONS[spec.f] : spec.f, shapes = list(spec.s || 'tri', anchors.length);
-    var buds = [], k = 0;
-    anchors.forEach(function (anchor, gi) {
-      var offsets = SHAPES[shapes[gi]](gi, number), name = tag + '-' + gi;
-      // Sway never carries a bud past the side walls.
-      var reach = Math.max.apply(null, offsets.map(function (o) { return Math.abs(o[0]); })) + 11;
-      var sway = Math.max(0, Math.min(spec.sway || 0, anchor[0] - reach - LEFT, RIGHT - reach - anchor[0]));
+    var buds = [], extras = [], k = 0;
+    (spec.geodes || []).forEach(function (spot, i) {
+      extras.push({ id: tag + '-geode-' + i, group: tag + '-geode-' + i, x: spot[0], y: spot[1], baseX: spot[0], startY: spot[1], r: 14,
+        type: TYPES[(i + number + levelId) % TYPES.length], relay: false, hp: spot[2] || 2, maxHp: spot[2] || 2, geode: true, gems: spot[3] || 3,
+        shield: false, fall: 1, sway: 0, swayW: 0, swayPhase: 0 });
+    });
+    (spec.puffs || []).forEach(function (spot, i) {
+      extras.push({ id: tag + '-puff-' + i, group: tag + '-puff-' + i, x: spot[0], y: spot[1], baseX: spot[0], startY: spot[1], r: 12,
+        type: 'gold', relay: false, hp: 1, maxHp: 1, puff: true, shield: false, fall: 1, sway: 0, swayW: 0, swayPhase: 0 });
+    });
+    // The new pieces (foes.js): [name, x, y, options]. A foe's buds share the group `<tag>-foe<i>`.
+    if (Foes) (spec.foes || []).forEach(function (spot, i) {
+      Foes.make(spot[0], spot, tag, i, levelId, number).forEach(function (bud) { extras.push(bud); });
+    });
+    var space = { pieces: extras.concat(room ? room.pieces : []), rocks: room ? room.rocks : [], currents: room ? room.currents : [], gates: room ? room.gates : [], boss: room ? room.boss : null };
+    // First every bunch's cells, carved round the fixed pieces; then the sway each may have without meeting a wall or
+    // the next bunch; then the buds.
+    var bunches = anchors.map(function (anchor, gi) {
+      var cupped = has(spec.cup, gi) || has(spec.cupAll, gi), name = has(spec.briar, gi) && shapes[gi] !== 'tri6' ? 'hex' : shapes[gi];
+      var cells = SHAPES[name](gi, number, cupped).filter(function (c) { return clearSpot(anchor[0] + c[0], anchor[1] + c[1], space); });
+      return { anchor: anchor, gi: gi, cells: cells, name: name, cupped: cupped };
+    });
+    // A bunch carved down to a handful slides a little (up to 36 px) or takes a rounder shape to keep more of its buds,
+    // staying on the board and clear of the other bunches.
+    var spots = function (bunch) { return bunch.cells.map(function (c) { return [bunch.anchor[0] + c[0], bunch.anchor[1] + c[1]]; }); };
+    bunches.forEach(function (bunch) {
+      var full = SHAPES[bunch.name](bunch.gi, number, bunch.cupped).length;
+      if (!room || bunch.cells.length >= Math.min(6, full)) return;
+      var taken = [];
+      bunches.forEach(function (other) { if (other !== bunch) taken = taken.concat(spots(other)); });
+      var best = null, names = has(spec.briar, bunch.gi) ? [bunch.name] : [bunch.name, 'hex', 'stack', 'kite', 'tri6'];
+      [0, 18, -18, 36, -36].forEach(function (dy) { [0, 18, -18, 36, -36].forEach(function (dx) { names.forEach(function (name, ni) {
+        var a = [bunch.anchor[0] + dx, bunch.anchor[1] + dy];
+        var cells = SHAPES[name](bunch.gi, number, bunch.cupped).filter(function (c) {
+          var x = a[0] + c[0], y = a[1] + c[1];
+          return y - R >= 30 && y + R <= 300 && x - R >= LEFT - 11 && x + R <= RIGHT + 11 && clearSpot(x, y, space) &&
+            taken.every(function (t) { return Math.hypot(t[0] - x, t[1] - y) >= 2 * R + 8; });
+        });
+        var score = cells.length * 100 - Math.abs(dx) - Math.abs(dy) - ni * 6;
+        if (!best || score > best.score) best = { score: score, anchor: a, cells: cells };
+      }); }); });
+      if (best && best.cells.length > bunch.cells.length) { bunch.anchor = best.anchor; bunch.cells = best.cells; }
+    });
+    bunches.forEach(function (bunch) { bunch.box = bunch.cells.length ? extent(bunch.cells) : { w: 0, h: 0 }; });
+    bunches.forEach(function (bunch) {
+      var a = bunch.anchor, room2 = Math.min(a[0] - bunch.box.w - LEFT, RIGHT - bunch.box.w - a[0]);
+      bunches.forEach(function (other) {
+        if (other === bunch || !other.cells.length) return;
+        var o = other.anchor;
+        if (Math.abs(o[1] - a[1]) >= bunch.box.h + other.box.h + 4) return;
+        room2 = Math.min(room2, (Math.abs(o[0] - a[0]) - bunch.box.w - other.box.w - 8) / 2);
+      });
+      bunch.sway = Math.max(0, Math.min(spec.sway || 0, room2));
+    });
+    bunches.forEach(function (bunch) {
+      var gi = bunch.gi, anchor = bunch.anchor, cells = bunch.cells, name = tag + '-' + gi;
+      if (!cells.length) return;
       var briar = has(spec.briar, gi), shelled = has(spec.shell, gi);
-      offsets.forEach(function (offset, bi) {
+      var colours = paint(cells, gi + number + levelId, levelId * 7 + number * 3 + gi);
+      cells.forEach(function (offset, bi) {
         var mix = (k * 5 + number + levelId) % 6, hp = mix < (spec.hp3 || 0) ? 3 : mix < (spec.hp3 || 0) + (spec.hp || 0) ? 2 : 1;
         var x = anchor[0] + offset[0], y = anchor[1] + offset[1];
-        var bud = { id: name + '-' + bi, group: name, x: x, y: y, baseX: x, startY: y, r: 11,
-          type: TYPES[(gi + number + levelId) % TYPES.length], relay: bi === 0 && !briar, hp: hp, maxHp: hp,
-          shield: has(spec.cupAll, gi) || (bi > 0 && has(spec.cup, gi)),
-          fall: has(spec.fast, gi) ? 1.6 : 1, sway: sway, swayW: 2 * Math.PI * .34, swayPhase: gi * 1.3 };
-        // Shells start with their openings spread around and turn in opposite directions cluster to cluster.
-        if (shelled) { bud.shell = true; bud.shellAngle = Math.PI / 2 + gi * 1.9 + bi * 2.1; bud.shellSpin = (gi % 2 ? -1 : 1) * shellFor(levelId).spin; bud.shellGap = shellFor(levelId).gap; }
+        var bud = { id: name + '-' + bi, group: name, x: x, y: y, baseX: x, startY: y, r: R,
+          type: colours[bi], relay: bi === 0 && !briar, hp: hp, maxHp: hp,
+          // Cups guard the half of the bunch that faces the launcher (all of it for cupAll); the crown stays open.
+          shield: has(spec.cupAll, gi) || (bi > 0 && has(spec.cup, gi) && offset[1] >= 0),
+          fall: has(spec.fast, gi) ? 1.6 : 1, sway: bunch.sway, swayW: 2 * Math.PI * .34, swayPhase: gi * 1.3 };
+        // Shells (the crown and every other bud of a shelled bunch) start with their openings spread around and turn in
+        // opposite directions cluster to cluster.
+        if (shelled && bi % 2 === 0) { bud.shell = true; bud.shellAngle = Math.PI / 2 + gi * 1.9 + bi * 2.1; bud.shellSpin = (gi % 2 ? -1 : 1) * shellFor(levelId).spin; bud.shellGap = shellFor(levelId).gap; }
         if (briar) bud.briar = true;
         buds.push(bud);
         k++;
       });
     });
-    (spec.geodes || []).forEach(function (spot, i) {
-      buds.push({ id: tag + '-geode-' + i, group: tag + '-geode-' + i, x: spot[0], y: spot[1], baseX: spot[0], startY: spot[1], r: 14,
-        type: TYPES[(i + number + levelId) % TYPES.length], relay: false, hp: spot[2] || 2, maxHp: spot[2] || 2, geode: true, gems: spot[3] || 3,
-        shield: false, fall: 1, sway: 0, swayW: 0, swayPhase: 0 });
-    });
-    (spec.puffs || []).forEach(function (spot, i) {
-      buds.push({ id: tag + '-puff-' + i, group: tag + '-puff-' + i, x: spot[0], y: spot[1], baseX: spot[0], startY: spot[1], r: 12,
-        type: 'gold', relay: false, hp: 1, maxHp: 1, puff: true, shield: false, fall: 1, sway: 0, swayW: 0, swayPhase: 0 });
-    });
-    // The new pieces (foes.js): [name, x, y, options]. A foe's buds share the group `<tag>-foe<i>`.
-    if (Foes) (spec.foes || []).forEach(function (spot, i) {
-      Foes.make(spot[0], spot, tag, i, levelId, number).forEach(function (bud) { buds.push(bud); });
-    });
-    return buds;
+    return buds.concat(extras);
   }
   // Builds one wave of a level: the opening buds, any drops still to come, the leaf and the rocks.
   function wave(levelId, number) {
     var level = byId(levelId);
     if (!level || !Number.isInteger(number) || number < 1 || number > WAVES) throw new RangeError('No such wave.');
     var spec = level.waves[number - 1], tag = 'd' + levelId + '-' + number;
-    var buds = group(spec, tag, levelId, number);
-    if (spec.boss) {
-      var b = spec.boss, profile = BOSSES[levelId - 1], reachB = b.r + 2, swayB = Math.max(0, Math.min(b.sway || 0, b.x - reachB - LEFT, RIGHT - reachB - b.x));
-      var boss = { id: tag + '-boss', group: tag + '-boss', name: profile.name, bossKind: profile.kind, x: b.x, y: b.y, baseX: b.x, startY: b.y, r: b.r, type: b.type,
-        relay: false, hp: profile.hp, maxHp: profile.hp, boss: true, shield: false,
-        fall: profile.descent / (Math.round(spec.d * level.pace * 10) / 10), sway: swayB, swayW: profile.rate, swayPhase: 0,
-        bossFall: profile.descent, bossInterval: profile.interval, bossTelegraph: profile.telegraph, bossHint: profile.warning, bossPhase: 0, bossEnraged: false };
-      if (b.shell) { boss.shell = true; boss.shellAngle = Math.PI / 2; boss.shellSpin = b.shell; }
-      buds.push(boss);
-    }
-    var drops = (spec.then || []).map(function (drop, i) {
-      return { at: drop.t, buds: group(drop, tag + '-drop' + (i + 1), levelId, number + i + 1) };
-    });
     var petal = spec.petal || [210, 350, 45];
     var bumpers = [{ id: 'petal', x: petal[0], y: petal[1], length: 64, angle: petal[2] * Math.PI / 180, oneWay: true }];
     (spec.rocks || []).forEach(function (rock, i) {
@@ -8836,6 +8981,21 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       var a = tag + '-gate-' + i + '-in', z = tag + '-gate-' + i + '-out', r = pair[5] || 17;
       gates.push({ id: a, pair: z, x: pair[0], y: pair[1], r: r, angle: Math.atan2(pair[1] - LAUNCHER.y, pair[0] - LAUNCHER.x) });
       gates.push({ id: z, pair: a, x: pair[2], y: pair[3], r: r, angle: pair[4] * Math.PI / 180 });
+    });
+    var room = { pieces: [], rocks: bumpers.filter(function (b) { return b.kind === 'rock'; }), currents: currents, gates: gates,
+      boss: spec.boss ? { x: spec.boss.x, y: spec.boss.y, r: spec.boss.r, sway: spec.boss.sway || 0 } : null };
+    var buds = group(spec, tag, levelId, number, room);
+    if (spec.boss) {
+      var b = spec.boss, profile = BOSSES[levelId - 1], reachB = b.r + 2, swayB = Math.max(0, Math.min(b.sway || 0, b.x - reachB - LEFT, RIGHT - reachB - b.x));
+      var boss = { id: tag + '-boss', group: tag + '-boss', name: profile.name, bossKind: profile.kind, x: b.x, y: b.y, baseX: b.x, startY: b.y, r: b.r, type: b.type,
+        relay: false, hp: profile.hp, maxHp: profile.hp, boss: true, shield: false,
+        fall: profile.descent / (Math.round(spec.d * level.pace * 10) / 10), sway: swayB, swayW: profile.rate, swayPhase: 0,
+        bossFall: profile.descent, bossInterval: profile.interval, bossTelegraph: profile.telegraph, bossHint: profile.warning, bossPhase: 0, bossEnraged: false };
+      if (b.shell) { boss.shell = true; boss.shellAngle = Math.PI / 2; boss.shellSpin = b.shell; }
+      buds.push(boss);
+    }
+    var drops = (spec.then || []).map(function (drop, i) {
+      return { at: drop.t, buds: group(drop, tag + '-drop' + (i + 1), levelId, number + i + 1) };
     });
     // Moon Jelly vents: [x, y, first s, every s, count] of wave time.
     var vents = (spec.vents || []).map(function (v, i) { return { id: tag + '-vent-' + i, x: v[0], y: v[1], first: v[2], every: v[3], count: v[4] }; });
@@ -8859,6 +9019,27 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       if (entry.stars || entry.best || entry.wave) out[id] = entry;
     }
     return out;
+  }
+  // The wave picker. starCap: the most stars a run that starts at this wave can keep.
+  function starCap(startWave) { var w = Math.floor(Number(startWave)) || 1; return w <= 1 ? 3 : w < CHECKPOINT ? 2 : 1; }
+  // Waves reached are saved as reached: { [levelId]: wave } (absent until a run reaches wave 2), written at each wave
+  // start of a level run. An older save has none, so the furthest wave is also read from the level's own wave field.
+  function reachedNormalize(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (var id = 1; id <= TOTAL; id++) { var wave = integer(raw[id], WAVES); if (wave >= 2) out[id] = wave; }
+    return out;
+  }
+  function reachedWave(progress, reached, id) {
+    if (!byId(id)) return 1;
+    var a = progress && progress[id] ? integer(progress[id].wave, WAVES) : 0, b = reached ? integer(reached[id], WAVES) : 0;
+    return Math.max(1, a, b);
+  }
+  // Notes a wave reached; returns the new map (the old one when nothing changed).
+  function noteReached(reached, id, wave) {
+    var next = reachedNormalize(reached), w = integer(wave, WAVES);
+    if (!byId(id) || w < 2 || (next[id] || 0) >= w) return next;
+    next[id] = w; return next;
   }
   // A level opens when the one before it is cleared. Levels past the free ones also need the unlock.
   function unlocked(progress, id, ownsFull) {
@@ -8924,11 +9105,11 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // taste or Meadow Rush (app.js only asks from a level run).
   //   guardian: the guardian bloomed with no life lost on its wave (any start, Try the boss too).
   //   chain:    a chain of CHAIN_BADGE or more in one run of the level, won or lost.
-  //   climb:    the level cleared from wave 1, with no checkpoint restart (a run picked up after the app closed counts).
+  //   climb:    the level cleared from wave 1, not from a picked wave (a run picked up after the app closed counts).
   var BADGES = [
     { id: 'guardian', name: 'Untouched guardian', how: 'Beat the guardian without losing a life on its wave.' },
     { id: 'chain', name: 'Chain 25', how: 'Make a chain of 25 in one run.' },
-    { id: 'climb', name: 'Clean climb', how: 'Clear the level from wave 1 with no restart from a checkpoint.' }
+    { id: 'climb', name: 'Clean climb', how: 'Clear the level from wave 1, not from a picked wave.' }
   ];
   var BADGE_IDS = BADGES.map(function (b) { return b.id; }), CHAIN_BADGE = 25;
   function badgesNormalize(raw) {
@@ -9005,6 +9186,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     total: TOTAL, waveCount: WAVES, free: FREE, checkpoint: CHECKPOINT, puffReach: PUFF_REACH, shells: SHELLS, shellFor: shellFor, product: PRODUCT, entitlement: ENTITLEMENT,
     bosses: BOSSES.map(function (boss) { return Object.assign({}, boss); }),
     level: byId, wave: wave, starsFor: starsFor, normalize: normalize, unlocked: unlocked, record: record,
+    starCap: starCap, reached: Object.freeze({ normalize: reachedNormalize, wave: reachedWave, note: noteReached }),
     hall: Object.freeze({ ribbons: RIBBONS.slice(), par: Object.freeze(Object.assign({}, PAR)), normalize: hallNormalize, beaten: beaten, open: hallOpen, ribbonFor: ribbonFor, tenths: tenths, record: hallRecord, rank: ribbonRank }),
     badges: Object.freeze({ list: BADGES.map(function (b) { return Object.freeze(Object.assign({}, b)); }), ids: BADGE_IDS.slice(), chain: CHAIN_BADGE, normalize: badgesNormalize, earned: badgesFor, record: badgesRecord, total: badgeTotal }),
     master: master, lossTrack: lossTrack });
@@ -9032,6 +9214,20 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // dropped and says so ('dry'); a kept tap that still cannot fire in time says why ('dropped').
   const BOSS_BODY = new Set(['bubble', 'heart', 'lantern', 'plate', 'satellite']);
   const POD = 4, POD_GAP = .15, POD_REGROW = 6, REFUND = .5, GLANCE = .25, KEEP = .15, HELD = .2, AIM_KEEP = .6;
+  // Colour links. When a plain bud blooms, every plain bud of the same colour touching it (centres at most
+  // r + r + LINK_TOUCH apart) blooms LINK_GAP seconds later as a chain step credited to the seed that started it, and
+  // so on outward, at most LINK_DEPTH steps from the bloom that began the run, so a planned shot cascades through a
+  // colour patch but one stray seed never sweeps the board. A link refunds nothing (LINK_REFUND) and any other chain
+  // bloom (a crown's mates, a puffcap's) CHAIN_REFUND, half a touched flower's REFUND, once per bud per seed like any
+  // credit, so cascades pay in blooms and points but never keep a mashed pod full. A link is a hit like any
+  // chain hit: a ringed bud only cracks (it stops the link until it is cracked open), a cupped bud blooms (cups only
+  // turn shots from below), a briar counts toward its patch, and a shelled bud only lets a link in through its
+  // opening (the direction back to the bud that sent it). Guardians and their parts, the kits' summons, foes (decoys
+  // included), puffcaps, geodes, gems and gifts neither send nor take links: each keeps its own rule.
+  const LINK_TOUCH = 6, LINK_GAP = .085, LINK_DEPTH = 6, LINK_REFUND = 0, CHAIN_REFUND = .25;
+  const linkable = bud => Boolean(bud) && !bud.boss && !bud.bossPart && !bud.bossSummon && !bud.sunnySprout && !bud.carried && !bud.foe && !bud.decoy
+    && !bud.inert && !bud.gift && !bud.puff && !bud.geode && !bud.gem && !bud.popped && typeof bud.type === 'string';
+  const touching = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= (a.r || 11) + (b.r || 11) + LINK_TOUCH;
   // A turning shell lets a shot through only near its opening: within shellGap radians either side of shellAngle
   // (each level sets its own, depths.js SHELLS; a shell without one opens about 140 degrees). art.js draws the
   // opening from the same shellGap, and the finale/dip slow-motion predictor (app.js guardedHit) and the practice bot
@@ -9109,7 +9305,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
         const hp = (gi * 3 + bi + wave) % 6 < layeredSixths ? 2 : 1;
         buds.push({ id: 'rush-' + wave + '-' + gi + '-' + bi,
           group: 'rush-' + wave + '-' + gi, x: wave % 2 ? rawX : 420 - rawX,
-          y: anchor[1] + offset[1], r: 11, type: PALETTES[(gi + wave - 1) % PALETTES.length],
+          y: anchor[1] + offset[1], r: 13.5, type: PALETTES[(gi + wave - 1) % PALETTES.length],
           relay: bi === 0, hp, maxHp: hp, hitAt: -100, bloomed: false, bloomAt: -100 });
       });
     });
@@ -9118,16 +9314,16 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
 
   // Meadow Rush's daily board and visitors. Endless Rush only: a level run (a plan) and a run made without `endless`
   // (the tests, the bots, the tutorial) never read any of this and deal waveBuds as before.
-  //  - The board: each local day (YYYY-MM-DD) picks every wave's layout, cluster shape, colors, mirroring and the leaf's
-  //    lean from the level kit's layouts (depths.js formations), the same for everyone that day. Wave sizes follow the
-  //    old board (4 clusters on wave 1, 6 on waves 2-3, then 5 and 6 with two or three more arriving from the top),
-  //    and the same share of ringed buds and seed speed. The board falls BOARD_PACE faster than the old one, which keeps the
+  //  - The board: each local day (YYYY-MM-DD) picks every wave's layout, bunch shape, colors, mirroring and the leaf's
+  //    lean from the level kit's layouts (depths.js formations), the same for everyone that day: two big bunches on
+  //    wave 1, four on waves 2-3, three on waves 4-5 and four after, with two small bunches arriving from the top from
+  //    wave 4, and the old board's share of ringed buds and seed speed. The board falls BOARD_PACE faster than the old one, which keeps the
   //    average practice bot reaching about the same wave (qa/rush-visit-measure.cjs board), so a day changes the shape, not the difficulty.
   //  - Visitors: from wave 5, every tenth wave counting from 5 (5, 15, 25...) brings the falling pieces of a cleared
   //    level (deepest cleared first, then the next one down the list), on that level's own layout for them, falling a
   //    little slower. Every tenth wave (10, 20, 30...) a cleared level's guardian visits in a lighter form: VISIT_HP of
   //    its health, its own escorts, no reinforcements, its own slower wave pace. Level 1 has no foes; its guardian visits.
-  const SMALL = ['square', 'diamond', 'cross', 'corners'], MID = ['wall', 'vee', 'arch', 'zigzag', 'stacks5'], BIG = ['grid', 'ring', 'columns'];
+  const SMALL = ['duo', 'duoHigh'], MID = ['row', 'vee', 'arch', 'zigzag', 'stairs', 'cols'], BIG = ['quad', 'diamond', 'ring'];
   const VISIT_EVERY = 10, FOE_PACE = .85, BOARD_PACE = 1.06;
   // Guardian health in a visit, as a share of its level fight, measured with the average practice bot (qa/rush-visit-measure.cjs).
   const VISIT_HP = { 1: .6, 2: .55, 3: .5, 4: .35, 5: .4, 6: .3, 7: .25, 8: .25, 9: .3, 10: .2 };
@@ -9177,9 +9373,10 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       const pool = wave === 1 ? SMALL : wave < 4 ? BIG : wave < 6 ? MID : BIG, name = pick(pool, 'f', wave);
       const mirror = roll('m', wave) < .5, shift = Math.floor(roll('c', wave) * PALETTES.length);
       const anchors = Depths.formations[name].map(([x, y]) => [mirror ? 420 - x : x, y]);
-      const shape = name === 'stacks5' && wave >= 4 ? 'stack' : roll('s', wave) < .3 && name !== 'columns' && name !== 'ring' ? 'line' : 'tri';
+      // Two big bunches open the run, then three, then four; the second shape is the rarer one (a band, a stack).
+      const other = roll('s', wave) < .3, shape = SMALL.includes(name) ? other ? 'line' : 'tri' : MID.includes(name) ? other ? 'stack' : 'tri' : other ? 'stack' : 'kite';
       const buds = Depths.build({ f: anchors, s: shape, hp: layered(wave) }, 'rush-' + wave, shift, wave);
-      const drops = wave >= 4 ? [{ at: 3, buds: Depths.build({ f: wave >= 6 ? Depths.formations.top3 : [[70, 66], [350, 66]], s: 'tri', hp: layered(wave) }, 'rush-' + wave + '-drop1', shift, wave + 1) }] : [];
+      const drops = wave >= 4 ? [{ at: 3, buds: Depths.build({ f: wave >= 6 ? Depths.formations.top2 : Depths.formations.topsides, s: 'tri6', hp: layered(wave) }, 'rush-' + wave + '-drop1', shift, wave + 1) }] : [];
       return { buds, drops, layout: name };
     }
     function wave(n) {
@@ -9205,12 +9402,15 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       layout: n => visitFor(n, cleared) ? null : board(n).layout };
   }
 
+  // The most stars a level run can keep for the wave it started at (depths.js starCap: 3 from wave 1, 2 from waves 2 to 5,
+  // 1 from wave 6 on), with the same rule here for a page without depths.js.
+  const starCap = start => { const Depths = depthsKit && depthsKit(); return Depths && Depths.starCap ? Depths.starCap(start) : start <= 1 ? 3 : start < 6 ? 2 : 1; };
   class RushGame extends Game {
     // With a plan ({ id, name, waves, wave(n) }) the run is one campaign level: authored waves, a last
     // wave to clear, and stars for the lives kept. Without one it is endless Meadow Rush.
     constructor(options) {
       const plan = options && options.plan && typeof options.plan.wave === 'function' ? options.plan : null;
-      // A checkpoint run starts a level part way down, with fresh lives and no score; it can earn at most two stars.
+      // A run can start a level part way down (the wave picker), with fresh lives and no score, for fewer stars (starCap).
       // Endless Rush's daily board (endlessRush): its waves come from the day's source instead of waveBuds.
       const endless = !plan && options && options.endless && typeof options.endless.wave === 'function' ? options.endless : null;
       const startWave = plan ? Math.max(1, Math.min(plan.waves, Math.floor(Number(options.startWave) || 1))) : endless ? Math.max(1, Math.floor(Number(options.startWave) || 1)) : 1;
@@ -9316,7 +9516,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       this.event('drop', { wave: this.wave, buds: next.buds.length });
     }
     get bloomedCount() { return this.totalBlooms || 0; }
-    get stars() { return this.plan && this.status === 'won' ? Math.max(0, Math.min(this.startWave >= 10 ? 1 : this.startWave > 1 ? 2 : 3, this.lives)) : 0; }
+    get stars() { return this.plan && this.status === 'won' ? Math.max(0, Math.min(starCap(this.startWave), this.lives)) : 0; }
     get over() { return this.status === 'lost' || this.status === 'won'; }
     get tempo() { return tempoFor(this.wave); }
     get mult() { return multFor(this.combo); }
@@ -9359,7 +9559,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       const record = this._record(credit.by);
       if (record.refundEligible === undefined && credit.ball) record.refundEligible = (credit.ball.age || 0) <= BANK_TIME;
       if (!record.refundEligible || credit.ball && (credit.ball.age || 0) > BANK_TIME || record.refundedBuds.has(bud.id)) return;
-      record.refundedBuds.add(bud.id); this._refund(REFUND, bud);
+      record.refundedBuds.add(bud.id); this._refund(credit.color ? LINK_REFUND : credit.ball ? REFUND : CHAIN_REFUND, bud);
     }
     _refundGlance(ball, bud) {
       if (!ball || ball.glanced) return;
@@ -9566,7 +9766,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     _credit(chain) {
       if (this.scripted) return null;
       if (!chain && this.striker) return { by: this.striker.id, ball: this.striker };
-      if (chain && this.due && this.due.by != null) return { by: this.due.by, ball: null };
+      if (chain && this.due && this.due.by != null) return { by: this.due.by, ball: null, color: this.due.via === 'color' };
       return null;
     }
     // A chain link waiting to bloom: who earned it, where it came from and how, for the sun, the art and the sound.
@@ -9626,6 +9826,8 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       if (this.time - this.lastHitAt > COMBO_WINDOW) this.combo = 0;
       this.lastHitAt = this.time;
       bud.bloomed = true; bud.bloomAt = this.time;
+      // A colour link still on its way to a bud that bloomed some other way has nothing left to do.
+      if (this.pending.length) this.pending = this.pending.filter(item => item.id !== bud.id || item.via !== 'color');
       this.totalBlooms++; this.lastShotBlooms++; this.combo++; this.waveBlooms++;
       this.bestCombo = Math.max(this.bestCombo, this.combo); this.waveBestChain = Math.max(this.waveBestChain, this.combo);
       // During Super Bloom a seed-earned bloom pays double.
@@ -9639,7 +9841,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       const ball = !chain && credit ? credit.ball : null;
       if (ball && ball.touches === ball.streak && !queuedBefore) ball.streak++;
       this.event('bloom', { bud, gain, combo: this.combo, chain, mult, seed: credit ? credit.by : null, seedStep,
-        via: link ? link.via || null : null, cascade: link ? link.depth || 1 : 0, from: link && link.from ? link.from : null, super: this.superBloom > 0 });
+        via: link ? link.via || null : null, cascade: link ? link.depth || 1 : 0, linkStep: link && link.via === 'color' ? link.steps || 1 : 0, from: link && link.from ? link.from : null, super: this.superBloom > 0 });
       if (this.combo > 1 && mult > multFor(this.combo - 1)) { this.multAt = this.time; this.event('mult', { mult }); }
       const queued = other => this.pending.some(item => item.id === other.id);
       // A geode cracks open into gems that still have to be bloomed (unless a big bloom sweeps it up).
@@ -9670,10 +9872,21 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
         if (Foes) Foes.sweep(this, 'boss');
         this.event('boss', { bud, gain, name: bud.name || null });
       }
-      if (bud.relay && !chain) {
-        this.buds.filter(other => other.group === bud.group && !other.bloomed && !this.pending.some(item => item.id === other.id))
-          .slice(0, 2).forEach((other, index) => this.pending.push(this._link(other.id, this.time + (index + 1) * 0.11, bud, 'relay')));
+      // A crown blooms its bunch-mates: in a packed bunch every mate touching it, in a small old three-bud bunch the
+      // other two. A crown that a colour link reached fires too, so a planned shot into the crown's patch can open a
+      // whole bunch; a crown reached by another chain (a relay, a puffcap, a guardian's sweep) does not.
+      if (bud.relay && (!chain || link && link.via === 'color')) {
+        const mates = this.buds.filter(other => other !== bud && other.group === bud.group && !other.bloomed && !this.pending.some(item => item.id === other.id));
+        const small = this.buds.filter(other => other.group === bud.group).length <= 3;
+        (small ? mates.slice(0, 2) : mates.filter(other => touching(bud, other)))
+          .forEach((other, index) => {
+            const item = this._link(other.id, this.time + (index + 1) * (small ? 0.11 : 0.07), bud, 'relay');
+            // Mates of a crown a link reached carry on that link's count, so crowns never restart a cascade's LINK_DEPTH.
+            if (link && link.steps) item.steps = link.steps;
+            this.pending.push(item);
+          });
       }
+      if (!bud.boss) this._colorLinks(bud, link);
       if (!credit) return;
       // Tricks and the sun. Only blooms a seed earned count: a direct touch, or a chain that seed started.
       // A guardian part that pays "+1 sun" when shot (Sunny's portals, Lily's pads) carries sunBonus (spec 1.5).
@@ -9683,6 +9896,21 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       if (ball && ball.streak >= 3 && !record.hat) { record.hat = true; charge += this._trick('hat', bud, credit.by); }
       if (record.blooms >= 12 && !record.slam) { record.slam = true; charge += this._trick('slam', bud, credit.by, true); }
       this._charge(charge, credit);
+    }
+    // Colour links (LINK_* above): the touching plain buds of this bud's colour bloom one step later. `link` is the chain
+    // item that bloomed this bud, if any; its colour steps count toward LINK_DEPTH.
+    _colorLinks(bud, link) {
+      if (!linkable(bud)) return;
+      // A link's own step count, or the count a crown's mates carried on from the link that reached the crown.
+      const steps = (link && link.via === 'color' ? link.steps || 1 : link && link.steps || 0) + 1;
+      if (steps > LINK_DEPTH) return;
+      for (const other of this.buds) {
+        if (other === bud || other.bloomed || other.type !== bud.type || !linkable(other) || other.hidden || !touching(bud, other)) continue;
+        if (this.pending.some(item => item.id === other.id)) continue;
+        const item = this._link(other.id, this.time + LINK_GAP, bud, 'color');
+        item.steps = steps; item.color = bud.type;
+        this.pending.push(item);
+      }
     }
     // A pop (a decoy, a burst) ends a piece without a bloom: no score, refund, sun, chain or split charge.
     // A guardian's popped part stays in its list (the art skips it); anything else leaves the board.
@@ -9833,6 +10061,11 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
         if (bud && item.force) { bud.hp = 1; bud.quiet = true; }
         // A chained flower opens away from whatever set it off.
         if (bud && item.from && !bud.bloomed) bud.impactAngle = Math.atan2(bud.y - item.from.y, bud.x - item.from.x);
+        // A colour link reaches a shelled bud only through its opening, facing back the way the link came.
+        if (bud && item.via === 'color' && bud.shell && !bud.bloomed && item.from) {
+          const dx = item.from.x - bud.x, dy = item.from.y - bud.y, d = Math.hypot(dx, dy) || 1;
+          if (!shellOpen(bud, dx / d, dy / d)) { this.event('linkBlocked', { bud, x: bud.x, y: bud.y, from: item.from }); return; }
+        }
         this.due = item; this.strike(bud, true); this.due = null;
       });
       if (this.briarTimers && this.briarTimers.size && !this.bossDown) this._regrow();
@@ -9995,6 +10228,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     }
   }
   return { RushGame, endlessRush, dayKey, dayName, visitFor, VISIT_EVERY, VISIT_HP, tempoFor, fireDelayFor, descentFor, SUN_REACH, LULLABY, GIFT_EVERY, SHOT_POWERS,
+    LINK_TOUCH, LINK_GAP, LINK_DEPTH, LINK_REFUND, CHAIN_REFUND, linkable, touching,
     COMBO_WINDOW, SUN_FULL, FIRST_FILL, SUPER_TIME, SUPER_DELAY, PIERCE, CLOSE_BAND, TRICKS, POD, POD_GAP, POD_REGROW, REFUND, GLANCE, KEEP, HELD, AIM_KEEP, bossMotion,
     SHELL_GAP, shellGap, shellOpen };
 });
@@ -10023,7 +10257,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     stack: [[0, 23], [0, 0], [0, -23]]
   };
   function bud(game, id, group, x, y, type, extra) {
-    return Object.assign({ id, group, x, y, baseX: x, startY: y, r: 11, type, relay: false, hp: 1, maxHp: 1, shield: false,
+    return Object.assign({ id, group, x, y, baseX: x, startY: y, r: 13.5, type, relay: false, hp: 1, maxHp: 1, shield: false,
       fall: 1, sway: 0, swayW: 0, swayPhase: 0, hitAt: -100, bloomed: false, bloomAt: -100, spawnAt: game.time }, extra || {});
   }
   function bunch(game, tag, x, y, shape, type, extra) {
@@ -10043,8 +10277,8 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       works: s => s.bloom > 0, retry: 0, show: 1.1, done: 'Bloom! Hit flowers before they reach the line.' },
     { id: 'bloom', title: 'Bloom a bunch',
       setup: game => [...bunch(game, 't2-a', 136, 168, 'crown', 'gold'), ...bunch(game, 't2-b', 284, 168, 'crown', 'lilac')],
-      prompts: [{ text: 'Hit a flower with a crown. Its whole bunch blooms!', target: 'board', finger: [136, 194], allow: ['fire'], until: (g, s) => s.launch > 0 }],
-      works: s => s.crown > 0, retry: 0, show: 1.3, done: 'The crown bloomed its whole bunch!' }
+      prompts: [{ text: 'Hit a flower with a crown. The buds it touches bloom!', target: 'board', finger: [136, 194], allow: ['fire'], until: (g, s) => s.launch > 0 }],
+      works: s => s.crown > 0, retry: 0, show: 1.3, done: 'The crown bloomed the buds round it!' }
   ];
   // Counted per attempt: launches, petal turns, splits, sunburst openings, blooms among this step's flowers, and
   // powerups fired.
@@ -15327,8 +15561,9 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // first (up to the budget) and then drawn kind by kind, so each stroke style is one call for all links of a kind;
   // every lit head is then added in one pass.
   const LINK_ITEM = [], LINK_TARGET = [], LINK_SLOT = [], HEADS = [], RINGS = [];
-  const KIND_PUFF = 1, KIND_BOSS = 2, KIND_SUN = 4, KIND_RELAY = 8;
-  const kindOf = item => item.via === 'puff' ? KIND_PUFF : item.via === 'boss' ? KIND_BOSS : item.via === 'sun' ? KIND_SUN : KIND_RELAY;
+  const KIND_PUFF = 1, KIND_BOSS = 2, KIND_SUN = 4, KIND_RELAY = 8, KIND_COLOR = 16;
+  const kindOf = item => item.via === 'color' ? KIND_COLOR : item.via === 'puff' ? KIND_PUFF : item.via === 'boss' ? KIND_BOSS : item.via === 'sun' ? KIND_SUN : KIND_RELAY;
+  const LINK_COLORS = Object.keys(FLOWERS);
   // Where link i stands: its ends (L.fx, L.fy, L.tx, L.ty) and its eased progress k from item.at to item.when.
   const L = { fx: 0, fy: 0, tx: 0, ty: 0, k: 0, n: 0 };
   function linkAt(i, time) {
@@ -15420,6 +15655,26 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
             beadPath(ctx, p.x, p.y, 2.7 - j * .45);
           }
           ctx.globalAlpha = 1 - j * .2; ctx.fill(); ctx.stroke();
+        }
+      }
+      if (kinds & KIND_COLOR) {
+        // A colour link: a spark in the flower's own colour leaps straight to the touching bud, a white core inside it,
+        // one stroke per colour for all links of that colour.
+        for (const color of LINK_COLORS) {
+          let any = false;
+          ctx.beginPath();
+          for (let i = 0; i < count; i++) {
+            const item = LINK_ITEM[i];
+            if (kindOf(item) !== KIND_COLOR || (item.color || LINK_TARGET[i].type) !== color) continue;
+            const l = linkAt(i, time), e = ease(l.k), tail = Math.max(0, e - .65), dx = l.tx - l.fx, dy = l.ty - l.fy;
+            ctx.moveTo(l.fx + dx * tail, l.fy + dy * tail); ctx.lineTo(l.fx + dx * e, l.fy + dy * e);
+            HEADS.push(l.fx + dx * e, l.fy + dy * e, 13, 1, l.n); any = true;
+          }
+          if (!any) continue;
+          const tone = FLOWERS[color];
+          ctx.globalAlpha = .55; ctx.strokeStyle = tone.base; ctx.lineWidth = 7; ctx.stroke();
+          ctx.globalAlpha = 1; ctx.strokeStyle = tone.light; ctx.lineWidth = 3.2; ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3; ctx.stroke();
         }
       }
       if (kinds & KIND_PUFF) {
@@ -16942,6 +17197,8 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
         for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + 9, b.x, b.y); }
         ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
       }
+      // Every thorn along the vine in one path: one fill and one outline per patch, not two per thorn.
+      ctx.beginPath();
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i];
         for (let k = 1; k < 4; k++) {
@@ -16949,21 +17206,30 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
           const x = (1 - t) * (1 - t) * a.x + 2 * t * (1 - t) * mx + t * t * b.x, y = (1 - t) * (1 - t) * a.y + 2 * t * (1 - t) * my + t * t * b.y;
           const dx = 2 * (1 - t) * (mx - a.x) + 2 * t * (b.x - mx), dy = 2 * (1 - t) * (my - a.y) + 2 * t * (b.y - my), len = Math.hypot(dx, dy) || 1;
           const side = k % 2 ? 1 : -1, nx = -dy / len * side, ny = dx / len * side;
-          ctx.beginPath(); ctx.moveTo(x + dx / len * 2.6, y + dy / len * 2.6); ctx.lineTo(x + nx * 6, y + ny * 6); ctx.lineTo(x - dx / len * 2.6, y - dy / len * 2.6); ctx.closePath();
-          ctx.fillStyle = '#4a261b'; ctx.fill(); ctx.strokeStyle = 'rgba(255,241,214,.75)'; ctx.lineWidth = .9; ctx.stroke();
+          ctx.moveTo(x + dx / len * 2.6, y + dy / len * 2.6); ctx.lineTo(x + nx * 6, y + ny * 6); ctx.lineTo(x - dx / len * 2.6, y - dy / len * 2.6); ctx.closePath();
         }
       }
+      ctx.fillStyle = '#4a261b'; ctx.fill(); ctx.strokeStyle = 'rgba(255,241,214,.75)'; ctx.lineWidth = .9; ctx.stroke();
     }
     ctx.restore();
   }
-  function drawThorns(ctx, bud) {
-    const r = (Number(bud.r) || 11) + 1.5;
-    ctx.save(); ctx.translate(bud.x, bud.y);
-    for (let i = 0; i < 7; i++) {
-      const a = i * TAU / 7 + .3, ux = Math.cos(a), uy = Math.sin(a);
-      ctx.beginPath(); ctx.moveTo(ux * r - uy * 2.6, uy * r + ux * 2.6); ctx.lineTo(ux * (r + 5), uy * (r + 5)); ctx.lineTo(ux * r + uy * 2.6, uy * r - ux * 2.6); ctx.closePath();
-      ctx.fillStyle = '#6b3726'; ctx.fill(); ctx.strokeStyle = '#fff1d6'; ctx.lineWidth = 1; ctx.stroke();
+  const THORN_DIRS = [];
+  for (let i = 0; i < 7; i++) THORN_DIRS.push(Math.cos(i * TAU / 7 + .3), Math.sin(i * TAU / 7 + .3));
+  // The seven thorns round a briar bud, in one path: one fill and one outline.
+  function paintThorns(ctx, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 14; i += 2) {
+      const ux = THORN_DIRS[i], uy = THORN_DIRS[i + 1];
+      ctx.moveTo(ux * r - uy * 2.6, uy * r + ux * 2.6); ctx.lineTo(ux * (r + 5), uy * (r + 5)); ctx.lineTo(ux * r + uy * 2.6, uy * r - ux * 2.6); ctx.closePath();
     }
+    ctx.fillStyle = '#6b3726'; ctx.fill(); ctx.strokeStyle = '#fff1d6'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // Painted once per size into a 3x sprite (a board of briars drew 14 antialiased paths a bud every frame); live paths in node.
+  function drawThorns(ctx, bud) {
+    const r = (Number(bud.r) || 11) + 1.5, e = r + 6.5;
+    const sprite = atlasSprite(`t:${r.toFixed(2)}`, -e, -e, e, e, g => paintThorns(g, r));
+    ctx.save(); ctx.translate(bud.x, bud.y);
+    if (sprite) blit(ctx, sprite); else paintThorns(ctx, r);
     ctx.restore();
   }
   // A bloomed briar shows how long the patch has before it grows back: a ring that empties, turning red at the end.
@@ -28900,6 +29166,8 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       const flower = flowerOf(data), [style, level] = flower ? FLOWER_VOICES[flower] : ['bell', 1];
       const volume = (data.chain ? 0.1 : 0.15) * level, length = data.chain ? 0.3 : 0.42;
       note(pitch, 0, length, volume, pan, style, 1, { bright });
+      // A colour link adds a bright glassy tick a fifth above its note, so a cascade sparkles as it climbs.
+      if (data.linkStep > 0 && allowed('link', 0.04)) note(pitch * 1.5, 0, 0.12, 0.028, pan, 'chime', 0, { space: 'high' });
       // From 25 in a row a soft sine an octave up rides on each bloom note, at well under half its level. It shares the
       // bloom's own rate limit above and asks for no reserved room, so a fast chain never crowds out other cues.
       if (combo >= OCTAVE_FROM) note(pitch * 2, 0, length * .85, volume * OCTAVE_LEVEL, pan, 'pad', 0, { space: 'high' });
@@ -30579,7 +30847,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     performance: { board: 1.5, scene: 1, effects: 2, warm: 2 }
   });
   // The tutorial teaches aim, fire and bloom; these are taught once each, as a short tip where they are first needed.
-  const TEACH = ['petal', 'split', 'sunburst', 'dandelion', 'beeline', 'lullaby'];
+  const TEACH = ['petal', 'split', 'sunburst', 'dandelion', 'beeline', 'lullaby', 'color'];
   const defaults = { version: 1, garden: BloomGarden.normalize(), goals: Goals.normalize(null, localDate()), progress: {}, moon: {}, koi: {}, daily: {}, rush: { best: 0, bestWave: 1, runs: 0, blooms: 0 }, depths: {}, bossLosses: {}, powers: Powers.normalize(), powerReceipts: [], powersMet: false, podMet: false, tutorial: false, taught: [], lastLevel: 1, keepsake: 'meadow', met: [], settings: { sound: true, haptics: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, graphics: 'maximum', frameRate: false } };
   let storageAvailable = true;
   // Who's who, the field guide in How to play: every piece with a rule and every guardian, under the level and wave
@@ -30598,7 +30866,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   // qa/test-guide.cjs checks that every foes.js family and every guardian has an entry here, and that each level and
   // wave is where the piece really debuts.
   const GUIDE = [
-    { id: 'crown', level: 1, wave: 1, name: 'Crowned flower', does: 'The bud with a crown leads its whole bunch.', line: 'Hit the crown and its whole bunch blooms with it.', take: 'relay' },
+    { id: 'crown', level: 1, wave: 1, name: 'Crowned flower', does: 'The bud with a crown leads its bunch.', line: 'Hit the crown and the buds touching it bloom too.', take: 'relay' },
     { id: 'gift', level: 1, wave: 2, name: 'Gift bubble', does: 'A bubble with a free powerup floats down.', line: 'Shoot the bubble to keep the free powerup inside.', take: 'gift' },
     { id: 'rings', level: 1, wave: 3, name: 'Ringed bud', does: 'Rings show it needs more than one hit.', line: 'Each ring takes one hit. Keep hitting until it opens.', take: 'rings' },
     { id: 'boss-sunny', level: 1, kind: 'guardian', does: 'A sleepy sun. His snooze makes your aim line nap.', line: 'Pop his bubble for double hits, and pop the sleepy Z he blows.' },
@@ -30682,6 +30950,10 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       // Guardian Hall ribbons (save.hall), absent until a rematch is won, so an older save round-trips unchanged.
       const hall = Depths.hall.normalize(raw.hall);
       if (Object.keys(hall).length) valid.hall = hall;
+      // Waves reached per level (save.reached), absent until a run reaches wave 2, so an older save round-trips unchanged;
+      // the wave picker also reads each level's own furthest wave (save.depths[id].wave).
+      const reached = Depths.reached.normalize(raw.reached);
+      if (Object.keys(reached).length) valid.reached = reached;
       // Level badges (save.badges), absent until the first is won, so an older save round-trips unchanged.
       const badges = Depths.badges.normalize(raw.badges);
       if (Object.keys(badges).length) valid.badges = badges;
@@ -30711,8 +30983,9 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       valid.tutorial = raw.tutorial === true || valid.powersMet || Object.keys(valid.depths).length > 0 || valid.rush.runs > 0 || Object.keys(valid.progress).length > 0
         || Object.keys(valid.daily).length > 0 || Object.keys(chapters).some(world => Object.keys(valid[world]).length > 0);
       // What the in-board tips have taught (TEACH). A save from before the short tutorial has no list: if that player
-      // had seen the old tutorial, or played at all, they know it all already, so no tips.
-      valid.taught = Array.isArray(raw.taught) ? TEACH.filter(id => raw.taught.includes(id)) : valid.tutorial ? [...TEACH] : [];
+      // had seen the old tutorial, or played at all, they know it all already, so no tips, except color links, which came
+      // after it.
+      valid.taught = Array.isArray(raw.taught) ? TEACH.filter(id => raw.taught.includes(id)) : valid.tutorial ? TEACH.filter(id => id !== 'color') : [];
       // Today's goals last: which goals a new day offers depends on what the player has (goalContextFor).
       valid.goals = Goals.normalize(raw.goals, localDate(), goalContextFor(valid));
       return valid;
@@ -30786,7 +31059,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   const graphics = () => GRAPHICS[save.settings.graphics] || GRAPHICS.maximum;
   const frameMeter = typeof window.BloomFeel?.createFrameMeter === 'function' ? BloomFeel.createFrameMeter({ capacity: 1800, target: 60 }) : null;
   let meterAt = 0;
-  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog', 'style-dialog'];
+  const dialogs = ['result-dialog', 'settings-dialog', 'privacy-dialog', 'help-dialog', 'world-dialog', 'pause-dialog', 'style-dialog', 'waves-dialog'];
   // Play holds while a card is open, while a phone is sideways, and while the count after a pause is still running.
   let countLeft = 0, countShown = '';
   // Whether a card was up over the board on the last frame, so the frame a card goes away on starts the count.
@@ -31009,7 +31282,41 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     save.run = { level: game.plan.id, wave: game.wave + (next ? 1 : 0), lives: game.lives, score: from.score, from: game.startWave || 1, blooms: from.blooms, chain: from.chain,
       gift: next ? false : game.bossWave ? Boolean(game.bossLastLifeGift) : game.giftWave === game.wave };
     if (Object.keys(spent).length) save.run.spent = { ...spent };
+    noteReached(game.plan.id, save.run.wave);
     return persist();
+  }
+  // The wave picker: a level can start from wave 1 or any wave reached (noted at each wave start of a level run, so a
+  // run given up part way still counts). Only open levels offer it, never a preview, the taste or the Guardian Hall.
+  function noteReached(id, wave) {
+    const next = Depths.reached.note(save.reached, id, wave);
+    if (Object.keys(next).length && (save.reached?.[id] || 0) !== (next[id] || 0)) save.reached = next;
+  }
+  const reachedOf = id => Depths.reached.wave(save.depths, save.reached, id);
+  const wavesOffered = id => !reviewAll && depthOpen(id) && reachedOf(id) >= 2;
+  let wavesFor = 0;
+  function openWaves(id) {
+    if (!wavesOffered(id)) return;
+    wavesFor = id; BloomSound.wake(); BloomSound.play('tap');
+    const level = Depths.level(id), reached = reachedOf(id);
+    $('waves-eyebrow').textContent = `Level ${id} · ${level.name}`;
+    $('waves-grid').innerHTML = Array.from({ length: Depths.waveCount }, (_, i) => {
+      const wave = i + 1, cap = Depths.starCap(wave), open = wave <= reached;
+      const label = open ? `Wave ${wave}, up to ${cap} ${cap === 1 ? 'star' : 'stars'}` : `Wave ${wave}, not reached yet`;
+      return `<button class="wave-chip cap-${cap}${open ? '' : ' locked'}" type="button" data-wave="${wave}"${open ? '' : ' disabled'} aria-label="${label}">`
+        + `<strong aria-hidden="true">${wave}</strong><span class="wave-cap" aria-hidden="true">${open ? '★'.repeat(cap) : '<i class="level-lock"></i>'}</span></button>`;
+    }).join('');
+    showDialog('waves-dialog');
+    const first = $('waves-grid').querySelector?.(`[data-wave="${reached}"]`);
+    if (first && first.focus) first.focus({ focusVisible: false });
+  }
+  function pickWave(wave) {
+    const id = wavesFor;
+    if (!id || !wavesOffered(id) || !(wave >= 1 && wave <= reachedOf(id))) return;
+    closeDialog('waves-dialog'); if ($('result-dialog').open) closeDialog('result-dialog');
+    // A kept run of this level gives way to the new start, as Start over does.
+    if (keepsRun()) dropRun();
+    else if (save.run && save.run.level === id) dropRun(false);
+    startDepth(id, false, wave);
   }
   // A beaten guardian wins the level, but the win (its stars and seeds, and letting the kept run go) only comes once
   // the wave's cascade has bloomed, about a second later with the finale. The phone may close the app in that gap, so
@@ -31152,7 +31459,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   }
   function startLevel(level, options = {}) {
     closeDialogs(); if (!options.behind) clearToast();
-    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random, endless: rushToday() }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; $('resume-count').hidden = true;
+    game = level.tutorial ? new BloomRush.RushGame({ scripted: true }) : level.depth ? new BloomRush.RushGame({ plan: depthPlan(level.depth, level.taste, level.hall), random: Math.random, startWave: level.from || 1, resume: level.resume || null }) : level.id === 'rush' ? new BloomRush.RushGame({ random: Math.random, endless: rushToday() }) : new Game(level); game.particles = []; game.floaters = []; if ($('checkpoint-btn')) $('checkpoint-btn').hidden = true; if ($('waves-btn')) $('waves-btn').hidden = true; $('resume-count').hidden = true;
     tutorial = level.tutorial ? Tutorial.create() : null; tutorialKey = ''; document.body.dataset.tutorial = tutorial ? 'on' : '';
     if (tutorial) tutorial.begin(game);
     preview = Boolean(options.preview); theme = options.theme || (isChapter() ? game.level.worldId : 'meadow');
@@ -31582,11 +31889,12 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       // run says Resume, since a tap there picks that run up instead of playing the taste.
       const resumes = (open || taste) && level.id === going;
       const state = taste ? `First ${TASTE.waves} waves free` : !paid ? level.id === TASTE.level ? `Clear level ${level.id - 1} to try it free` : `Part of levels ${Depths.free + 1} to ${Depths.total}` : !open ? `Clear level ${level.id - 1} to open` : done ? `${done} of 3 stars` : data?.wave ? `Best: wave ${data.wave} of ${Depths.waveCount}` : 'Ready to play';
-      const art = sceneSlice(level), slots = open ? badgeSlots(level.id) : null;
-      return `<li class="depth-stop depth-node" data-key="${level.key}" data-side="${level.id % 2 ? 'left' : 'right'}"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
+      const art = sceneSlice(level), slots = open ? badgeSlots(level.id) : null, waves = !resumes && !reviewBosses && wavesOffered(level.id);
+      return `<li class="depth-stop depth-node${waves ? ' has-waves' : ''}" data-key="${level.key}" data-side="${level.id % 2 ? 'left' : 'right'}"><button class="depth-card${open || taste ? '' : ' locked'}${paid ? '' : ' paid'}${taste ? ' taste' : ''}${done ? ' cleared' : ''}${next || taste ? ' next' : ''}${fresh ? ' fresh' : ''}" type="button" data-depth="${level.id}" aria-label="Level ${level.id}, ${escape(level.name)}. ${escape(level.twist)}. ${state}.${resumes ? ` Resume wave ${goingWave} of ${Depths.waveCount}.` : ''}${slots ? ` ${slots.label}` : ''}">`
         + `<span class="depth-window" aria-hidden="true">${art ? `<img class="depth-scene" src="${art}" alt="">` : ''}<span class="depth-badge">${level.id}</span>${fresh ? '<span class="depth-new">New!</span>' : ''}${slots ? slots.html : ''}${open || taste ? '' : '<span class="depth-lock"><i class="level-lock"></i></span>'}</span>`
         + `<span class="depth-foot" aria-hidden="true"><span class="depth-copy"><strong>${escape(level.name)}</strong><span>${escape(taste ? state : open || !paid ? data?.wave && !done ? state : level.twist : state)}</span></span>`
-        + (resumes ? '<span class="depth-go">Resume</span>' : taste ? '<span class="depth-go">Try it</span>' : next ? '<span class="depth-go">Play</span>' : open ? `<span class="depth-stars">${starHTML(done)}</span>` : '') + '</span></button></li>'
+        + (resumes ? '<span class="depth-go">Resume</span>' : taste ? '<span class="depth-go">Try it</span>' : next ? '<span class="depth-go">Play</span>' : open ? `<span class="depth-stars">${starHTML(done)}</span>` : '') + '</span></button>'
+        + (waves ? `<button class="depth-waves" type="button" data-waves="${level.id}" aria-label="Pick a wave for level ${level.id}. Reached wave ${reachedOf(level.id)}."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0M4 12c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0M4 6.5c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0"/></svg><span>Waves</span></button>` : '') + '</li>'
         + (level.id === TASTE.level && !owned ? depthUnlockCard() : '');
     }).join('') + '<li class="depth-trail-holder" aria-hidden="true"></li>';
     layoutTrail();
@@ -34030,6 +34338,13 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
         // flower art draws its own), and after the finale's impact only a whisper as the cascade opens.
         burst(event.bud, held ? 5 : golden ? 8 : Math.min(14, 8 + Math.floor(combo / 2)), game.particles, currentKeepsake(), false);
         if (!held) chainBurst(event.bud, combo);
+        // The first color link anyone sees is named once, as it happens.
+        if (event.linkStep) teach('color', 'Touching flowers of one color bloom together. Aim for big patches!');
+        // A colour link lands with a ring in its flower's colour that widens a little more at every step of the cascade.
+        if (event.linkStep && !held && save.settings.motion && (game.quality || 0) < 2) {
+          const tint = BURST_TINTS[event.bud.type] || BURST_TINTS.coral;
+          game.particles.push({ x: event.bud.x, y: event.bud.y, vx: 0, vy: 0, life: .38, maxLife: .38, kind: 'ring', chain: true, color: tint[0], size: event.bud.r || 13, grow: 16 + Math.min(30, event.linkStep * 5), gravity: 0, drag: 0 });
+        }
         if (save.settings.motion && event.gain && !held && !(isTutorial() && tutorial.quiet())) scorePop(event, golden);
         // From 5 in a row each chain step lands with a blink of hit-stop (30 to 50 ms, inside feel.js's shared budget of
         // .09 s a second). The stop holds the whole board for that blink, the same as a dropped frame: no game timer
@@ -34046,7 +34361,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
           if (tier >= 6) milestoneRings(event.bud, tier - 5);
         }
         if (event.combo % 3 === 1) haptic('tick');
-        $('game-hint').textContent = game.bossWarning?.text || (isKoi() ? 'Ride it!' : isMoon() ? 'Nice path!' : isRush() ? isDepth() ? game.splitReady ? 'Split is ready!' : depthHint() : game.superBloom > 0 || game.splitReady ? rushHint() : 'Crowns bloom their whole bunch.' : game.guideCharge > 0 ? 'Drag to steer!' : 'Keep the chain going!');
+        $('game-hint').textContent = game.bossWarning?.text || (isKoi() ? 'Ride it!' : isMoon() ? 'Nice path!' : isRush() ? isDepth() ? game.splitReady ? 'Split is ready!' : depthHint() : game.superBloom > 0 || game.splitReady ? rushHint() : 'Crowns bloom the buds they touch.' : game.guideCharge > 0 ? 'Drag to steer!' : 'Keep the chain going!');
       } else if (event.type === 'gate') {
         burst({ x: event.entry.x, y: event.entry.y, type: 'lilac' }, 12);
         burst({ x: event.exit.x, y: event.exit.y, type: 'gold' }, 16);
@@ -34315,7 +34630,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
             save.bossLosses[id] = Math.min(Number.MAX_SAFE_INTEGER, (save.bossLosses[id] || 0) + 1);
             game.bossLossRecorded = true;
           }
-          const kept = game.startWave === 10 ? Math.min(1, game.lives) : game.startWave > 1 ? Math.min(2, game.lives) : game.lives;
+          const kept = Math.min(Depths.starCap(game.startWave || 1), game.lives);
           const recorded = Depths.record(save.depths, id, { won, lives: kept, score: game.score, wave: game.wave });
           save.depths = recorded.progress;
           save.met = guideMet(save.met, save.depths); // what this run reached counts now, as it will on the next load
@@ -34337,7 +34652,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
             showSeeds();
           }
           badgeNews = badges.fresh;
-          runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
+          runGoals = trackGoals({ type: 'rush', level: true, won, stars: won ? game.stars : 0, blooms: game.bloomedCount, wave: game.wave - (game.startWave || 1) + 1, chain: game.bestCombo, clean: game.cleanWaves || 0 }); runAward += runGoals.paid;
           runWreath = bloomDay();
           gainXp(Rank.forRun({ kind: 'level', won, stars: won ? kept : 0, waves: game.wave - (game.startWave || 1) + 1 }));
           dropRun(false); persist(); hudKey = '';
@@ -34393,13 +34708,15 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   let superSeen = false;
   // A level run lost at wave 6 or later can start again from wave 6, free and as often as the player likes.
   // Stars from those runs stop at two, and the card says so.
-  const checkpointOffered = won => isDepth() && !isTaste() && !isHall() && !won && game.wave >= Depths.checkpoint;
   // Once the guardian of a level has beaten the player (save.bossLosses), any later loss on that level offers "Try the
   // boss" in place of the wave-6 checkpoint: the guardian's wave alone with three fresh lives, free, for one star at most.
   const BOSS_RETRY_AFTER = 1;
   const bossRetryOffered = won => isDepth() && !isTaste() && !isHall() && !won && (save.bossLosses[game.plan.id] || 0) >= BOSS_RETRY_AFTER;
   const fromCheckpoint = () => isDepth() && (game.startWave || 1) > 1;
-  if ($('checkpoint-btn')) $('checkpoint-btn').addEventListener('click', () => { if (isDepth() && !isTaste()) startDepth(game.plan.id, false, bossRetryOffered(false) ? 10 : Depths.checkpoint); });
+  if ($('checkpoint-btn')) $('checkpoint-btn').addEventListener('click', () => { if (isDepth() && !isTaste() && bossRetryOffered(false)) startDepth(game.plan.id, false, 10); });
+  if ($('waves-btn')) $('waves-btn').addEventListener('click', () => { if (isDepth() && !isTaste() && !isHall()) openWaves(game.plan.id); });
+  $('waves-grid').addEventListener('click', event => { const chip = event.target.closest('[data-wave]'); if (chip && !chip.disabled) pickWave(Number(chip.dataset.wave)); });
+  $('close-waves').addEventListener('click', () => closeDialog('waves-dialog'));
   // A chain of one is not worth a mention.
   // Each stat keeps its words together (non-breaking spaces), so a line only wraps at a dot.
   const chainNote = () => game.bestCombo > 1 ? ` · best\u00a0chain\u00a0${game.bestCombo}` : '';
@@ -34568,13 +34885,13 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       const taste = Boolean(won && next && !nextPaid && next.id === TASTE.level && tasteOpen());
       $('result-eyebrow').textContent = won ? `Level ${id} clear!` : 'Out of lives';
       $('result-title').textContent = won ? ['Cleared!', 'Cleared!', 'Great!', 'Perfect!'][game.stars] : `Wave ${game.wave} of ${game.finalWave}`;
-      const bossRetry = bossRetryOffered(won), checkpoint = checkpointOffered(won), restarted = fromCheckpoint();
+      const bossRetry = bossRetryOffered(won), restarted = fromCheckpoint(), waves = wavesOffered(id) && !isTaste();
       $('result-message').textContent = won && restarted
-        ? `Cleared from wave ${game.startWave}!${depthNews?.opened ? ` Level ${id + 1} is open.` : ''} Start at wave 1 for three stars.`
+        ? `Cleared from wave ${game.startWave}!${depthNews?.opened ? ` Level ${id + 1} is open.` : ''} Start at wave 1 for ★★★.`
         : won
         ? depthNews?.opened ? `Level ${id + 1}, ${next.name}, is open!` : !next ? `${game.bloomedCount} blooms. Now go for badges, and gold ribbons in the Guardian Hall!` : taste ? `Try the first ${TASTE.waves} waves of level ${next.id}, ${next.name}, free!` : !nextPaid ? `${next.name} and the levels below it come with a one-time unlock.` : game.stars < 3 ? `${game.bloomedCount} blooms. Keep all 3 lives for ★★★.` : `${game.bloomedCount} blooms${chainNote()}`
         : bossRetry ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} Try the boss with three fresh lives, free. A boss-only run can earn one star.`
-        : checkpoint ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} A run from wave ${Depths.checkpoint} can earn up to two stars.`
+        : waves && game.wave >= 2 ? `${game.bloomedCount} blooms.${game.wave >= game.finalWave - 2 ? ' So close!' : ''} Pick a wave to start from any wave you reached.`
         : `${game.bloomedCount} blooms. ${game.wave >= game.finalWave - 2 ? 'So close!' : 'Try a new angle.'}`;
       $('result-stars').innerHTML = resultStars(game.stars); $('result-stars').setAttribute('aria-label', `${game.stars} of 3 stars`);
       if (!won && lossNews) { $('result-track').hidden = false; $('result-track').innerHTML = lossTrackHTML(lossNews); $('result-track').setAttribute('aria-label', lossTrackLabel(lossNews)); }
@@ -34590,9 +34907,11 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
       // Pointing at the unlock is a quiet button under Replay, never the big one. The free taste is play, so it can be.
       $('next-btn').classList.toggle('button-primary', nextPaid || taste); $('next-btn').classList.toggle('button-secondary', !nextPaid && !taste);
       $('retry-btn').textContent = won ? 'Replay' : 'Try again'; $('retry-btn').classList.toggle('primary', !won || !nextOpen && !taste);
-      // After a late loss the free wave-6 restart leads, and starting over from wave 1 is the quiet choice.
-      const restart = $('checkpoint-btn'), offered = (bossRetry || checkpoint) && Boolean(restart);
-      if (restart) { restart.hidden = !offered; restart.textContent = bossRetry ? 'Try the boss' : `Try from wave ${Depths.checkpoint}`; restart.classList.toggle('primary', offered); }
+      // After a guardian loss, Try the boss leads and starting over from wave 1 is the quiet choice. Pick a wave sits
+      // beside them once a wave past the first is reached.
+      const restart = $('checkpoint-btn'), offered = bossRetry && Boolean(restart);
+      if (restart) { restart.hidden = !offered; restart.textContent = 'Try the boss'; restart.classList.toggle('primary', offered); }
+      if ($('waves-btn')) $('waves-btn').hidden = !waves;
       if (offered) { $('retry-btn').textContent = 'Start over'; $('retry-btn').classList.remove('primary'); }
       showDialog('result-dialog'); if (offered && restart.focus) restart.focus({ focusVisible: false }); celebrate(won); return;
     }
@@ -34654,7 +34973,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     }
     $('next-btn').hidden = !won; $('next-btn').textContent = 'Hall';
     $('next-btn').classList.toggle('button-primary', true); $('next-btn').classList.toggle('button-secondary', false);
-    $('checkpoint-btn').hidden = true;
+    $('checkpoint-btn').hidden = true; if ($('waves-btn')) $('waves-btn').hidden = true;
     $('retry-btn').textContent = 'Rematch'; $('retry-btn').classList.toggle('primary', !won);
     $('result-garden-btn').hidden = won; $('result-garden-btn').textContent = 'Hall';
     showDialog('result-dialog'); celebrate(won);
@@ -35060,6 +35379,7 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
   $('resume-btn').addEventListener('click', () => { BloomSound.wake(); if (inProgress() && !isHall()) { resumeBoard(); return; } const kept = keptRun(); if (kept) resumeRun(kept); else renderLevels(); });
   $('depth-map').addEventListener('click', event => {
     const buy = event.target.closest('[data-buy]'); if (buy) { buyProduct(buy); return; }
+    const pick = event.target.closest('[data-waves]'); if (pick) { openWaves(Number(pick.dataset.waves)); return; }
     const card = event.target.closest('[data-depth]'); if (!card) return;
     const id = Number(card.dataset.depth), level = Depths.level(id); if (!level) return;
     BloomSound.wake();
@@ -35432,9 +35752,9 @@ body:not(.reduce-motion) .home-continue-play{animation:home-beat 1.8s ease-in-ou
     else if (entry.take === 'relay') spec.buds = group(bud => bud.relay);
     else if (entry.take === 'rings') spec.buds = base.buds.filter(bud => bud.maxHp > 1 && !bud.foe).slice(0, 1);
     // A cup's and a shell's bunch without its crowned bud, which has a picture of its own (Crowned flower).
-    else if (entry.take === 'cup') spec.buds = group(bud => bud.shield).filter(bud => !bud.relay);
+    else if (entry.take === 'cup') spec.buds = group(bud => bud.shield).filter(bud => bud.shield && !bud.relay).slice(0, 3);
     else if (entry.take === 'puff') spec.buds = base.buds.filter(bud => bud.puff).slice(0, 1);
-    else if (entry.take === 'shell') spec.buds = group(bud => bud.shell).filter(bud => !bud.relay);
+    else if (entry.take === 'shell') spec.buds = group(bud => bud.shell).filter(bud => bud.shell && !bud.relay).slice(0, 3);
     else if (entry.take === 'geode') spec.buds = base.buds.filter(bud => bud.geode).slice(0, 1);
     else if (entry.take === 'briar') spec.buds = group(bud => bud.briar);
     else if (entry.take === 'gift') spec.buds = [{ id: 'guide-gift', group: 'guide-gift', ...at(210, 220), r: 14, type: 'gold', gift: 'sunburst', relay: false, hp: 1, maxHp: 1, fall: 0, sway: 0, hitAt: -100, bloomed: false, bloomAt: -100 }];
